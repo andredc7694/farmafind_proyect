@@ -1,4 +1,4 @@
--- F01.3 (spec 027, T00x): eliminar por completo el avatar del perfil (decisión de Andre, 2026-11-28).
+-- F01.3 (spec 027, T002): eliminar por completo el avatar del perfil (decisión de Andre, 2026-11-28).
 -- Reemplaza la parte del avatar de F011-FR-013 (spec 014). Sin CASCADE: cada dependencia se trata de forma explícita.
 -- Dependencias encontradas (catálogo real): columna f01.perfil_usuario.avatar_preset, su CHECK
 -- perfil_usuario_avatar_preset_check, el permiso UPDATE por columna de f01_runtime, f01.get_own_profile()

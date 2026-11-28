@@ -7,7 +7,7 @@ Paso 1: spec, plan, tasks y SQL; migraciones y pruebas en bases efímeras (`f01:
 ## SQL para revisar (SHA-256 sobre LF)
 | Archivo | SHA-256 |
 |---|---|
-| `backend/migrations/f01/017_remove_avatar.sql` | `2B391473987B9676FBEA5C115C0EF13A7A8335282074C3B6948ABAB970E83F23` |
+| `backend/migrations/f01/017_remove_avatar.sql` | `6E9570C9BDF9BF613A19B6E06D7FA38539C9521A992FA2FB9E22920C1C1E1C48` |
 | `specs/027-f013-eliminar-avatar/sql/017_revert_avatar.sql` (no es migración) | `AF245A0403BE945BDB671B66BF4FDBCC807A5E759C3FB6EEF8962B936C24FE7D` |
 
 ## Pendiente
