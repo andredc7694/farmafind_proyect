@@ -59,7 +59,7 @@ Trabajar de forma continua y autónoma, deteniéndose **solo** en las puertas de
 5. Cualquier costo nuevo, servicio de pago, AWS, borrado de datos o cambio fuera del alcance autorizado.
 6. Modificación arquitectónica o de seguridad de mayor alcance que el autorizado: presentar impacto y detenerse.
 
-**No hacer:** declarar aceptadas F02.1, F02.5 (T046, T057, T063), F08 ni F06.1 (dejarlas pendientes en ESTADO.md). No abrir F01.1 ni otro incremento hasta cerrar F02.1.
+**No hacer:** declarar aceptadas F02.1, F08 ni F06.1 (dejarlas pendientes en ESTADO.md). F02.5 ya está **ACEPTADO CON OBSERVACIONES** (PR #20); las 2806 filas excluidas en sus cinco importaciones quedan para la spec 020. No abrir F01.1 ni otro incremento hasta cerrar F02.1.
 
 **Formato de cada parada (máx. 15 líneas):** qué hice · pruebas ejecutadas y resultado real · qué debo aprobar/decidir (con recomendación) · qué haré después.
 

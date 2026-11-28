@@ -19,7 +19,7 @@ Casilla marcada solo con evidencia real en `evidence.md`. El Paso 1 (pedido por 
 - [X] T008 Pruebas: `f011-profile.http`, `f011-us5.rls` (catálogo y rechazo), `f011-migration.rls`, `migrations`, `frontend/tests/f011-profile` (SC-003).
 - [X] T009 Ejecutar `check`, contratos, F01 unit/api/rls, frontend, verificación efímera y ensayo sobre copia de la DEMO; registrar en `evidence.md`.
 - [X] T010 Documentos de esta rama: `ESTADO.md` (merge de F08.2 y limpieza) y `CLAUDE.md` (estado de F02.5).
-- [ ] T011 **Aprobación de Andre** de spec, plan, tasks, SQL (hashes) y D-01.
+- [X] T011 **Aprobación de Andre** de spec, plan, tasks, SQL (hashes) y D-01. — aprobada el 2026-11-28 (ver `approval.md`).
 - [ ] T012 PR y merge (CI en verde, MERGEABLE, CLEAN, sin secretos).
 - [ ] T013 Aplicación a la DEMO según `plan.md` (copia previa, ensayo, reinicio por Andre, comprobación en solo lectura) — **solo con autorización expresa**.
 - [ ] T014 Aceptación de Andre (solo Andre).

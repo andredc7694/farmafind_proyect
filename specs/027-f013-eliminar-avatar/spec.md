@@ -1,6 +1,6 @@
 # Spec 027 — F01.3 · Eliminar el avatar del perfil
 
-**Rama:** `feat/f013-eliminar-avatar` (desde `main` `275154e`) · **Fecha:** 2026-11-28 · **Estado:** borrador; espera la aprobación de Andre (spec, plan, tasks y SQL).
+**Rama:** `feat/f013-eliminar-avatar` (desde `main` `275154e`) · **Fecha:** 2026-11-28 · **Estado:** **APROBADA por Andre el 2026-11-28** (spec, plan y tasks del commit `5f4670d`, los dos SQL por hash y D-01 = rechazar con 400). Detalle en `approval.md`.
 **Decisión de origen:** Andre, 2026-11-28: «Eliminar por completo el avatar del perfil: base de datos, backend, contrato, pruebas y pantalla. No debe quedar ninguna existencia ni relación del avatar».
 **Enmienda de:** F01.1 (`specs/014-f011-identidad-personal`), F011-FR-013 (parte «avatar opcional»), D-10 de su `research.md`, su `data-model.md` (`avatar_preset`) y la tarea T047 (parte «avatar predefinido»). **Esos documentos no se reescriben:** esta spec indica que la parte del avatar queda **reemplazada**.
 
@@ -22,7 +22,7 @@
 - **SC-002** Políticas RLS, RLS/FORCE, dueños, seguridad, `search_path` y permisos de todas las funciones, permisos de tabla y de columna (salvo el avatar), índices, disparadores, vistas, roles y el resto de los datos de perfil quedan idénticos.
 - **SC-003** `f01:rls`, las pruebas de identidad y las del frontend pasan.
 
-## Decisión para Andre
+## Decisión (resuelta el 2026-11-28: **A, rechazar con 400**)
 - **D-01 · ¿Qué hace la API si llega `avatarPreset`?**
   - **A (recomendada): 400.** El contrato `ProfileUpdate` tiene `additionalProperties: false`, el validador ya rechaza cualquier clave desconocida (rol, permisos, estado…) y la función SQL también la rechaza. Es coherente con F011-FR-014 y no deja una puerta silenciosa.
   - B: ignorarla. Exige una excepción en el validador y en el contrato, y oculta a un cliente viejo que su dato no se guarda.
