@@ -33,7 +33,7 @@ Responder siempre en español. Fuente de verdad: `.specify/memory/constitution.m
 - Nunca tocar la base persistente `farmafind_f01_test`. Usar bases TEST efímeras.
 
 ## Estado y orden de trabajo
-- F02.5 sigue **sin aceptar** (pendientes T046, T057, T063).
+- F02.5: **ACEPTADO CON OBSERVACIONES** (PR #20, `b0557d5`); T046, T057 y T063 marcadas. F025-RF23 sigue aplazada.
 - Orden: F02.1 (falta aceptación T038) → F01.1 → F04.1 → F08.1 → pruebas integrales.
 - Al terminar cada bloque, actualizar `docs/seguimiento/ESTADO.md`: fecha, rama, commit, qué se hizo, pruebas ejecutadas con resultado real y pendientes.
 
