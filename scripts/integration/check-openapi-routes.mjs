@@ -108,7 +108,8 @@ if (process.argv.includes('--f081-contract') || process.argv.includes('--f081-ro
   } else console.log(`Contrato F04.1: ${operations.length} operaciones documentadas; implementación pendiente.`);
 } else if (process.argv.includes('--f011-contract') || process.argv.includes('--f011-routes')) {
   // F01.1 (specs/014): contrato aditivo; las rutas se exigen solo con --f011-routes (tarea T049).
-  const file='specs/014-f011-identidad-personal/contracts/identity-staff.openapi.yaml';
+  // F01.3 (spec 027): contrato enmendado sin avatar; el de la spec 014 se conserva como antecedente.
+  const file='specs/027-f013-eliminar-avatar/contracts/identity-staff.openapi.yaml';
   const source=readFileSync(path.join(root,file),'utf8');
   const operations=contractOperations(file,'/api/v1');
   assert.equal(operations.length,26,'El inventario propuesto F01.1 cambió; revisar contrato');

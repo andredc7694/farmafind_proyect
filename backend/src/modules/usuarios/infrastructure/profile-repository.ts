@@ -16,7 +16,7 @@ export class PgProfileRepository implements ProfileRepository {
     const row = result.rows[0];
     if (!row) throw new Error('No autorizado');
     return { userId: String(row.usuario_id), displayName: (row.nombre as string | null) ?? null,
-      phone: (row.telefono as string | null) ?? null, avatarPreset: row.avatar_preset === null ? null : Number(row.avatar_preset),
+      phone: (row.telefono as string | null) ?? null,
       theme: row.tema as OwnProfile['theme'], notifyReservations: row.notif_reservas === true,
       notifySecurity: row.notif_seguridad === true, email: (row.email as string | null) ?? null,
       emailVerified: row.email_verificado === true };

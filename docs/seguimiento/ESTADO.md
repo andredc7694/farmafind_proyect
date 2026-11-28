@@ -345,3 +345,11 @@ Desde Git Bash, vitest falla («reading 'config'») por la letra de unidad `c:` 
 
 - 2026-11-28 · **F08.2 ACEPTADA por Andre** («Aceptado por Andre el 2026-11-28 tras revisión visual en la copia 3001/5174 con las cuentas cliente, dueño, trabajador y revisor»). E2E heredados en 3001/5174: f011 6/6, f081 8/8, a11y 4/4 (expectativas viejas de F03.1 y F06.2 actualizadas; detalle en `specs/026-f082-interfaz-general/evidence.md`). Siguiente: PR, merge y limpieza de la copia.
 - 2026-11-28 · **Regla de trabajo (Andre):** «Todo trabajo de código se hace en una carpeta aparte (worktree en .cache/wt-<rama>), nunca en la carpeta principal, porque la DEMO se sirve desde ella».
+
+- 2026-11-28 · **F08.2 integrada en main:** PR #24, merge commit `275154e` (CI 4/4 en verde, MERGEABLE, CLEAN, sin secretos, rama conservada). Carpeta principal actualizada con `git pull --ff-only`; la DEMO no se reinició y en solo lectura muestra la nueva interfaz (3000/health y 5173 responden 200).
+  - Limpieza: copia 3001/5174 apagada; borradas solo la base `farmafind_f01_test_49e4a9df9d9b` y sus dos roles `ff_f082c_*`; Redis de pruebas (6391) eliminado; worktree `.cache/wt-f082` eliminado (antes se quitaron solo sus uniones a `node_modules`). El worktree `farmafind_ci` no se tocó.
+- 2026-11-28 · **F01.3 — Eliminar el avatar del perfil (Bloque C, pedido de Andre)**: rama `feat/f013-eliminar-avatar` desde `main` `275154e`, en `.cache/wt-feat-f013-eliminar-avatar`; spec `specs/027-f013-eliminar-avatar/`. Paso Spec Kit: **spec, plan, tasks y SQL preparados y probados en bases efímeras; esperan la aprobación de Andre** (D-01: 400 recomendado).
+  - SQL: `f01/017_remove_avatar.sql` (SHA-256 `6E9570C9…1C48`) y reversión `017_revert_avatar.sql` (`AF245A04…FE7D`). Sin CASCADE; sin cambios de RLS ni de otros permisos (comprobado dentro de la migración).
+  - Pruebas: `f01:rls` 149/149, `f01:api` 129/129, `f01:unit` 113/114 (el fallo es del entorno: la ruta de la carpeta aparte contiene `.cache`; en la carpeta principal pasa), frontend 315/315, `check` y contratos correctos; ensayo sobre copia restaurada de la DEMO correcto.
+  - DEMO en solo lectura: 2 de 3 perfiles tienen avatar (se perderán); base técnica 0 de 2. **Nada aplicado a la DEMO** ni a `farmafind_f01_test`.
+  - `CLAUDE.md`: F02.5 corregido a ACEPTADO CON OBSERVACIONES (PR #20, `b0557d5`).
