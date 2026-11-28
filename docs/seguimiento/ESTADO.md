@@ -353,3 +353,5 @@ Desde Git Bash, vitest falla («reading 'config'») por la letra de unidad `c:` 
   - Pruebas: `f01:rls` 149/149, `f01:api` 129/129, `f01:unit` 113/114 (el fallo es del entorno: la ruta de la carpeta aparte contiene `.cache`; en la carpeta principal pasa), frontend 315/315, `check` y contratos correctos; ensayo sobre copia restaurada de la DEMO correcto.
   - DEMO en solo lectura: 2 de 3 perfiles tienen avatar (se perderán); base técnica 0 de 2. **Nada aplicado a la DEMO** ni a `farmafind_f01_test`.
   - `CLAUDE.md`: F02.5 corregido a ACEPTADO CON OBSERVACIONES (PR #20, `b0557d5`).
+
+- 2026-11-28 · **F01.3 integrada en main y aplicada a la DEMO:** PR #25, merge `15831fa`; copias `…antes-f013_20261128.dump` de las dos bases en `.cache/f025-docker/backups/`; `017` aplicada y comprobada en solo lectura en las dos bases; datos intactos salvo el avatar y lo guardado por Andre en «Mi perfil». Incidente: primer arranque interrumpido porque Andre detuvo PostgreSQL por accidente (sin daño; restos de prueba borrados con su autorización). Detalle en `specs/027-f013-eliminar-avatar/evidence.md`. **Pendiente: aceptación final de Andre (T014).**
