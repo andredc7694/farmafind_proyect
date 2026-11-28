@@ -9,3 +9,7 @@ Paso 1: spec, plan y tasks, commit y parar. Paso 2 solo tras su aprobación.
 - Andre: «Apruebo spec, plan y tasks de 026-f082-interfaz-general (commit 3f9f314)» con D-01 = A, D-02 = A (cierre con Escape o clic fuera, teclado) y **D-03 = B** (alta del segundo factor como sexta tarjeta «Seguridad» en `/mi-perfil`, solo revisores de la plataforma; fuera de `/identity`).
 - Condiciones: la verificación del código al iniciar sesión sigue siempre visible para quien el servidor la exija (con prueba); «revisor» = revisor de la plataforma, un trabajador con `GEO_LOCATION_REVIEW` delegado no ve el segundo factor (con prueba); guardar Mi perfil con tema OSCURO lo deja en OSCURO (con prueba); el avatar no se toca.
 - Autoriza el Paso 2: implementar, `npm run check`, pruebas del frontend y suites afectadas, commit y push de la rama (sin PR), copia 3001/5174 con datos ficticios. No tocar la DEMO.
+
+## 2026-11-28 · Aceptación (T022)
+- «Aceptado por Andre el 2026-11-28 tras revisión visual en la copia 3001/5174 con las cuentas cliente, dueño, trabajador y revisor».
+- Autoriza cerrar el bloque: E2E heredados, PR, merge con merge commit (si MERGEABLE, CLEAN, CI en verde y sin secretos) y limpieza de la copia.

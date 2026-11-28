@@ -22,9 +22,37 @@ Rama `feat/f082-interfaz-general`. Solo frontend: sin SQL, migraciones, RLS, bac
 
 Capturas en `evidencias/` (datos ficticios).
 
+## E2E heredados (2026-11-28) — resultado final
+| Suite | Resultado |
+|---|---|
+| `frontend/e2e/f011-identity.spec.js` | **6/6** |
+| `frontend/e2e/f081-experience.spec.js` | **8/8** |
+| `frontend/e2e/a11y.spec.js` | **4/4**, sin violaciones graves |
+
+- Entorno: API 3001 y web 5174, nunca 3000/5173; bases TEST efímeras creadas y borradas por cada arnés en el clúster F02.5 (lista de bases y roles idéntica antes y después); Redis de pruebas propio en 127.0.0.1:6391 (con claves escritas: la búsqueda pasó por caché), eliminado al terminar; el Redis de la DEMO (56379) no se usó. Windows con Edge sin interfaz, **no** el contenedor Linux original.
+- Configuración nueva (commit `28a17d9`): `E2E_BASE_URL`, `E2E_API_PORT`, `E2E_WEB_ORIGIN`, `E2E_ADMIN_DATABASE_URL` y `E2E_REDIS_URL`; sin ellas todo sigue como antes. El validador del backend no se tocó: solo el arnés acepta el Redis alternativo.
+
+### Primeras corridas (con fallos)
+- `f011`: 5/6 (selector «Esta sesión» ambiguo, introducido al llevar la prueba a `/mi-perfil`). `f081` y `a11y` no arrancaban: el validador solo admite el Redis 56379.
+- Un intento de la opción D no llegó a usar el Redis de pruebas por un error en el lanzador temporal; se repitió.
+
+### Expectativas cambiadas (ninguna comprobación quitada)
+| Antes | Ahora | La dejó vieja | Commit del arreglo |
+|---|---|---|---|
+| `getByText('Esta sesión')` | «Esta sesión —» dentro de la lista de sesiones | F08.2 (`9b95678`, botón «Cerrar esta sesión» en `/mi-perfil`) | `8a9b205` |
+| Enlace «Ver farmacias en el mapa» en resultados | Botón «Ver en el mapa» | F03.1 (`9814ea0`) | `03e2b57` |
+| Casilla «Recordar estos filtros» visible directamente | Se abre antes el panel «Filtros» | F03.1 (`9814ea0`, el panel dejó de venir abierto) | `03e2b57` |
+| Primera sugerencia «Compara el precio de » | «¿Dónde está más barato » | F06.2 (`ae1e6ec`) | `03e2b57` |
+| «Paracetamol» responde precios directamente | El asistente pregunta la presentación; se elige 500 mg y se comprueban precios y ausencia de existencias; contadores ajustados (respuesta 4 y botón «(4)») | F06.2 (`ae1e6ec`) | `03e2b57` |
+
+### Prueba intermitente
+- «teclado y móvil» falló una vez (el foco no llegó a «Saltar al contenido»). Se añadió la espera del buscador antes del primer Tab (`03e2b57`): **5 de 5** seguidas y verde en la suite completa. La causa (Tab antes de dibujar la página) es una inferencia.
+
 ## No ejecutado
-- E2E heredados `frontend/e2e/f011-identity.spec.js`, `f081-experience.spec.js` y `a11y.spec.js`: se actualizaron a los nuevos selectores pero **no se corrieron**; usan el puerto 5173 de la DEMO y fixtures que no se tocaron.
 - Suites con PostgreSQL (RLS): no aplican (sin cambios de servidor ni SQL).
+
+## Aceptación
+- Aceptado por Andre el 2026-11-28 tras revisión visual en la copia 3001/5174 con las cuentas cliente, dueño, trabajador y revisor.
 
 ## Incidente
 - La web de la DEMO (Vite en 5173) corre desde la carpeta principal del repositorio. Mientras edité allí (entre el commit `1751814` y el `9b95678`), la DEMO mostró por recarga en caliente la interfaz en desarrollo. Al detectarlo se hizo commit, la carpeta principal volvió a `main` (la DEMO vuelve a su código sin reiniciarse) y el trabajo siguió en un worktree aparte (`.cache/wt-f082`). La API, la base y el Redis de la DEMO no se tocaron.

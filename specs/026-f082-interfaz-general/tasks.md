@@ -34,6 +34,6 @@ Solo frontend, sin SQL. Casilla marcada solo con evidencia real en `evidence.md`
 - [X] T019 Actualizar E2E afectados (`a11y.spec.js`, `f011-identity.spec.js`, `f081-experience.spec.js`) a los nuevos selectores y añadir el recorrido del revisor (SC-001, SC-004).
 - [X] T020 Ejecutar `npm run check`, pruebas del frontend completas, contratos y E2E/axe en la copia 3001/5174; registrar resultados reales en `evidence.md`.
 - [X] T021 Commit, push de la rama (sin PR), copia temporal 3001/5174 con cliente, dueño y revisor ficticios; actualizar `ESTADO.md`.
-- [ ] T022 Revisión visual y aceptación de Andre en la copia (**solo Andre**; no se marca sin su decisión). PR y merge en un paso posterior.
+- [X] T022 Revisión visual y aceptación: «Aceptado por Andre el 2026-11-28 tras revisión visual en la copia 3001/5174 con las cuentas cliente, dueño, trabajador y revisor».
 
 **Total: 22 tareas.** Trazabilidad: FR-001–006 → T001–T003; FR-007–013 → T004–T009; FR-014–016 → T010–T012; FR-017–020, 024 → T013–T015; FR-021–023 → T016–T018; SC → T019–T022.

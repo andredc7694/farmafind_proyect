@@ -342,3 +342,6 @@ Desde Git Bash, vitest falla («reading 'config'») por la letra de unidad `c:` 
   - **Incidente:** la web de la DEMO (5173) corre desde la carpeta principal y mostró en caliente la interfaz en desarrollo mientras se editaba allí. Corregido: la carpeta principal volvió a `main` sin reiniciar la DEMO y el trabajo sigue en el worktree `.cache/wt-f082`. API, base y Redis de la DEMO intactos.
   - Copia temporal encendida en http://127.0.0.1:5174 (API 3001), base efímera `farmafind_f01_test_49e4a9df9d9b` con roles `ff_f082c_*`, datos ficticios. Borrar al terminar la revisión.
   - Hallazgo (límite aprobado de D-01 A): un administrador general sin capacidades de revisión no ve el alta del segundo factor en la web.
+
+- 2026-11-28 · **F08.2 ACEPTADA por Andre** («Aceptado por Andre el 2026-11-28 tras revisión visual en la copia 3001/5174 con las cuentas cliente, dueño, trabajador y revisor»). E2E heredados en 3001/5174: f011 6/6, f081 8/8, a11y 4/4 (expectativas viejas de F03.1 y F06.2 actualizadas; detalle en `specs/026-f082-interfaz-general/evidence.md`). Siguiente: PR, merge y limpieza de la copia.
+- 2026-11-28 · **Regla de trabajo (Andre):** «Todo trabajo de código se hace en una carpeta aparte (worktree en .cache/wt-<rama>), nunca en la carpeta principal, porque la DEMO se sirve desde ella».
