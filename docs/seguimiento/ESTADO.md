@@ -362,3 +362,5 @@ Desde Git Bash, vitest falla («reading 'config'») por la letra de unidad `c:` 
   - Copias conservadas en `.cache/f025-docker/backups/`: `farmafind_f01_test_d0570879cf41_antes-f013_20261128.dump` y `farmafind_f01_test_0e5a2f669e60_antes-f013_20261128.dump` (contienen datos completos de la DEMO: no compartir).
   - Incidente del arranque: Andre detuvo PostgreSQL por accidente durante la verificación de F04; al repetirla pasó 37 de 37. Se borraron, con su autorización, la base y el rol de prueba que quedaron.
   - Rama de cierre: `docs/f013-aceptacion` (solo documentos). La DEMO no se reinicia.
+
+- 2026-11-28 · **F08.3 — Formularios de dirección y confirmaciones (Bloque B, solo frontend)**: rama `feat/f083-formularios-direccion` desde `main` `e49d8b9`, en `.cache/wt-feat-f083-formularios-direccion`; spec `specs/028-f083-formularios-direccion/`. Paso Spec Kit: **spec, plan y tasks (20 tareas) en borrador; esperan la aprobación de Andre** con D-01 a D-05. Sin código, sin pruebas ejecutadas todavía. No se encontró nada que exija backend.
