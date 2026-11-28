@@ -3,7 +3,7 @@
 Casilla marcada solo con evidencia real en `evidence.md`. Commit local (y push a la rama) al cerrar cada fase con sus pruebas pasando. Nada de código antes de T001.
 
 ## Fase 0 — Puerta y punto de partida
-- [ ] T001 **Aprobación de Andre** de spec, plan, tasks y decisiones D-01 a D-05; registrarla en `approval.md`.
+- [X] T001 **Aprobación de Andre** de spec, plan, tasks y decisiones D-01 a D-05; registrarla en `approval.md`. — aprobada el 2026-11-28 (D-01 B, D-02 A, D-03 A, D-04 A, D-05 A; ver `approval.md`).
 - [ ] T002 Reproducir en la copia 3001/5174 (127.0.0.1) por qué el mapa abre mostrando todo el Perú; anotar la causa en `plan.md` (R-06) y en `evidence.md` (FR-006).
 - [ ] T003 Línea base: `vitest run frontend/tests` en la rama y anotar el resultado real en `evidence.md`.
 

@@ -1,6 +1,6 @@
 # Spec 028 — F08.3 · Formularios de dirección y confirmaciones (Bloque B)
 
-**Rama:** `feat/f083-formularios-direccion` (desde `main` `e49d8b9`) · **Fecha:** 2026-11-28 · **Estado:** **BORRADOR — espera la aprobación de Andre** (spec, plan y tasks, uno por uno).
+**Rama:** `feat/f083-formularios-direccion` (desde `main` `e49d8b9`) · **Fecha:** 2026-11-28 · **Estado:** **APROBADA por Andre el 2026-11-28** (spec, plan y tasks del commit `3220490`; D-01 B, D-02 A, D-03 A, D-04 A, D-05 A). Detalle en `approval.md`.
 **Pedido de origen:** Andre, 2026-11-28, «Bloque B. Es SOLO FRONTEND: sin SQL, migraciones, backend nuevo ni cambios de contrato».
 **Alcance:** solo pantallas (React). No cambia la base de datos, la API, los contratos, la RLS ni los permisos. El servidor sigue validando y autorizando todo; la interfaz no es un control de seguridad.
 
