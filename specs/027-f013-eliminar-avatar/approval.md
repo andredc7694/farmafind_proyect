@@ -20,3 +20,7 @@ Paso 1: spec, plan, tasks y SQL; migraciones y pruebas en bases efímeras (`f01:
 
 ## Pendiente
 - Aceptación final de Andre tras revisar la DEMO (T014).
+
+## 2026-11-28 · Aceptación (T014)
+- «Aceptado por Andre el 2026-11-28 tras revisar en la DEMO que el avatar ya no aparece y que guardar nombre y teléfono funciona».
+- Autoriza cerrar con un PR pequeño (carpeta aparte) y merge con merge commit si está MERGEABLE, CLEAN, con CI en verde y sin secretos.

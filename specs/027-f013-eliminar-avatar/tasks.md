@@ -22,4 +22,4 @@ Casilla marcada solo con evidencia real en `evidence.md`. El Paso 1 (pedido por 
 - [X] T011 **Aprobación de Andre** de spec, plan, tasks, SQL (hashes) y D-01. — aprobada el 2026-11-28 (ver `approval.md`).
 - [X] T012 PR y merge (CI en verde, MERGEABLE, CLEAN, sin secretos).
 - [X] T013 Aplicación a la DEMO según `plan.md` (copia previa, ensayo, reinicio por Andre, comprobación en solo lectura) — **solo con autorización expresa**.
-- [ ] T014 Aceptación de Andre (solo Andre).
+- [X] T014 Aceptación: «Aceptado por Andre el 2026-11-28 tras revisar en la DEMO que el avatar ya no aparece y que guardar nombre y teléfono funciona».

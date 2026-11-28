@@ -355,3 +355,10 @@ Desde Git Bash, vitest falla («reading 'config'») por la letra de unidad `c:` 
   - `CLAUDE.md`: F02.5 corregido a ACEPTADO CON OBSERVACIONES (PR #20, `b0557d5`).
 
 - 2026-11-28 · **F01.3 integrada en main y aplicada a la DEMO:** PR #25, merge `15831fa`; copias `…antes-f013_20261128.dump` de las dos bases en `.cache/f025-docker/backups/`; `017` aplicada y comprobada en solo lectura en las dos bases; datos intactos salvo el avatar y lo guardado por Andre en «Mi perfil». Incidente: primer arranque interrumpido porque Andre detuvo PostgreSQL por accidente (sin daño; restos de prueba borrados con su autorización). Detalle en `specs/027-f013-eliminar-avatar/evidence.md`. **Pendiente: aceptación final de Andre (T014).**
+
+- 2026-11-28 · **F01.3 (eliminar el avatar) ACEPTADA por Andre** («Aceptado por Andre el 2026-11-28 tras revisar en la DEMO que el avatar ya no aparece y que guardar nombre y teléfono funciona»).
+  - Merge: PR #25, merge commit `15831fa` (CI 4/4 en verde; `f01:unit` 114/114 y `f01:rls` 149/149).
+  - Aplicada en las dos bases de la DEMO (`farmafind_f01_test_d0570879cf41` y `farmafind_f01_test_0e5a2f669e60`); se perdieron los 2 avatares previstos.
+  - Copias conservadas en `.cache/f025-docker/backups/`: `farmafind_f01_test_d0570879cf41_antes-f013_20261128.dump` y `farmafind_f01_test_0e5a2f669e60_antes-f013_20261128.dump` (contienen datos completos de la DEMO: no compartir).
+  - Incidente del arranque: Andre detuvo PostgreSQL por accidente durante la verificación de F04; al repetirla pasó 37 de 37. Se borraron, con su autorización, la base y el rol de prueba que quedaron.
+  - Rama de cierre: `docs/f013-aceptacion` (solo documentos). La DEMO no se reinicia.
