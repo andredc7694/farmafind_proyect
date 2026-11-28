@@ -32,9 +32,12 @@ Responder siempre en español. Fuente de verdad: `.specify/memory/constitution.m
 ## Datos
 - Nunca tocar la base persistente `farmafind_f01_test`. Usar bases TEST efímeras.
 
-## Estado y orden de trabajo
+## Estado y orden de trabajo (actualizado el 2026-11-28)
+- **Aceptados e integrados en `main`:** F02.1, F01.1, F04.1, F08.1, F01.2, revisión integrada TEST/DEMO, CI, F07.1, F03.1, F03.2, F07.2, F06.2, F08.2 y F01.3. La entrega del Sprint 2 está integrada.
 - F02.5: **ACEPTADO CON OBSERVACIONES** (PR #20, `b0557d5`); T046, T057 y T063 marcadas. F025-RF23 sigue aplazada.
-- Orden: F02.1 (falta aceptación T038) → F01.1 → F04.1 → F08.1 → pruebas integrales.
+- **Sin aceptar:** F08 (spec 011, decisión humana pendiente) y F06.1 (T030 y T044 pendientes, sin fuente clínica con revisor).
+- **Orden actual:** no hay incremento activo; se espera la orden de Andre. La spec 020 es prioritaria pero está pausada en `feat/f022-identidad-producto-catalogo`, con el plan y el SQL del commit `7f2d974` sin aprobar.
+- El detalle y los pendientes están en `docs/seguimiento/ESTADO.md`.
 - Al terminar cada bloque, actualizar `docs/seguimiento/ESTADO.md`: fecha, rama, commit, qué se hizo, pruebas ejecutadas con resultado real y pendientes.
 
 ## Modo de trabajo autónomo (autorizado por Andre, 2026-11-23)
@@ -59,17 +62,21 @@ Trabajar de forma continua y autónoma, deteniéndose **solo** en las puertas de
 5. Cualquier costo nuevo, servicio de pago, AWS, borrado de datos o cambio fuera del alcance autorizado.
 6. Modificación arquitectónica o de seguridad de mayor alcance que el autorizado: presentar impacto y detenerse.
 
-**No hacer:** declarar aceptadas F02.1, F08 ni F06.1 (dejarlas pendientes en ESTADO.md). F02.5 ya está **ACEPTADO CON OBSERVACIONES** (PR #20); las 2806 filas excluidas en sus cinco importaciones quedan para la spec 020. No abrir F01.1 ni otro incremento hasta cerrar F02.1.
+**No hacer:** declarar aceptadas F02.1, F08 ni F06.1 (dejarlas pendientes en ESTADO.md). F02.5 ya está **ACEPTADO CON OBSERVACIONES** (PR #20); las 2806 filas excluidas en sus cinco importaciones quedan para la spec 020.
 
 **Formato de cada parada (máx. 15 líneas):** qué hice · pruebas ejecutadas y resultado real · qué debo aprobar/decidir (con recomendación) · qué haré después.
 
 ## Metodología Spec Kit por incremento (obligatoria, autorizada 2026-11-23)
 - Skills en `.agents/skills/speckit-*` (specify, clarify, plan, tasks, analyze, implement, converge, checklist, constitution). Mi entorno no los detecta como invocables: **leer cada `SKILL.md` y seguirlo paso a paso**, generando los mismos archivos.
-- Cada incremento nuevo va en carpeta nueva y numerada de `specs/` (siguiente libre: 015; 014 = F01.1). No reutilizar números ni tocar carpetas ya existentes.
+- Cada incremento nuevo va en carpeta nueva y numerada de `specs/` (siguiente libre: **028**; 027 = F01.3; la 020 está en la rama `feat/f022-identidad-producto-catalogo`; antes de crear una, comprobar también las ramas remotas). No reutilizar números ni tocar carpetas ya existentes.
 - Flujo: a) specify → `spec.md` **[PUERTA: aprobación]** · b) clarify con opciones A/B/C y recomendación **[PUERTA: respuestas]** · c) plan → `plan.md`, `research.md`, `data-model.md`, `contracts/`, `quickstart.md` **[PUERTA]** · d) tasks → `tasks.md` numeradas y enlazadas a requisitos **[PUERTA]** · e) analyze (corregir contradicciones antes de implementar) · f) implement por lotes; casilla solo con evidencia real en `evidence.md` · g) converge (diferencias contra la spec) · h) `acceptance.md`; la decisión final es de Andre, nunca mía.
 - Cada aprobación de Andre se registra con fecha y alcance en `approval.md` del incremento **antes** de avanzar. No pasar de a→b, c→d ni d→f sin ella.
 - Al presentar spec/plan/tasks para aprobar: resumen de máx. 15 líneas en lenguaje sencillo (qué se construye, qué queda fuera, riesgos, decisiones abiertas).
 - Mantener `docs/seguimiento/ESTADO.md` con el paso de Spec Kit de cada incremento.
+
+## Carpeta aparte obligatoria (regla de Andre, 2026-11-28)
+- Todo trabajo en una rama (código o documentos) se hace en una carpeta aparte (worktree en `.cache/wt-<rama>`), **nunca en la carpeta principal**, porque la DEMO (3000/5173) se sirve desde ella. En la carpeta principal solo `git pull --ff-only` en `main`.
+- Antes de `git worktree remove`: si se crearon uniones a `node_modules`, quitar primero **solo las uniones**, para no borrar los de la DEMO.
 
 ## Flujo de ramas definitivo (autorizado por Andre, 2026-11-23)
 - **Un incremento, una rama:** `feat/<fase>-<nombre>`. Crearla al empezar el incremento, partiendo del `main` **actualizado**, y publicarla con **push** después de cada lote probado. No dejar commits solo en local. Push a ramas de trabajo: autorizado de forma permanente. Nunca force push.
