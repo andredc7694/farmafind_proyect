@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+// F08.2 (spec 026): Mi perfil en tarjetas y sin tema; pruebas actualizadas.
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -42,19 +43,48 @@ describe('F01.1 US5: cliente HTTP del perfil', () => {
 });
 
 describe('F01.1 US5: pantalla «Mi perfil»', () => {
-  it('carga los datos y guarda solo los seis campos propios; no muestra roles ni permisos', async () => {
+  it('F08.2: cinco tarjetas, sin selector de tema; «Guardar datos» envía solo datos propios y nunca el tema', async () => {
     const api = makeApi();
     render(<Profile api={api} />);
     expect((await screen.findByLabelText('Nombre')).value).toBe('Ana');
+    expect(screen.getAllByRole('heading', { level: 2 }).map(item => item.textContent))
+      .toEqual(['Datos personales', 'Correo', 'Contraseña', 'Mis sesiones', 'Avisos']);
+    expect(screen.queryByLabelText('Tema')).toBeNull();
     expect(document.body.textContent).not.toMatch(/rol|permiso|membres/i);
     fireEvent.change(screen.getByLabelText('Teléfono (opcional)'), { target: { value: '+51 999 111 222' } });
-    fireEvent.change(screen.getByLabelText('Tema'), { target: { value: 'OSCURO' } });
-    fireEvent.click(screen.getByLabelText('Avisos de reservas'));
     fireEvent.submit(screen.getByText('Guardar datos').closest('form'));
     await screen.findByText('Datos guardados.');
-    expect(api.update).toHaveBeenCalledWith({ displayName: 'Ana', phone: '+51 999 111 222', avatarPreset: 2, theme: 'OSCURO',
-      notifyReservations: false, notifySecurity: true });
-    expect(Object.keys(api.update.mock.calls[0][0]).sort()).toEqual(['avatarPreset', 'displayName', 'notifyReservations', 'notifySecurity', 'phone', 'theme']);
+    expect(api.update).toHaveBeenCalledWith({ displayName: 'Ana', phone: '+51 999 111 222', avatarPreset: 2 });
+  });
+
+  it('F08.2: los avisos se guardan en su tarjeta, con la casilla dentro de su etiqueta y sin enviar el tema', async () => {
+    const api = makeApi();
+    render(<Profile api={api} />);
+    const box = await screen.findByLabelText('Avisos de reservas');
+    expect(box.closest('label').className).toContain('check-row');
+    expect(box.closest('label').firstElementChild).toBe(box);
+    fireEvent.click(box);
+    fireEvent.submit(screen.getByText('Guardar avisos').closest('form'));
+    await screen.findByText('Avisos guardados.');
+    expect(api.update).toHaveBeenCalledWith({ notifyReservations: false, notifySecurity: true });
+  });
+
+  it('F082-FR-024: con el tema en OSCURO, guardar el nombre deja el tema en OSCURO', async () => {
+    window.localStorage.setItem('ff-theme', 'OSCURO');
+    document.documentElement.setAttribute('data-theme', 'dark');
+    const stored = { ...base, theme: 'OSCURO' };
+    const api = makeApi({ get: vi.fn().mockResolvedValue(stored), update: vi.fn().mockImplementation(async patch => ({ ...stored, ...patch })) });
+    render(<Profile api={api} />);
+    fireEvent.change(await screen.findByLabelText('Nombre'), { target: { value: 'Ana María' } });
+    fireEvent.submit(screen.getByText('Guardar datos').closest('form'));
+    await screen.findByText('Datos guardados.');
+    const patch = api.update.mock.calls[0][0];
+    expect(patch).not.toHaveProperty('theme');
+    expect(patch.displayName).toBe('Ana María');
+    expect(await api.update.mock.results[0].value).toMatchObject({ theme: 'OSCURO', displayName: 'Ana María' });
+    expect(window.localStorage.getItem('ff-theme')).toBe('OSCURO');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    window.localStorage.clear(); document.documentElement.removeAttribute('data-theme');
   });
 
   it('un correo sin verificar ofrece pedir el código y verificarlo', async () => {
@@ -104,7 +134,8 @@ describe('F01.1 US5: pantalla «Mi perfil»', () => {
   it('lista las sesiones propias y permite cerrar una o las demás, sin botón para la actual', async () => {
     const api = makeApi({ listSessions: vi.fn().mockResolvedValueOnce(sessions).mockResolvedValue([sessions[0]]) });
     render(<Profile api={api} />);
-    const items = await screen.findAllByRole('listitem');
+    await screen.findByText('Mis sesiones');
+    const items = within(screen.getByText('Mis sesiones').closest('section')).getAllByRole('listitem');
     expect(items).toHaveLength(2);
     expect(within(items[0]).queryByText('Cerrar')).toBeNull();
     fireEvent.click(within(items[1]).getByText('Cerrar'));

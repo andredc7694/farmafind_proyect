@@ -34,10 +34,12 @@ async function scan(page, name, mode) {
   return serious;
 }
 async function setTheme(page, value) {
-  const menu = page.locator('.account-menu');
-  if (!await menu.count()) return;
-  await menu.locator('summary').click(); await page.getByLabel('Tema').first().selectOption(value);
-  await menu.locator('summary').click(); await page.waitForTimeout(200);
+  // F08.2: el tema es un ícono de la cabecera con una lista de tres opciones.
+  const toggle = page.locator('.theme-toggle');
+  if (!await toggle.count()) return;
+  await toggle.click();
+  await page.getByRole('menuitemradio', { name: value === 'OSCURO' ? 'Oscuro' : value === 'CLARO' ? 'Claro' : 'Según el dispositivo' }).click();
+  await page.waitForTimeout(200);
 }
 
 const screens = [

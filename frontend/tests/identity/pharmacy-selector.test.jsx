@@ -29,9 +29,11 @@ describe('selector visual de farmacias propias', () => {
     }
   });
 
-  it('presenta estados de carga, lista vacía y selección en curso sin autoridad local', () => {
-    expect(markup({ status: 'loading' })).toContain('Cargando');
-    expect(markup({ pharmacies: [] })).toContain('No tienes farmacias disponibles');
+  it('F082-FR-014: sin farmacias no se muestra (ni al cargar); con una aparece; aviso corto solo si se pide', () => {
+    expect(markup({ status: 'loading' })).toBe('');
+    expect(markup({ pharmacies: [] })).toBe('');
+    expect(markup({ pharmacies: [], emptyNotice: 'Esta área es para farmacias.' })).toContain('Esta área es para farmacias.');
+    expect(markup({ pharmacies: [available[0]] })).toContain('Selecciona tu farmacia');
     expect(markup({ selectingPharmacyId: 'a' })).toContain('disabled=""');
   });
 

@@ -143,13 +143,23 @@ test('administrador general: alta del segundo factor, inicio con código y /plat
   await open(page); await login(page, admin.email, admin.password);
   await expect(page.getByRole('heading', { name: 'Sesión activa' })).toBeVisible();
   expect(await status(page, '/api/v1/platform/role-assignments')).toBe(403); // sin factor verificado
-  await page.getByText('Segundo factor (administradores de la plataforma)').click();
-  await page.getByRole('button', { name: 'Activar segundo factor' }).click();
-  const secret = (await page.getByLabel('Clave del segundo factor').textContent()).trim();
-  await page.getByLabel('Primer código generado').fill(totp(secret));
-  await page.getByRole('button', { name: 'Activar', exact: true }).click();
-  await expect(page.getByText('Segundo factor activo en esta sesión.')).toBeVisible();
-  await expect(page.getByLabel('Clave del segundo factor')).toHaveCount(0);
+  // F08.2 (D-01 A, D-03 B): la tarjeta «Seguridad» de /mi-perfil solo aparece a revisores de la plataforma. Este
+  // administrador general no tiene capacidades de revisión, así que no la ve: el alta se hace por la API (el servidor
+  // decide igual que antes) y la verificación al iniciar sesión se sigue haciendo en pantalla.
+  await page.goto('/mi-perfil');
+  await expect(page.getByRole('heading', { name: 'Datos personales' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Seguridad' })).toHaveCount(0);
+  const mfaCall = (path, body) => page.evaluate(async ([target, payload]) => {
+    const csrf = (await (await fetch('/api/v1/auth/csrf', { credentials: 'same-origin' })).json()).csrfToken;
+    const response = await fetch(target, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
+      body: payload ? JSON.stringify(payload) : undefined });
+    return { status: response.status, body: response.status === 201 ? await response.json() : null };
+  }, [path, body]);
+  const enrolled = await mfaCall('/api/v1/me/mfa/enroll');
+  expect(enrolled.status).toBe(201);
+  const secret = enrolled.body.secret;
+  expect((await mfaCall('/api/v1/me/mfa/activate', { code: totp(secret) })).status).toBe(204);
+  await page.goto('/identity');
   expect(await status(page, '/api/v1/platform/role-assignments')).toBe(200);
   await page.getByRole('button', { name: 'Cerrar sesión' }).click();
   await login(page, admin.email, admin.password);
@@ -166,9 +176,11 @@ test('administrador general: alta del segundo factor, inicio con código y /plat
 
 test('perfil: editar datos, cambiar la clave y ver las sesiones propias', async ({ page }) => {
   await open(page); await login(page, client.email, newClientPassword);
-  await page.getByText('Mi perfil y seguridad').click();
+  // F08.2: un solo «Mi perfil» en /mi-perfil; /identity solo enlaza.
+  await page.getByRole('link', { name: 'Mi perfil' }).first().click();
+  await expect(page).toHaveURL(/\/mi-perfil$/);
   await page.getByLabel('Nombre', { exact: true }).fill('Cliente ficticio');
-  await page.getByRole('main').getByLabel('Tema').selectOption('OSCURO');
+  await expect(page.getByRole('main').getByLabel('Tema')).toHaveCount(0);
   await page.getByRole('button', { name: 'Guardar datos' }).click();
   await expect(page.getByText('Datos guardados.')).toBeVisible();
   await expect(page.getByText(/rol|permiso/i)).toHaveCount(0);

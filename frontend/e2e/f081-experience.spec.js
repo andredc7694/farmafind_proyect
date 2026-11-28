@@ -29,6 +29,7 @@ const status = (page, url) => page.evaluate(async target => (await fetch(target,
 const menu = page => page.getByRole('navigation', { name: 'Navegación principal' });
 const theme = page => page.evaluate(() => document.documentElement.getAttribute('data-theme'));
 const openAccount = page => page.locator('.account-menu summary').click();
+const chooseTheme = async (page, label) => { await page.locator('.theme-toggle').click(); await page.getByRole('menuitemradio', { name: label }).click(); };
 
 test('visitante: menú público mínimo, tema que se recuerda, búsqueda con sugerencias y comparables, y chat flotante', async ({ browser }) => {
   const { page, context } = await newPage(browser);
@@ -40,10 +41,12 @@ test('visitante: menú público mínimo, tema que se recuerda, búsqueda con sug
   await open(page, '/');
   for (const label of ['Mis reservas', 'Panel de farmacia', 'Ubicación de farmacia', 'Revisar solicitudes']) await expect(menu(page).getByRole('link', { name: label })).toHaveCount(0);
   // Tema: se aplica al instante y se recuerda tras recargar (sin sesión: solo en el navegador).
-  await openAccount(page); await page.getByLabel('Tema').selectOption('OSCURO');
+  await chooseTheme(page, 'Oscuro');
   expect(await theme(page)).toBe('dark');
   await page.reload();
-  expect(await theme(page)).toBe('dark'); await openAccount(page); await expect(page.getByLabel('Tema')).toHaveValue('OSCURO');
+  expect(await theme(page)).toBe('dark'); await expect(page.locator('.theme-toggle')).toHaveAttribute('aria-label', /Tema: Oscuro/);
+  // F08.2: el menú «Mi cuenta» ya no tiene selector de tema.
+  await openAccount(page); await expect(page.locator('.account-menu').getByLabel('Tema')).toHaveCount(0); await openAccount(page);
   // Búsqueda con sugerencias: teclado para elegir, y buscar es una acción aparte.
   await open(page, '/search');
   const field = page.getByLabel('Nombre comercial o principio activo');
@@ -143,14 +146,21 @@ test('cliente: ve su cuenta y sus reservas, nunca paneles de farmacia, y su tema
   await login(first.page, client);
   await expect(menu(first.page).getByRole('link', { name: 'Mis reservas' })).toBeVisible();
   await expect(menu(first.page).getByRole('link', { name: 'Panel de farmacia' })).toHaveCount(0);
-  await openAccount(first.page); await first.page.getByLabel('Tema').selectOption('OSCURO');
+  await chooseTheme(first.page, 'Oscuro');
   await expect.poll(async () => (await first.page.evaluate(async () => (await (await fetch('/api/v1/me/profile', { credentials: 'same-origin' })).json()).theme))).toBe('OSCURO');
   await first.context.close();
   // Otro navegador (sin nada guardado): al iniciar sesión el perfil manda y el tema oscuro se aplica solo.
   const second = await newPage(browser);
   await login(second.page, client);
   await expect.poll(() => theme(second.page)).toBe('dark');
-  await openAccount(second.page); await expect(second.page.getByLabel('Tema')).toHaveValue('OSCURO');
+  await expect(second.page.locator('.theme-toggle')).toHaveAttribute('aria-label', /Tema: Oscuro/);
+  // F082-FR-024: guardar «Mi perfil» sin selector no cambia el tema guardado.
+  await second.page.goto('/mi-perfil');
+  await second.page.getByLabel('Nombre', { exact: true }).fill('Cliente ficticio F08.2');
+  await second.page.getByRole('button', { name: 'Guardar datos' }).click();
+  await expect(second.page.getByText('Datos guardados.')).toBeVisible();
+  expect(await second.page.evaluate(async () => (await (await fetch('/api/v1/me/profile', { credentials: 'same-origin' })).json()).theme)).toBe('OSCURO');
+  expect(await theme(second.page)).toBe('dark');
   expect(await status(second.page, `/api/v1/farmacias/${alfaId}/reservas/resumen`)).toBe(403);
   await second.context.close();
 });
