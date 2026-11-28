@@ -16,7 +16,7 @@ export function Profile({ api = defaultClient, onSessionClosed }) {
   const [state, setState] = useState('loading');
   const [profile, setProfile] = useState(null);
   const [sessions, setSessions] = useState([]);
-  const [form, setForm] = useState({ displayName: '', phone: '', avatarPreset: '', notifyReservations: true, notifySecurity: true });
+  const [form, setForm] = useState({ displayName: '', phone: '', notifyReservations: true, notifySecurity: true });
   const [message, setMessage] = useState({});
   const [busy, setBusy] = useState(false);
   const [emailForm, setEmailForm] = useState({ newEmail: '', currentPassword: '' });
@@ -24,7 +24,7 @@ export function Profile({ api = defaultClient, onSessionClosed }) {
   const [verifyCode, setVerifyCode] = useState('');
 
   const say = (section, kind, text) => setMessage(current => ({ ...current, [section]: { kind, text } }));
-  const fill = value => setForm({ displayName: value.displayName ?? '', phone: value.phone ?? '', avatarPreset: value.avatarPreset ?? '',
+  const fill = value => setForm({ displayName: value.displayName ?? '', phone: value.phone ?? '',
     notifyReservations: value.notifyReservations, notifySecurity: value.notifySecurity });
 
   useEffect(() => {
@@ -46,8 +46,7 @@ export function Profile({ api = defaultClient, onSessionClosed }) {
   const saveProfile = event => {
     event.preventDefault();
     void guarded('profile', async () => {
-      const own = await api.update({ displayName: form.displayName, phone: form.phone === '' ? null : form.phone,
-        avatarPreset: form.avatarPreset === '' ? null : Number(form.avatarPreset) });
+      const own = await api.update({ displayName: form.displayName, phone: form.phone === '' ? null : form.phone });
       setProfile(own); fill(own);
     }, 'Datos guardados.', 'No se pudieron guardar los datos. Revisa el teléfono y el nombre.');
   };
@@ -106,11 +105,6 @@ export function Profile({ api = defaultClient, onSessionClosed }) {
         <input id="pf-name" value={form.displayName} maxLength={120} onChange={event => setForm({ ...form, displayName: event.target.value })} />
         <label htmlFor="pf-phone">Teléfono (opcional)</label>
         <input id="pf-phone" value={form.phone} maxLength={20} inputMode="tel" onChange={event => setForm({ ...form, phone: event.target.value })} />
-        <label htmlFor="pf-avatar">Avatar</label>
-        <select id="pf-avatar" value={form.avatarPreset} onChange={event => setForm({ ...form, avatarPreset: event.target.value })}>
-          <option value="">Sin avatar</option>
-          {Array.from({ length: 12 }, (_, index) => <option key={index + 1} value={index + 1}>Avatar {index + 1}</option>)}
-        </select>
         <button type="submit" disabled={busy}>Guardar datos</button>
         {note('profile')}
       </form>

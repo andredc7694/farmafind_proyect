@@ -8,7 +8,7 @@ import { createProfileClient } from '../src/identity/profile-client.js';
 
 afterEach(cleanup);
 const response = (status, body = null) => ({ ok: status >= 200 && status < 300, status, json: async () => body });
-const base = { userId: 'u1', displayName: 'Ana', phone: null, avatarPreset: 2, theme: 'SISTEMA', notifyReservations: true, notifySecurity: true,
+const base = { userId: 'u1', displayName: 'Ana', phone: null, theme: 'SISTEMA', notifyReservations: true, notifySecurity: true,
   email: 'ana@example.test', emailVerified: false };
 const sessions = [{ id: 's1', createdAt: '2026-11-23T10:00:00.000Z', lastUsedAt: '2026-11-23T10:05:00.000Z', current: true },
   { id: 's2', createdAt: '2026-11-22T10:00:00.000Z', lastUsedAt: '2026-11-22T10:05:00.000Z', current: false }];
@@ -54,7 +54,18 @@ describe('F01.1 US5: pantalla «Mi perfil»', () => {
     fireEvent.change(screen.getByLabelText('Teléfono (opcional)'), { target: { value: '+51 999 111 222' } });
     fireEvent.submit(screen.getByText('Guardar datos').closest('form'));
     await screen.findByText('Datos guardados.');
-    expect(api.update).toHaveBeenCalledWith({ displayName: 'Ana', phone: '+51 999 111 222', avatarPreset: 2 });
+    expect(api.update).toHaveBeenCalledWith({ displayName: 'Ana', phone: '+51 999 111 222' });
+  });
+
+  it('F01.3: sin avatar en ninguna parte de la pantalla ni de lo que se envía', async () => {
+    const api = makeApi({ get: vi.fn().mockResolvedValue({ ...base, avatarPreset: 7 }) }); // aunque un servidor viejo lo mandara
+    render(<Profile api={api} />);
+    await screen.findByLabelText('Nombre');
+    expect(screen.queryByLabelText(/avatar/i)).toBeNull();
+    expect(document.body.textContent).not.toMatch(/avatar/i);
+    fireEvent.submit(screen.getByText('Guardar datos').closest('form'));
+    await screen.findByText('Datos guardados.');
+    expect(JSON.stringify(api.update.mock.calls)).not.toMatch(/avatar/i);
   });
 
   it('F08.2: los avisos se guardan en su tarjeta, con la casilla dentro de su etiqueta y sin enviar el tema', async () => {

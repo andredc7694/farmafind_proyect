@@ -82,7 +82,6 @@ export interface OwnProfile {
   readonly userId: string;
   readonly displayName: string | null;
   readonly phone: string | null;
-  readonly avatarPreset: number | null;
   readonly theme: 'CLARO' | 'OSCURO' | 'SISTEMA';
   readonly notifyReservations: boolean;
   readonly notifySecurity: boolean;
