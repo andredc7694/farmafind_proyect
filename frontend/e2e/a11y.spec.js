@@ -2,7 +2,9 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-test.use({ baseURL: 'http://127.0.0.1:5173', serviceWorkers: 'block' });
+// Por defecto la DEMO local (5173); E2E_BASE_URL permite apuntar a una copia temporal.
+const baseURL = process.env.E2E_BASE_URL ?? 'http://127.0.0.1:5173';
+test.use({ baseURL, serviceWorkers: 'block' });
 test.describe.configure({ mode: 'default', timeout: 90000 });
 
 const env = name => { const value = process.env[name]; if (!value) throw new Error(`Falta ${name}`); return value; };
@@ -11,7 +13,7 @@ const owner = account('OWNER'); const client = account('CLIENT');
 const report = [];
 
 async function newPage(browser) {
-  const context = await browser.newContext({ baseURL: 'http://127.0.0.1:5173', serviceWorkers: 'block' });
+  const context = await browser.newContext({ baseURL, serviceWorkers: 'block' });
   const page = await context.newPage();
   await page.route('**/*', route => ['127.0.0.1', 'localhost'].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort());
   return { context, page };

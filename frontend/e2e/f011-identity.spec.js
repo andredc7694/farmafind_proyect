@@ -4,7 +4,9 @@ const expect = baseExpect.configure({ timeout: 20000 }); // Argon2id (64 MiB) es
 import { createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
-test.use({ baseURL: 'http://127.0.0.1:5173', serviceWorkers: 'block', screenshot: 'only-on-failure' });
+// Por defecto la DEMO local (5173); E2E_BASE_URL permite apuntar a una copia temporal.
+const baseURL = process.env.E2E_BASE_URL ?? 'http://127.0.0.1:5173';
+test.use({ baseURL, serviceWorkers: 'block', screenshot: 'only-on-failure' });
 test.describe.configure({ mode: 'serial', timeout: 90000 });
 
 const env = name => { const value = process.env[name]; if (!value) throw new Error(`Falta ${name}`); return value; };
@@ -69,7 +71,7 @@ test('propietario Alfa crea un trabajador con alias; la clave temporal se ve una
   await expect(page.getByText(state.temporaryKey)).toHaveCount(0);
   // Aislamiento: el propietario de Beta no ve a ese trabajador ni puede consultar Alfa.
   state.alfaId = await page.evaluate(async () => (await (await fetch('/api/v1/me/memberships', { credentials: 'same-origin' })).json())[0].pharmacyId);
-  const other = await page.context().browser().newContext({ baseURL: 'http://127.0.0.1:5173', serviceWorkers: 'block' });
+  const other = await page.context().browser().newContext({ baseURL, serviceWorkers: 'block' });
   const second = await other.newPage(); await open(second); await login(second, ownerB.email, ownerB.password);
   await second.getByRole('button', { name: 'Farmacia Beta' }).click();
   await expect(second.getByRole('heading', { name: 'Personal de la farmacia' })).toBeVisible();
@@ -101,7 +103,7 @@ test('invitación a una cuenta existente: aceptar da acceso; revocar lo retira d
   await page.getByLabel('Correo de la persona').fill(client.email);
   await page.getByRole('button', { name: 'Enviar invitación' }).click();
   await expect(page.getByText('No se confirma si la cuenta existe.')).toBeVisible();
-  const customer = await page.context().browser().newContext({ baseURL: 'http://127.0.0.1:5173', serviceWorkers: 'block' });
+  const customer = await page.context().browser().newContext({ baseURL, serviceWorkers: 'block' });
   const guest = await customer.newPage(); await open(guest); await login(guest, client.email, client.password);
   await expect(guest.getByRole('heading', { name: 'Mis invitaciones' })).toBeVisible();
   await guest.getByRole('button', { name: 'Aceptar' }).click();

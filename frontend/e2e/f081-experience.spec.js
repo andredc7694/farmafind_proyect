@@ -1,7 +1,9 @@
 /** F08.1 — recorridos de navegador de los cinco actores sobre un fixture TEST efímero con datos ficticios (T019). */
 import { test, expect } from '@playwright/test';
 
-test.use({ baseURL: 'http://127.0.0.1:5173', serviceWorkers: 'block', screenshot: 'only-on-failure' });
+// Por defecto la DEMO local (5173); E2E_BASE_URL permite apuntar a una copia temporal.
+const baseURL = process.env.E2E_BASE_URL ?? 'http://127.0.0.1:5173';
+test.use({ baseURL, serviceWorkers: 'block', screenshot: 'only-on-failure' });
 test.describe.configure({ mode: 'serial', timeout: 120000 });
 
 const env = name => { const value = process.env[name]; if (!value) throw new Error(`Falta ${name}`); return value; };
@@ -11,7 +13,7 @@ const alfaId = env('F081_ALFA_ID');
 const betaId = env('F081_BETA_ID');
 
 async function newPage(browser, options = {}) {
-  const context = await browser.newContext({ baseURL: 'http://127.0.0.1:5173', serviceWorkers: 'block', ...options });
+  const context = await browser.newContext({ baseURL, serviceWorkers: 'block', ...options });
   const page = await context.newPage();
   await page.route('**/*', route => ['127.0.0.1', 'localhost'].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort());
   return { context, page };
