@@ -17,13 +17,13 @@ Solo frontend, sin SQL. Casilla marcada solo con evidencia real en `evidence.md`
 
 ## Fase 3 — Visibilidad por cuenta (US3)
 - [ ] T010 [US3] `PharmacySelector` oculto sin farmacias, sin parpadeo al cargar, aviso corto opcional; `IdentityApp` recarga membresías al recuperar el foco y pasa el aviso en Inventario y Ubicación (FR-014).
-- [ ] T011 [US3] Alta del segundo factor solo si `canReview()` de solicitudes o de ubicaciones responde que sí, en `IdentityApp.jsx` (FR-015, FR-016; D-01, D-03).
-- [ ] T012 [US3] Pruebas en `frontend/tests/identity/pharmacy-selector.test.jsx` y nueva `frontend/tests/f082/identity-visibility.test.jsx` (cliente, dueño, revisor) (SC-002).
+- [ ] T011 [US3] Alta del segundo factor fuera de `/identity` y como tarjeta «Seguridad» en `/mi-perfil` solo si `canReview()` de solicitudes o de ubicaciones de plataforma responde que sí; la verificación `MFA_PENDIENTE` de `/identity` sin cambios (FR-015, FR-016; D-01 A, D-03 B).
+- [ ] T012 [US3] Pruebas en `frontend/tests/identity/pharmacy-selector.test.jsx` y nueva `frontend/tests/f082/identity-visibility.test.jsx`: cliente, dueño, revisor, trabajador con `GEO_LOCATION_REVIEW` delegado (sin «Seguridad») y verificación `MFA_PENDIENTE` visible siempre (SC-002).
 
 ## Fase 4 — Mi perfil (US4)
 - [ ] T013 [US4] `Profile.jsx` en cinco tarjetas (Datos personales, Correo, Contraseña, Mis sesiones, Avisos), sin campo Tema y sin enviar `theme`; avatar sin cambios (FR-017, FR-019, FR-020, FR-024).
 - [ ] T014 [US4] `/identity`: quitar «Mi perfil y seguridad» y poner el enlace «Mi perfil» en `IdentityApp.jsx` (FR-018).
-- [ ] T015 [US4] Pruebas en `frontend/tests/f011-profile.test.jsx` (tarjetas, sin Tema, `update` sin `theme`) (SC-003).
+- [ ] T015 [US4] Pruebas en `frontend/tests/f011-profile.test.jsx` (tarjetas, sin Tema, `update` sin `theme`; con tema OSCURO, guardar el nombre lo deja en OSCURO) (SC-003).
 
 ## Fase 5 — Tema en la cabecera (US5)
 - [ ] T016 [US5] `ThemeSwitcher.jsx` como botón-ícono con lista de tres opciones, teclado y etiqueta accesible, reutilizando `theme.js` (FR-022, FR-023; D-02).

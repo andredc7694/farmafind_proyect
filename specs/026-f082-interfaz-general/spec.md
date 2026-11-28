@@ -66,7 +66,13 @@ Como revisor de la plataforma, quiero ver las solicitudes como tarjetas, filtrar
 - **SC-003** Cambiar el tema desde la cabecera y después guardar Mi perfil deja el tema elegido (prueba automática).
 - **SC-004** axe sin violaciones graves en las pantallas tocadas; `npm run check`, pruebas del frontend y E2E afectados en verde.
 
-## Decisiones abiertas (recomendación: A)
+## Decisiones aprobadas por Andre (2026-11-28, commit base `3f9f314`)
+- **D-01 = A.** El alta del segundo factor solo se muestra a revisores **de la plataforma** (`canReview` de solicitudes o `canReview` de ubicaciones de plataforma). Un trabajador con el permiso delegado `GEO_LOCATION_REVIEW` no lo ve.
+- **D-02 = A.** El ícono abre una lista pequeña con las tres opciones; se cierra con Escape o con un clic fuera y se usa con el teclado.
+- **D-03 = B.** El alta del segundo factor pasa a `/mi-perfil` como sexta tarjeta **«Seguridad»**, solo para revisores de la plataforma; en `/identity` ya no aparece. (Sustituye en FR-015 «se muestra en /identity».)
+- **Condiciones:** solo se oculta la **activación**; la verificación al iniciar sesión (`MfaEnroll mode="verify"` cuando la sesión es `MFA_PENDIENTE`) sigue apareciendo siempre a quien el servidor se la pida. Pruebas obligatorias: (1) verificación visible para cualquier cuenta con `MFA_PENDIENTE`; (2) trabajador con `GEO_LOCATION_REVIEW` sin tarjeta «Seguridad»; (3) con tema OSCURO, guardar el nombre en Mi perfil deja el tema en OSCURO. El avatar no se toca.
+
+## Decisiones abiertas originales (recomendación: A)
 - **D-01 Segundo factor:** A) mostrarlo a quien la web ya reconoce como revisor (sin backend). Límite: una cuenta con rol de plataforma pero sin ninguna capacidad de revisión no vería el alta (hoy no tiene pantallas en la web). B) que el servidor diga en la sesión si exige segundo factor → **requiere backend y contrato; fuera de este bloque**.
 - **D-02 Ícono de tema:** A) botón que abre una lista de tres opciones. B) botón que rota entre las tres con cada clic.
 - **D-03 Lugar del alta del segundo factor:** A) se queda en `/identity` (solo revisores). B) se mueve a `/mi-perfil` como sexta tarjeta solo para revisores.
