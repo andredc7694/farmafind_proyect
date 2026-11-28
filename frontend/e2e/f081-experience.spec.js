@@ -60,7 +60,7 @@ test('visitante: menú público mínimo, tema que se recuerda, búsqueda con sug
   await page.getByRole('button', { name: 'Buscar', exact: true }).click();
   await expect(page.locator('.offer').first()).toBeVisible({ timeout: 15000 });
   await expect(page.getByText(/También en: Farmacia/).first()).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Ver farmacias en el mapa' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ver en el mapa' }).first()).toBeVisible(); // F03.1: mapa conectado a la lista
   expect(page.url()).toContain('q=paracetamol');
   // Chat flotante: preguntas sugeridas solo rellenan; enviar da una respuesta informativa; Escape minimiza.
   await page.getByRole('button', { name: /Preguntar a FarmaFind AI/ }).click();
@@ -68,7 +68,7 @@ test('visitante: menú público mínimo, tema que se recuerda, búsqueda con sug
   await expect(dialog).toBeVisible();
   await dialog.locator('.chat-suggestions button').first().click();
   const box = dialog.getByLabel('Tu consulta');
-  await expect(box).toHaveValue('Compara el precio de ');
+  await expect(box).toHaveValue('¿Dónde está más barato '); // F06.2: preguntas rápidas nuevas
   await expect(dialog.locator('.chat-answer')).toHaveCount(0);
   await box.fill('hola'); await box.press('Shift+Enter'); // salto de línea, no envía
   await expect(box).toHaveValue('hola\n');
@@ -78,21 +78,26 @@ test('visitante: menú público mínimo, tema que se recuerda, búsqueda con sug
   await expect(dialog.locator('.chat-answer').first()).toContainText('¡Hola!');
   await expect(box).toHaveValue('');
   await box.fill('Paracetamol'); await box.press('Enter');
-  await expect(dialog.locator('.chat-answer').nth(1)).toContainText(/Precios referenciales de «paracetamol»[\s\S]*S\/ 9\.90[\s\S]*Farmacia/, { timeout: 20000 }); // la más barata primero
-  await expect(dialog.locator('.chat-answer').nth(1)).not.toContainText(/stock|cantidad/i);
+  // F06.2: con varias presentaciones el asistente pregunta cuál, con botones.
+  await expect(dialog.locator('.chat-answer').nth(1)).toContainText('Hay varias presentaciones', { timeout: 20000 });
+  await dialog.locator('.chat-answer').nth(1).getByRole('button', { name: /500 mg/ }).click();
+  const prices = dialog.locator('.chat-answer').nth(2);
+  await expect(prices).toContainText(/Precios referenciales de «[^»]*paracetamol[^»]*»[\s\S]*S\/ 9\.90[\s\S]*Farmacia/i, { timeout: 20000 }); // la más barata primero
+  await expect(prices).not.toContainText(/stock|cantidad/i);
   await box.fill('¿Qué dosis tomo?'); await box.press('Enter');
-  await expect(dialog.locator('.chat-answer').nth(2)).toContainText('químico farmacéutico', { timeout: 20000 });
+  await expect(dialog.locator('.chat-answer').nth(3)).toContainText('químico farmacéutico', { timeout: 20000 });
   await expect(dialog.getByText(/No da diagnósticos, tratamientos ni dosis/)).toHaveCount(1);
   const mine = await dialog.locator('.chat-user').first().boundingBox();
   const theirs = await dialog.locator('.chat-answer .chat-assistant').first().boundingBox();
   expect(mine.x).toBeGreaterThan(theirs.x); // usuario a la derecha, asistente a la izquierda
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /Preguntar a FarmaFind AI \(3\)/ })).toBeFocused();
+  await expect(page.getByRole('button', { name: /Preguntar a FarmaFind AI \(4\)/ })).toBeFocused();
   // El asistente ya no está en el menú ni en el pie; sus rutas antiguas llevan a la búsqueda.
   await expect(menu(page).getByRole('link', { name: 'FarmaFind AI' })).toHaveCount(0);
   await expect(page.locator('footer').getByRole('link', { name: 'Asistente' })).toHaveCount(0);
   for (const old of ['/assistant', '/assistant/conversation']) { await open(page, old); expect(new URL(page.url()).pathname).toBe('/search'); }
+  await page.locator('summary', { hasText: 'Filtros' }).click(); // F03.1: la casilla está en el panel plegado «Filtros»
   const remember = await page.getByRole('checkbox', { name: /Recordar estos filtros/ }).boundingBox();
   expect(remember.width).toBeLessThan(24); expect(remember.height).toBeLessThan(24); // sin el cuadro gris suelto
   await context.close();
@@ -123,6 +128,7 @@ test('teclado y móvil: foco visible y ordenado en los flujos públicos, sin des
     expect(overflow, `desplazamiento horizontal en ${path}`).toBeLessThanOrEqual(1);
   }
   await open(page, '/search');
+  await expect(page.getByLabel('Nombre comercial o principio activo')).toBeVisible(); // la página ya está dibujada
   await page.keyboard.press('Tab'); // primer destino: «Saltar al contenido»
   expect(await page.evaluate(() => document.activeElement?.textContent?.trim())).toBe('Saltar al contenido');
   const seen = [];
