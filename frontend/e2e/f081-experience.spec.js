@@ -1,7 +1,9 @@
 /** F08.1 — recorridos de navegador de los cinco actores sobre un fixture TEST efímero con datos ficticios (T019). */
 import { test, expect } from '@playwright/test';
 
-test.use({ baseURL: 'http://127.0.0.1:5173', serviceWorkers: 'block', screenshot: 'only-on-failure' });
+// Por defecto la DEMO local (5173); E2E_BASE_URL permite apuntar a una copia temporal.
+const baseURL = process.env.E2E_BASE_URL ?? 'http://127.0.0.1:5173';
+test.use({ baseURL, serviceWorkers: 'block', screenshot: 'only-on-failure' });
 test.describe.configure({ mode: 'serial', timeout: 120000 });
 
 const env = name => { const value = process.env[name]; if (!value) throw new Error(`Falta ${name}`); return value; };
@@ -11,7 +13,7 @@ const alfaId = env('F081_ALFA_ID');
 const betaId = env('F081_BETA_ID');
 
 async function newPage(browser, options = {}) {
-  const context = await browser.newContext({ baseURL: 'http://127.0.0.1:5173', serviceWorkers: 'block', ...options });
+  const context = await browser.newContext({ baseURL, serviceWorkers: 'block', ...options });
   const page = await context.newPage();
   await page.route('**/*', route => ['127.0.0.1', 'localhost'].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort());
   return { context, page };
@@ -29,6 +31,7 @@ const status = (page, url) => page.evaluate(async target => (await fetch(target,
 const menu = page => page.getByRole('navigation', { name: 'Navegación principal' });
 const theme = page => page.evaluate(() => document.documentElement.getAttribute('data-theme'));
 const openAccount = page => page.locator('.account-menu summary').click();
+const chooseTheme = async (page, label) => { await page.locator('.theme-toggle').click(); await page.getByRole('menuitemradio', { name: label }).click(); };
 
 test('visitante: menú público mínimo, tema que se recuerda, búsqueda con sugerencias y comparables, y chat flotante', async ({ browser }) => {
   const { page, context } = await newPage(browser);
@@ -40,10 +43,12 @@ test('visitante: menú público mínimo, tema que se recuerda, búsqueda con sug
   await open(page, '/');
   for (const label of ['Mis reservas', 'Panel de farmacia', 'Ubicación de farmacia', 'Revisar solicitudes']) await expect(menu(page).getByRole('link', { name: label })).toHaveCount(0);
   // Tema: se aplica al instante y se recuerda tras recargar (sin sesión: solo en el navegador).
-  await openAccount(page); await page.getByLabel('Tema').selectOption('OSCURO');
+  await chooseTheme(page, 'Oscuro');
   expect(await theme(page)).toBe('dark');
   await page.reload();
-  expect(await theme(page)).toBe('dark'); await openAccount(page); await expect(page.getByLabel('Tema')).toHaveValue('OSCURO');
+  expect(await theme(page)).toBe('dark'); await expect(page.locator('.theme-toggle')).toHaveAttribute('aria-label', /Tema: Oscuro/);
+  // F08.2: el menú «Mi cuenta» ya no tiene selector de tema.
+  await openAccount(page); await expect(page.locator('.account-menu').getByLabel('Tema')).toHaveCount(0); await openAccount(page);
   // Búsqueda con sugerencias: teclado para elegir, y buscar es una acción aparte.
   await open(page, '/search');
   const field = page.getByLabel('Nombre comercial o principio activo');
@@ -55,7 +60,7 @@ test('visitante: menú público mínimo, tema que se recuerda, búsqueda con sug
   await page.getByRole('button', { name: 'Buscar', exact: true }).click();
   await expect(page.locator('.offer').first()).toBeVisible({ timeout: 15000 });
   await expect(page.getByText(/También en: Farmacia/).first()).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Ver farmacias en el mapa' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ver en el mapa' }).first()).toBeVisible(); // F03.1: mapa conectado a la lista
   expect(page.url()).toContain('q=paracetamol');
   // Chat flotante: preguntas sugeridas solo rellenan; enviar da una respuesta informativa; Escape minimiza.
   await page.getByRole('button', { name: /Preguntar a FarmaFind AI/ }).click();
@@ -63,7 +68,7 @@ test('visitante: menú público mínimo, tema que se recuerda, búsqueda con sug
   await expect(dialog).toBeVisible();
   await dialog.locator('.chat-suggestions button').first().click();
   const box = dialog.getByLabel('Tu consulta');
-  await expect(box).toHaveValue('Compara el precio de ');
+  await expect(box).toHaveValue('¿Dónde está más barato '); // F06.2: preguntas rápidas nuevas
   await expect(dialog.locator('.chat-answer')).toHaveCount(0);
   await box.fill('hola'); await box.press('Shift+Enter'); // salto de línea, no envía
   await expect(box).toHaveValue('hola\n');
@@ -73,21 +78,26 @@ test('visitante: menú público mínimo, tema que se recuerda, búsqueda con sug
   await expect(dialog.locator('.chat-answer').first()).toContainText('¡Hola!');
   await expect(box).toHaveValue('');
   await box.fill('Paracetamol'); await box.press('Enter');
-  await expect(dialog.locator('.chat-answer').nth(1)).toContainText(/Precios referenciales de «paracetamol»[\s\S]*S\/ 9\.90[\s\S]*Farmacia/, { timeout: 20000 }); // la más barata primero
-  await expect(dialog.locator('.chat-answer').nth(1)).not.toContainText(/stock|cantidad/i);
+  // F06.2: con varias presentaciones el asistente pregunta cuál, con botones.
+  await expect(dialog.locator('.chat-answer').nth(1)).toContainText('Hay varias presentaciones', { timeout: 20000 });
+  await dialog.locator('.chat-answer').nth(1).getByRole('button', { name: /500 mg/ }).click();
+  const prices = dialog.locator('.chat-answer').nth(2);
+  await expect(prices).toContainText(/Precios referenciales de «[^»]*paracetamol[^»]*»[\s\S]*S\/ 9\.90[\s\S]*Farmacia/i, { timeout: 20000 }); // la más barata primero
+  await expect(prices).not.toContainText(/stock|cantidad/i);
   await box.fill('¿Qué dosis tomo?'); await box.press('Enter');
-  await expect(dialog.locator('.chat-answer').nth(2)).toContainText('químico farmacéutico', { timeout: 20000 });
+  await expect(dialog.locator('.chat-answer').nth(3)).toContainText('químico farmacéutico', { timeout: 20000 });
   await expect(dialog.getByText(/No da diagnósticos, tratamientos ni dosis/)).toHaveCount(1);
   const mine = await dialog.locator('.chat-user').first().boundingBox();
   const theirs = await dialog.locator('.chat-answer .chat-assistant').first().boundingBox();
   expect(mine.x).toBeGreaterThan(theirs.x); // usuario a la derecha, asistente a la izquierda
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /Preguntar a FarmaFind AI \(3\)/ })).toBeFocused();
+  await expect(page.getByRole('button', { name: /Preguntar a FarmaFind AI \(4\)/ })).toBeFocused();
   // El asistente ya no está en el menú ni en el pie; sus rutas antiguas llevan a la búsqueda.
   await expect(menu(page).getByRole('link', { name: 'FarmaFind AI' })).toHaveCount(0);
   await expect(page.locator('footer').getByRole('link', { name: 'Asistente' })).toHaveCount(0);
   for (const old of ['/assistant', '/assistant/conversation']) { await open(page, old); expect(new URL(page.url()).pathname).toBe('/search'); }
+  await page.locator('summary', { hasText: 'Filtros' }).click(); // F03.1: la casilla está en el panel plegado «Filtros»
   const remember = await page.getByRole('checkbox', { name: /Recordar estos filtros/ }).boundingBox();
   expect(remember.width).toBeLessThan(24); expect(remember.height).toBeLessThan(24); // sin el cuadro gris suelto
   await context.close();
@@ -118,6 +128,7 @@ test('teclado y móvil: foco visible y ordenado en los flujos públicos, sin des
     expect(overflow, `desplazamiento horizontal en ${path}`).toBeLessThanOrEqual(1);
   }
   await open(page, '/search');
+  await expect(page.getByLabel('Nombre comercial o principio activo')).toBeVisible(); // la página ya está dibujada
   await page.keyboard.press('Tab'); // primer destino: «Saltar al contenido»
   expect(await page.evaluate(() => document.activeElement?.textContent?.trim())).toBe('Saltar al contenido');
   const seen = [];
@@ -143,14 +154,21 @@ test('cliente: ve su cuenta y sus reservas, nunca paneles de farmacia, y su tema
   await login(first.page, client);
   await expect(menu(first.page).getByRole('link', { name: 'Mis reservas' })).toBeVisible();
   await expect(menu(first.page).getByRole('link', { name: 'Panel de farmacia' })).toHaveCount(0);
-  await openAccount(first.page); await first.page.getByLabel('Tema').selectOption('OSCURO');
+  await chooseTheme(first.page, 'Oscuro');
   await expect.poll(async () => (await first.page.evaluate(async () => (await (await fetch('/api/v1/me/profile', { credentials: 'same-origin' })).json()).theme))).toBe('OSCURO');
   await first.context.close();
   // Otro navegador (sin nada guardado): al iniciar sesión el perfil manda y el tema oscuro se aplica solo.
   const second = await newPage(browser);
   await login(second.page, client);
   await expect.poll(() => theme(second.page)).toBe('dark');
-  await openAccount(second.page); await expect(second.page.getByLabel('Tema')).toHaveValue('OSCURO');
+  await expect(second.page.locator('.theme-toggle')).toHaveAttribute('aria-label', /Tema: Oscuro/);
+  // F082-FR-024: guardar «Mi perfil» sin selector no cambia el tema guardado.
+  await second.page.goto('/mi-perfil');
+  await second.page.getByLabel('Nombre', { exact: true }).fill('Cliente ficticio F08.2');
+  await second.page.getByRole('button', { name: 'Guardar datos' }).click();
+  await expect(second.page.getByText('Datos guardados.')).toBeVisible();
+  expect(await second.page.evaluate(async () => (await (await fetch('/api/v1/me/profile', { credentials: 'same-origin' })).json()).theme)).toBe('OSCURO');
+  expect(await theme(second.page)).toBe('dark');
   expect(await status(second.page, `/api/v1/farmacias/${alfaId}/reservas/resumen`)).toBe(403);
   await second.context.close();
 });

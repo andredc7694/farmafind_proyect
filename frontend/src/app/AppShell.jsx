@@ -5,6 +5,7 @@ import { createPlatformLocationClient } from '../geolocation/my-pharmacy-clients
 import { createProfileClient } from '../identity/profile-client.js';
 import { navigationFor, accountLinksFor } from './navigation.js';
 import { AccountMenu } from './AccountMenu.jsx';
+import { ThemeSwitcher } from './ThemeSwitcher.jsx';
 import { ChatBubble } from '../assistant/ChatBubble.jsx';
 
 const client = createSessionClient();
@@ -58,8 +59,9 @@ export function AppShell({ children, path = window.location.pathname }) {
         <a className="brand" href="/" title="Ir al inicio de FarmaFind"><span className="brand-mark" aria-hidden="true">✚</span><span>farma<span>find</span><small>Salud cerca de ti</small></span></a>
         <nav className="site-nav" aria-label="Navegación principal">
           {links.map(link => <a key={link.href} href={link.href} aria-current={path === link.href ? 'page' : undefined}>{link.label}</a>)}
-          <AccountMenu links={accountLinksFor(actor)} signedIn={Boolean(session)} profile={profile} onLogout={logout} />
+          <AccountMenu links={accountLinksFor(actor)} signedIn={Boolean(session)} onLogout={logout} />
         </nav>
+        <ThemeSwitcher signedIn={Boolean(session)} profile={profile} />
       </div>
     </header>
     <div id="contenido" className="site-content">{children}</div>

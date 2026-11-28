@@ -17,12 +17,21 @@ const root = fileURLToPath(new URL('../../', import.meta.url));
 const privateDir = path.join(root, '.cache/f011-demo');
 const stateFile = path.join(privateDir, 'state.local.json');
 const markedDatabase = /^farmafind_f01_test_[a-f0-9]{12}$/;
-const origin = 'http://127.0.0.1:5173';
+// Valores por defecto de siempre; E2E_* solo para correr en una copia temporal sin tocar 3000/5173.
+const origin = process.env.E2E_WEB_ORIGIN ?? 'http://127.0.0.1:5173';
+const apiPort = Number(process.env.E2E_API_PORT ?? '3000');
+function adminBaseUrl() {
+  const override = process.env.E2E_ADMIN_DATABASE_URL;
+  if (!override) return fixtureAdminUrl(root);
+  const url = new URL(override);
+  assert(url.hostname === '127.0.0.1' && url.port === '55431' && /^\/farmafind_f01_test_[a-f0-9]{12}$/.test(url.pathname), 'Conexión administrativa TEST no válida');
+  return url.toString();
+}
 const hex = length => randomBytes(length).toString('hex');
 
 /** URL del migrador sobre una base concreta (parte siempre del fixture marcado, no de la base persistente). */
 function adminUrl(database) {
-  const url = new URL(fixtureAdminUrl(root));
+  const url = new URL(adminBaseUrl());
   if (database) url.pathname = `/${database}`;
   return url.toString();
 }
@@ -106,9 +115,10 @@ async function serve() {
     F01_AUTH_DATABASE_URL: state.authUrl, F01_DATABASE_URL: state.runtimeUrl,
     F01_CSRF_KEY_HEX: state.csrfKey, F01_ABUSE_KEY_HEX: state.abuseKey, F01_MFA_KEY_HEX: state.mfaKey,
     F01_MAILBOX_DIR: path.join(privateDir, 'mailbox'),
-    F01_ALLOWED_ORIGIN: origin, F01_CSRF_TRUSTED_ORIGIN: origin, F01_COOKIE_SECURE: 'false', F01_ALLOW_HTTP_LOOPBACK: 'true' });
+    F01_ALLOWED_ORIGIN: 'http://127.0.0.1:5173', F01_CSRF_TRUSTED_ORIGIN: 'http://127.0.0.1:5173', F01_COOKIE_SECURE: 'false', F01_ALLOW_HTTP_LOOPBACK: 'true' });
+  config.allowedOrigin = origin;
   const composed = await createLocalIdentityApp(config, url => new Pool({ connectionString: url, max: 6 }));
-  const server = composed.app.listen(3000, '127.0.0.1', () => console.log(`F01.1 API TEST ${state.database}: http://127.0.0.1:3000/health`));
+  const server = composed.app.listen(apiPort, '127.0.0.1', () => console.log(`F01.1 API TEST ${state.database}: http://127.0.0.1:${apiPort}/health`));
   let closing = false;
   const stop = () => { if (closing) return; closing = true; server.close(() => void composed.close()); };
   process.on('SIGINT', stop); process.on('SIGTERM', stop);

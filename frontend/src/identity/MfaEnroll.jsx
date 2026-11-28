@@ -60,8 +60,10 @@ export function MfaEnroll({ mode, api, onDone, onLogout }) {
     </section>;
   }
 
-  return <details className="account-panel">
-    <summary>Segundo factor (administradores de la plataforma)</summary>
+  // F08.2 (D-03 B): el alta vive en «Mi perfil» como tarjeta «Seguridad», solo para revisores de la plataforma.
+  return <section className="card" aria-labelledby="mfa-enroll-title">
+    <h2 id="mfa-enroll-title">Seguridad</h2>
+    <p className="card-hint">Segundo factor para revisores de la plataforma: además de tu clave, se pedirá un código de 6 dígitos de tu aplicación de autenticación al iniciar sesión.</p>
     {done && <p role="status">Segundo factor activo en esta sesión.</p>}
     {!done && !enrollment && <button type="button" disabled={busy} onClick={() => void begin()}>Activar segundo factor</button>}
     {enrollment && <>
@@ -72,5 +74,5 @@ export function MfaEnroll({ mode, api, onDone, onLogout }) {
         onSubmit={code => void submit(() => api.activateMfa(code), onDone)} />
     </>}
     {message && <p role="alert">{message}</p>}
-  </details>;
+  </section>;
 }
