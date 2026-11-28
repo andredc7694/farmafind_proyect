@@ -25,3 +25,13 @@ Catálogo: columna `avatar_preset` + CHECK `perfil_usuario_avatar_preset_check`;
 | Frontend `vitest run frontend/tests` | **315/315** (59 archivos) |
 
 Bases efímeras creadas y borradas: `…9179e7f3d918`, `…96fac2c8f248`, `…6d0f36e0473f`, la de ensayo `…5e69612bdd26`, la origen `…c6aaa189268b` y las de cada suite RLS. Al terminar quedan solo las bases previas del clúster.
+
+## Integración y aplicación a la DEMO (2026-11-28)
+- PR #25 fusionado con merge commit `15831fa` (CI 4/4 en verde, MERGEABLE, CLEAN, sin secretos, rama conservada). En CI: `f01:unit` **114/114** (incluida `f011-mailbox`, que en la carpeta aparte fallaba por la ruta) y `f01:rls` **149/149**.
+- Copias previas en `.cache/f025-docker/backups/`: `farmafind_f01_test_d0570879cf41_antes-f013_20261128.dump` (1 046 361 bytes) y `farmafind_f01_test_0e5a2f669e60_antes-f013_20261128.dump` (1 018 789 bytes); `pg_restore --list` correcto (59 tablas con datos); ensayo restaurando cada una en una base efímera, correcto.
+- Datos sin cambios entre la copia y el apagado (59 tablas en cada base). DEMO apagada con `demo-stop.ps1` con permiso de Andre; carpeta principal en `main` `15831fa`; arranque hecho por Andre con `demo-run.ps1`.
+- **Primer arranque interrumpido:** falló «regresión F04 RLS» porque Andre detuvo por accidente el contenedor de PostgreSQL desde Docker Desktop. La 017 ya estaba en la base técnica y todavía no en la de la DEMO. La misma verificación, repetida, pasó 37/37. Con autorización de Andre se borraron solo la base `farmafind_f01_test_75bcab1bbfd2` y el rol `f041_test_75bcab1bbfd2` que dejó la corrida interrumpida. El segundo arranque terminó bien.
+- `verify-017.mjs comprobar` (solo lectura) correcto en las dos bases. `3000/health`, `5173`, `/mi-perfil` y `/api/v1/auth/csrf` responden 200; la pantalla servida y el backend compilado no mencionan el avatar.
+- Datos contra la copia previa (restaurada en bases efímeras, ya borradas), sin contar `avatar_preset`: base técnica 58/59 tablas idénticas (solo +1 fila en `schema_migrations`); DEMO 55/59 idénticas, con +1 en `schema_migrations`, +1 sesión, +1 auditoría de acceso y 1 perfil modificado (nombre y teléfono antes vacíos).
+- Andre guardó su nombre en «Mi perfil» y confirmó que el avatar ya no aparece; comprobado en la base en solo lectura.
+- Pérdida prevista y aceptada: 2 valores de avatar en la DEMO.
