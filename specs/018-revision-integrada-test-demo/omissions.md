@@ -36,5 +36,5 @@ Estado actualizado de los puntos anteriores tras los PR #10 a #27 (la tabla orig
 - **#7 Pruebas sensibles a carga del equipo:** Nota operativa vigente (el falso positivo de la matriz F08.1 en CI se corrigió en **PR #23**, `d880c39`).
 - **#9 DNS/CDN y AWS (F09):** Sigue abierto. Planificado en los pasos 7 y 8 del plan hacia el despliegue (Andre decidió comprar un dominio y configurar AWS de forma manual con autorización por recurso).
 - **#10 Correo/SMS, proveedor de IA real y contenido farmacológico real:** Sigue abierto (hoy en simulador y `MockAIProvider`). Andre decidió conectar servicios reales de correo (SES), mapas e IA (Gemini) al menor costo en el paso 5 del plan hacia el despliegue.
-- **#11 Excepción `SEC-EXC-DEV-2026-001` (vence 2026-12-17):** En revisión para cierre como «RESUELTA» en `chore/higiene-pre-f09`, pendiente de aprobación de Andre.
+- **#11 Excepción `SEC-EXC-DEV-2026-001` (vencía 2026-12-17):** **Cerrada como RESUELTA** (aprobado por Andre el 2026-11-28 en PR #28; aviso `GHSA-fc5q-39xc-vjpf` retirado oficialmente el `2026-11-18T15:38:56Z`, `npm audit` = 0 vulnerabilidades; evidencia en `docs/evidencias/integration/ghsa-fc5q-39xc-vjpf-2026-11-28.json`).
 - **#12 `SECURITY DEFINER` sobre tablas `FORCE RLS` (Gate 6):** Sigue abierto; planificado en el paso 3 del plan hacia el despliegue (base de datos para uso real).

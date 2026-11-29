@@ -8,6 +8,7 @@
 - **Sin aceptar:** **F06.1** (T030 y T044 pendientes, sin fuente clínica con revisor). **F08 (spec 011)** quedó cerrada como **SUPERSEDIDA por F08.1 (#7), F08.2 (#24) y F08.3 (#27)** (aprobado por Andre el 2026-11-28).
 - **Spec 020 (prioritaria, en pausa):** `feat/f022-identidad-producto-catalogo` (plan y SQL del commit `7f2d974` sin aprobar; atrasada respecto a `main` y con números de migración a actualizar antes de programar).
 - **Siguiente número libre de spec:** **029** (`028` = F08.3).
+- **Excepción de seguridad `SEC-EXC-DEV-2026-001`:** **RESUELTA** (aprobado por Andre el 2026-11-28; aviso `GHSA-fc5q-39xc-vjpf` retirado oficialmente el `2026-11-18T15:38:56Z`; `npm audit` en 0 vulnerabilidades en todo el proyecto y workspaces; evidencia en `docs/evidencias/integration/ghsa-fc5q-39xc-vjpf-2026-11-28.json`).
 - **Decisiones de Andre para el despliegue:** Andre decidió usar **APIs reales de IA (Gemini), mapas y correo (SES) al menor costo**, con interruptor, límite de gasto y respaldo simulado, y **comprar un dominio**. Hasta llegar a cada puerta de gasto y aprobación, sigue vigente el límite de US$0 y no se crea ningún recurso de pago ni de AWS.
 
 ## Plan hacia el despliegue

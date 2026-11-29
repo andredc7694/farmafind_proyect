@@ -1,7 +1,7 @@
-# Propuesta (NO aplicada) — resolver o renovar SEC-EXC-DEV-2026-001 antes del 2026-12-17
+# Propuesta (APLICADA — opción A) — cierre de SEC-EXC-DEV-2026-001
 
-**Fecha de la propuesta original:** 2026-11-25 · **Actualización con verificación oficial:** 2026-11-28.
-**Estado:** NO aplicada. No modifica `security-exception-dev-dependencies.md` ni ninguna dependencia; requiere aprobación de Andre para marcar la excepción como «RESUELTA».
+**Fecha de la propuesta original:** 2026-11-25 · **Verificación oficial y cierre aprobado por Andre:** 2026-11-28.
+**Estado:** **APLICADA (RESUELTA).** Cierre registrado en [security-exception-dev-dependencies.md](security-exception-dev-dependencies.md) con evidencia completa en [ghsa-fc5q-39xc-vjpf-2026-11-28.json](ghsa-fc5q-39xc-vjpf-2026-11-28.json).
 
 ## Evidencia real verificada el 2026-11-28
 

@@ -4,7 +4,7 @@
 
 **Fecha de entrada en vigor:** 2026-11-17
 
-**Estado:** activa y limitada a la candidata `integration/f00-f06`
+**Estado:** **RESUELTA** (cerrada y aprobada por Andre el 2026-11-28; estuvo activa para la candidata `integration/f00-f06`)
 
 **Responsable de revisión:** mantenedor humano del proyecto FarmaFind
 
@@ -75,3 +75,12 @@ Sus principios XIII, XIV y Governance exigen pruebas según riesgo, evidencia re
 corrección de incumplimientos. Esta excepción conserva los resultados reales, no omite pruebas,
 no cambia arquitectura ni seguridad multi-tenant y no autoriza despliegue AWS. Por tanto, no
 requiere enmienda constitucional y permite versionar la rama de integración bajo estos límites.
+
+---
+
+## Cierre de excepción (RESUELTA)
+
+- **Estado:** **RESUELTA** (aprobado por Andre el **2026-11-28**, opción A).
+- **Motivo:** El aviso `GHSA-fc5q-39xc-vjpf` (`CVE-2026-112366`) fue retirado oficialmente en GitHub Advisory Database el `2026-11-18T15:38:56Z` (*Withdrawn Advisory: This advisory has been withdrawn because it is not a security issue*).
+- **Evidencia oficial:** salida completa de `gh api /advisories/GHSA-fc5q-39xc-vjpf` archivada en [ghsa-fc5q-39xc-vjpf-2026-11-28.json](ghsa-fc5q-39xc-vjpf-2026-11-28.json) (`withdrawn_at: 2026-11-18T15:38:56Z`, `updated_at: 2026-11-19T16:07:41Z`).
+- **Auditoría real (2026-11-28):** `npm audit`, `npm audit --omit=dev` y `npm audit --workspace={frontend,backend,notifications}` arrojaron `found 0 vulnerabilities`. `picomatch@4.0.7` permanece restringido a `dev=true` en `package-lock.json`.
