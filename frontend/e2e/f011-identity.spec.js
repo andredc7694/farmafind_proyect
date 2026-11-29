@@ -4,7 +4,9 @@ const expect = baseExpect.configure({ timeout: 20000 }); // Argon2id (64 MiB) es
 import { createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
-test.use({ baseURL: 'http://127.0.0.1:5173', serviceWorkers: 'block', screenshot: 'only-on-failure' });
+// Por defecto la DEMO local (5173); E2E_BASE_URL permite apuntar a una copia temporal.
+const baseURL = process.env.E2E_BASE_URL ?? 'http://127.0.0.1:5173';
+test.use({ baseURL, serviceWorkers: 'block', screenshot: 'only-on-failure' });
 test.describe.configure({ mode: 'serial', timeout: 90000 });
 
 const env = name => { const value = process.env[name]; if (!value) throw new Error(`Falta ${name}`); return value; };
@@ -69,7 +71,7 @@ test('propietario Alfa crea un trabajador con alias; la clave temporal se ve una
   await expect(page.getByText(state.temporaryKey)).toHaveCount(0);
   // Aislamiento: el propietario de Beta no ve a ese trabajador ni puede consultar Alfa.
   state.alfaId = await page.evaluate(async () => (await (await fetch('/api/v1/me/memberships', { credentials: 'same-origin' })).json())[0].pharmacyId);
-  const other = await page.context().browser().newContext({ baseURL: 'http://127.0.0.1:5173', serviceWorkers: 'block' });
+  const other = await page.context().browser().newContext({ baseURL, serviceWorkers: 'block' });
   const second = await other.newPage(); await open(second); await login(second, ownerB.email, ownerB.password);
   await second.getByRole('button', { name: 'Farmacia Beta' }).click();
   await expect(second.getByRole('heading', { name: 'Personal de la farmacia' })).toBeVisible();
@@ -101,7 +103,7 @@ test('invitación a una cuenta existente: aceptar da acceso; revocar lo retira d
   await page.getByLabel('Correo de la persona').fill(client.email);
   await page.getByRole('button', { name: 'Enviar invitación' }).click();
   await expect(page.getByText('No se confirma si la cuenta existe.')).toBeVisible();
-  const customer = await page.context().browser().newContext({ baseURL: 'http://127.0.0.1:5173', serviceWorkers: 'block' });
+  const customer = await page.context().browser().newContext({ baseURL, serviceWorkers: 'block' });
   const guest = await customer.newPage(); await open(guest); await login(guest, client.email, client.password);
   await expect(guest.getByRole('heading', { name: 'Mis invitaciones' })).toBeVisible();
   await guest.getByRole('button', { name: 'Aceptar' }).click();
@@ -143,13 +145,23 @@ test('administrador general: alta del segundo factor, inicio con código y /plat
   await open(page); await login(page, admin.email, admin.password);
   await expect(page.getByRole('heading', { name: 'Sesión activa' })).toBeVisible();
   expect(await status(page, '/api/v1/platform/role-assignments')).toBe(403); // sin factor verificado
-  await page.getByText('Segundo factor (administradores de la plataforma)').click();
-  await page.getByRole('button', { name: 'Activar segundo factor' }).click();
-  const secret = (await page.getByLabel('Clave del segundo factor').textContent()).trim();
-  await page.getByLabel('Primer código generado').fill(totp(secret));
-  await page.getByRole('button', { name: 'Activar', exact: true }).click();
-  await expect(page.getByText('Segundo factor activo en esta sesión.')).toBeVisible();
-  await expect(page.getByLabel('Clave del segundo factor')).toHaveCount(0);
+  // F08.2 (D-01 A, D-03 B): la tarjeta «Seguridad» de /mi-perfil solo aparece a revisores de la plataforma. Este
+  // administrador general no tiene capacidades de revisión, así que no la ve: el alta se hace por la API (el servidor
+  // decide igual que antes) y la verificación al iniciar sesión se sigue haciendo en pantalla.
+  await page.goto('/mi-perfil');
+  await expect(page.getByRole('heading', { name: 'Datos personales' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Seguridad' })).toHaveCount(0);
+  const mfaCall = (path, body) => page.evaluate(async ([target, payload]) => {
+    const csrf = (await (await fetch('/api/v1/auth/csrf', { credentials: 'same-origin' })).json()).csrfToken;
+    const response = await fetch(target, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
+      body: payload ? JSON.stringify(payload) : undefined });
+    return { status: response.status, body: response.status === 201 ? await response.json() : null };
+  }, [path, body]);
+  const enrolled = await mfaCall('/api/v1/me/mfa/enroll');
+  expect(enrolled.status).toBe(201);
+  const secret = enrolled.body.secret;
+  expect((await mfaCall('/api/v1/me/mfa/activate', { code: totp(secret) })).status).toBe(204);
+  await page.goto('/identity');
   expect(await status(page, '/api/v1/platform/role-assignments')).toBe(200);
   await page.getByRole('button', { name: 'Cerrar sesión' }).click();
   await login(page, admin.email, admin.password);
@@ -166,17 +178,19 @@ test('administrador general: alta del segundo factor, inicio con código y /plat
 
 test('perfil: editar datos, cambiar la clave y ver las sesiones propias', async ({ page }) => {
   await open(page); await login(page, client.email, newClientPassword);
-  await page.getByText('Mi perfil y seguridad').click();
+  // F08.2: un solo «Mi perfil» en /mi-perfil; /identity solo enlaza.
+  await page.getByRole('link', { name: 'Mi perfil' }).first().click();
+  await expect(page).toHaveURL(/\/mi-perfil$/);
   await page.getByLabel('Nombre', { exact: true }).fill('Cliente ficticio');
-  await page.getByRole('main').getByLabel('Tema').selectOption('OSCURO');
+  await expect(page.getByRole('main').getByLabel('Tema')).toHaveCount(0);
   await page.getByRole('button', { name: 'Guardar datos' }).click();
-  await expect(page.getByText('Datos guardados.')).toBeVisible();
+  await expect(page.getByText(/Tu nombre se actualizó\./)).toBeVisible();
   await expect(page.getByText(/rol|permiso/i)).toHaveCount(0);
-  await expect(page.getByText('Esta sesión')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Mis sesiones' }).getByRole('list').getByText('Esta sesión —')).toBeVisible();
   await page.getByLabel('Clave actual', { exact: true }).fill(newClientPassword);
   await page.getByLabel('Clave nueva (mínimo 12 caracteres)').fill('Clave-Perfil-Cliente-3');
   await page.getByLabel('Repite la clave nueva').fill('Clave-Perfil-Cliente-3');
   await page.getByRole('button', { name: 'Cambiar clave' }).click();
-  await expect(page.getByText('Clave cambiada. Las demás sesiones se cerraron.')).toBeVisible();
+  await expect(page.getByText(/Tu contraseña se cambió y se cerraron las demás sesiones\./)).toBeVisible();
   await expect(page.getByText('Clave-Perfil-Cliente-3')).toHaveCount(0);
 });

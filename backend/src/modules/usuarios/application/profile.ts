@@ -26,7 +26,7 @@ const fingerprint = (secret: string): string => {
 const hashToken = (token: string): Buffer => createHash('sha256').update(token, 'utf8').digest();
 
 /**
- * Valida la edición del perfil. Solo seis claves; cualquier otra (rol, permisos, estado...) es entrada inválida
+ * Valida la edición del perfil. Solo cinco claves (F01.3 retiró «avatarPreset»); cualquier otra (rol, permisos, avatar, estado...) es entrada inválida
  * (F011-FR-014). Devuelve el parche normalizado.
  */
 export function validateProfilePatch(input: unknown): Record<string, unknown> {
@@ -44,9 +44,6 @@ export function validateProfilePatch(input: unknown): Record<string, unknown> {
       case 'phone':
         if (value !== null && (typeof value !== 'string' || (value.trim() !== '' && !phonePattern.test(value.trim())))) throw new Error('Entrada inválida');
         patch[key] = value === null ? null : value.trim(); break;
-      case 'avatarPreset':
-        if (value !== null && (!Number.isInteger(value) || (value as number) < 1 || (value as number) > 12)) throw new Error('Entrada inválida');
-        patch[key] = value; break;
       case 'theme':
         if (typeof value !== 'string' || !(themes as readonly string[]).includes(value)) throw new Error('Entrada inválida');
         patch[key] = value; break;

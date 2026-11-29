@@ -10,7 +10,7 @@ const origin = 'http://127.0.0.1:5173';
 const options = { allowedOrigin: origin, csrfKey: Buffer.alloc(32, 9), cookieSecure: false };
 const secret = 'a'.repeat(64);
 const cookie = `ff-session-local=${secret}`;
-const profile = { userId: 'u1', displayName: null, phone: null, avatarPreset: null, theme: 'SISTEMA', notifyReservations: true,
+const profile = { userId: 'u1', displayName: null, phone: null, theme: 'SISTEMA', notifyReservations: true,
   notifySecurity: true, email: 'a@example.test', emailVerified: false };
 const sessionId = '0b1c2d3e-4f50-4a6b-8c7d-9e0f1a2b3c4d';
 
@@ -98,16 +98,18 @@ describe('F01.1 US5: rutas del perfil (router)', () => {
   });
 });
 
-describe('F01.1 US5: validación del parche de perfil (solo seis campos propios)', () => {
+describe('F01.1 US5 / F01.3: validación del parche de perfil (solo cinco campos propios; sin avatar)', () => {
   it('normaliza los campos permitidos', () => {
-    expect(validateProfilePatch({ displayName: '  Ana ', phone: ' +51 999 111 222 ', avatarPreset: 3, theme: 'CLARO',
-      notifyReservations: false, notifySecurity: true })).toEqual({ displayName: 'Ana', phone: '+51 999 111 222', avatarPreset: 3,
+    expect(validateProfilePatch({ displayName: '  Ana ', phone: ' +51 999 111 222 ', theme: 'CLARO',
+      notifyReservations: false, notifySecurity: true })).toEqual({ displayName: 'Ana', phone: '+51 999 111 222',
       theme: 'CLARO', notifyReservations: false, notifySecurity: true });
-    expect(validateProfilePatch({ phone: null, avatarPreset: null })).toEqual({ phone: null, avatarPreset: null });
+    expect(validateProfilePatch({ phone: null })).toEqual({ phone: null });
   });
 
+  // F01.3 (D-01): «avatarPreset» ya no existe; se rechaza con cualquier valor, también null o junto a campos válidos.
   it.each([[null], [[]], ['x'], [{}], [{ role: 'DUENO' }], [{ roles: [] }], [{ capabilities: [] }], [{ membershipId: 'm' }], [{ estado: 'X' }],
-    [{ email: 'a@b.co' }], [{ userId: 'u' }], [{ theme: 'MORADO' }], [{ avatarPreset: 0 }], [{ avatarPreset: 13 }], [{ avatarPreset: '3' }],
+    [{ email: 'a@b.co' }], [{ userId: 'u' }], [{ theme: 'MORADO' }], [{ avatarPreset: 3 }], [{ avatarPreset: null }],
+    [{ displayName: 'Ana', avatarPreset: 2 }], [{ avatar_preset: 1 }],
     [{ phone: '12' }], [{ phone: 5 }], [{ displayName: 'x'.repeat(121) }], [{ notifySecurity: 1 }], [{ displayName: 'Ok', rol: 'DUENO' }]])(
     'rechaza %j', input => { expect(() => validateProfilePatch(input)).toThrow('Entrada inválida'); });
 });

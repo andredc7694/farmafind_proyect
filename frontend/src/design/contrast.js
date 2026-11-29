@@ -31,4 +31,8 @@ export const requiredPairs = [
   ['petrol', 'surface', 4.5], ['emerald', 'surface', 3], ['emerald-dark', 'surface', 4.5], ['emerald-dark', 'mint', 4.5],
   ['on-accent', 'emerald', 4.5], ['danger', 'surface', 4.5], ['danger', 'canvas', 4.5],
   ['control-border', 'surface', 3], ['line-strong', 'surface', 3], ['focus', 'surface', 3], ['focus', 'canvas', 3],
+  // F08.2: etiquetas de estado de «Revisar solicitudes» y aviso de error.
+  ['badge-pending-ink', 'badge-pending-bg', 4.5], ['badge-review-ink', 'badge-review-bg', 4.5],
+  ['badge-observed-ink', 'badge-observed-bg', 4.5], ['badge-rejected-ink', 'badge-rejected-bg', 4.5],
+  ['danger', 'badge-rejected-bg', 4.5],
 ];

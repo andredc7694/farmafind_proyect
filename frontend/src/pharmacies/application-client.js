@@ -30,7 +30,8 @@ export function createPharmacyApplicationClient(fetchImpl=fetch){
     submit:(id,version)=>mutate(`/pharmacy-applications/${encodeURIComponent(id)}/submit`,
       {version},crypto.randomUUID()+crypto.randomUUID()),
     cancel:(id,version)=>mutate(`/pharmacy-applications/${encodeURIComponent(id)}/cancel`,{version}),
-    listForReview:()=>get('/platform/pharmacy-applications?limit=100'),
+    // F082-FR-008: el filtro usa el parámetro `estado` que ya existe en el contrato F02.5.
+    listForReview:(estado=null)=>get(`/platform/pharmacy-applications?limit=100${estado?`&estado=${encodeURIComponent(estado)}`:''}`),
     canReview:()=>get('/platform/pharmacy-applications?limit=1'),
     detailForReview:id=>get(`/platform/pharmacy-applications/${encodeURIComponent(id)}`),
     decide:(id,accion,version,motivo)=>mutate(

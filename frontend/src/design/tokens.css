@@ -22,6 +22,14 @@
   --danger: #9e2b30;
   --focus: #c56c18;
   --shadow: 0 12px 34px rgba(17, 60, 57, .08);
+  --badge-pending-bg: #fff1d6;
+  --badge-pending-ink: #6e4300;
+  --badge-review-bg: #dcebff;
+  --badge-review-ink: #1d4f91;
+  --badge-observed-bg: #f1e4ff;
+  --badge-observed-ink: #5b2d8a;
+  --badge-rejected-bg: #fde3e4;
+  --badge-rejected-ink: #8a2328;
   font-family: 'Segoe UI', Inter, system-ui, -apple-system, sans-serif;
   color: var(--ink);
   background: var(--canvas);
@@ -54,6 +62,14 @@
   --danger: #ff9a9e;
   --focus: #ffb15c;
   --shadow: 0 12px 34px rgba(0, 0, 0, .45);
+  --badge-pending-bg: #3b2e12;
+  --badge-pending-ink: #ffd58a;
+  --badge-review-bg: #15304f;
+  --badge-review-ink: #a9cdff;
+  --badge-observed-bg: #33204a;
+  --badge-observed-ink: #dcbcff;
+  --badge-rejected-bg: #3d1d20;
+  --badge-rejected-ink: #ffb3b6;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -81,5 +97,13 @@
     --danger: #ff9a9e;
     --focus: #ffb15c;
     --shadow: 0 12px 34px rgba(0, 0, 0, .45);
+    --badge-pending-bg: #3b2e12;
+    --badge-pending-ink: #ffd58a;
+    --badge-review-bg: #15304f;
+    --badge-review-ink: #a9cdff;
+    --badge-observed-bg: #33204a;
+    --badge-observed-ink: #dcbcff;
+    --badge-rejected-bg: #3d1d20;
+    --badge-rejected-ink: #ffb3b6;
   }
 }

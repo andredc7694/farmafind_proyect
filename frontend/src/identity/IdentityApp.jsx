@@ -7,7 +7,6 @@ import { MyInvitations } from './MyInvitations.jsx';
 import { PasswordReset } from './PasswordReset.jsx';
 import { ForcedPasswordChange } from './ForcedPasswordChange.jsx';
 import { MfaEnroll } from './MfaEnroll.jsx';
-import { Profile } from './Profile.jsx';
 import { createSessionClient } from './session-client.js';
 import { InventoryView } from '../inventory/InventoryView.jsx';
 import { ReservationsView } from '../reservations/ReservationsView.jsx';
@@ -30,7 +29,6 @@ export function IdentityApp({ inventoryMode = false, reservationsMode = false, l
   const [membershipsVersion, setMembershipsVersion] = useState(0);
   const [resetting, setResetting] = useState(() => typeof window !== 'undefined' &&
     new URLSearchParams(window.location.search).has('reset'));
-  const [profileOpened, setProfileOpened] = useState(false);
   const [passwordBusy, setPasswordBusy] = useState(false);
   const [passwordError, setPasswordError] = useState(false);
   // F01.1: una sesión con cambio de clave pendiente solo puede completar ese paso.
@@ -58,7 +56,7 @@ export function IdentityApp({ inventoryMode = false, reservationsMode = false, l
       return;
     }
     let current = true;
-    setPharmacyStatus('loading');
+    setPharmacyStatus(previous => previous === 'ready' ? previous : 'loading'); // recargar sin parpadeo
     identity.memberships().then(own => {
       if (current) { setPharmacies(own); setPharmacyStatus('ready'); }
     }).catch(async () => {
@@ -71,7 +69,8 @@ export function IdentityApp({ inventoryMode = false, reservationsMode = false, l
 
   useEffect(() => {
     if (status !== 'authenticated') return undefined;
-    const verifyOnFocus = () => { void recheckSession(); };
+    // F082-FR-014: al volver a la pestaña se vuelve a pedir la lista de farmacias (p. ej. tras aprobarse la propia).
+    const verifyOnFocus = () => { void recheckSession().then(alive => { if (alive) setMembershipsVersion(value => value + 1); }); };
     window.addEventListener('focus', verifyOnFocus);
     return () => window.removeEventListener('focus', verifyOnFocus);
   }, [status]);
@@ -188,16 +187,16 @@ export function IdentityApp({ inventoryMode = false, reservationsMode = false, l
     {!(status === 'authenticated' && restricted) && !(status === 'anonymous' && resetting) && <AuthView status={status} error={error} notice={notice} profile={profile}
       returnTo={returnTo}
       onRegister={register} onLogin={login} onLogout={logout} onForgotPassword={() => setResetting(true)} />}
+    {/* F08.2: un solo «Mi perfil» (/mi-perfil); el alta del segundo factor vive allí (D-03 B). La verificación
+        MFA_PENDIENTE de arriba no cambia: aparece siempre que el servidor la exija. */}
     {status === 'authenticated' && !restricted && !inventoryMode && !reservationsMode && !locationMode &&
-      <MfaEnroll mode="enroll" api={identity} />}
-    {status === 'authenticated' && !restricted && !inventoryMode && !reservationsMode && !locationMode &&
-      <details className="account-panel" onToggle={event => { if (event.currentTarget.open) setProfileOpened(true); }}>
-        <summary>Mi perfil y seguridad</summary>{profileOpened && <Profile />}</details>}
+      <p className="profile-link"><a href="/mi-perfil">Mi perfil</a> — datos, correo, contraseña, sesiones y avisos.</p>}
     {status === 'authenticated' && !restricted && !inventoryMode && !reservationsMode && !locationMode &&
       <MyInvitations onAccepted={() => setMembershipsVersion(value => value + 1)} />}
     {status === 'authenticated' && !restricted && <PharmacySelector pharmacies={pharmacies}
       activePharmacyId={activePharmacyId} selectingPharmacyId={selectingPharmacyId}
-      status={pharmacyStatus} onSelect={selectPharmacy} />}
+      status={pharmacyStatus} onSelect={selectPharmacy}
+      emptyNotice={inventoryMode || locationMode ? 'Esta área es para cuentas que trabajan en una farmacia. Tu cuenta todavía no tiene ninguna.' : null} />}
     {status === 'authenticated' && !restricted && reservationsMode && <ReservationsView pharmacyId={activePharmacyId}
       capabilities={pharmacies.find(item => item.pharmacyId === activePharmacyId)?.delegationCodes ?? []} />}
     {status === 'authenticated' && !restricted && locationMode && <LocationAdmin pharmacyId={activePharmacyId}

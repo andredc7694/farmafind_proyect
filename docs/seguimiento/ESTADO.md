@@ -1,66 +1,89 @@
 # Estado del proyecto FarmaFind
 
-**Fecha:** 2026-11-23 · **Rama de trabajo:** `feat/f011-identidad-personal` (creada desde `feat/f021-importacion-inteligente`) · **Último commit publicado:** ver `git log` de la rama (se publica tras cada lote). **PR #4 (F02.1 → main) fusionado** con merge commit; `main` local actualizado.
+**Fecha:** 2026-11-28 · **Rama de trabajo:** `chore/higiene-pre-f09` (creada desde `main` `689c2a2`, en worktree `.cache/wt-chore-higiene-pre-f09`) · **Último PR integrado en `main`:** PR #27 (`689c2a2`, F08.3).
 
-## Resumen
-- **F02.1: ACEPTADA por Andre el 2026-11-23 («ACEPTO»)**, alcance TEST/DEMO. T038 marcada (38/38). Registro en `specs/013-f021-importacion-inteligente/acceptance.md` y `approval.md`.
-- **F01.1 (`specs/014-f011-identidad-personal/`): spec, clarify, plan y tasks aprobados el 2026-11-23. Implementación: implementación técnica completa (T001–T057 verificadas, lotes 1–7); **F01.1 ACEPTADA por Andre el 2026-11-24 («acepto») y **fusionada en main (PR #5)**. Rama activa: `feat/f041-operacion-reservas` (F04.1, spec 015 en borrador)**, alcance TEST/DEMO; DEMO apagada y su fixture eliminado; US4 = segundo factor TOTP del administrador (exigido en la base de datos para `/platform/**`) (T037–T043). PR #4 de F02.1 abierto (sin fusionar, espera confirmación de Andre). No aceptada.**
+## Resumen actual (2026-11-28)
+- **Aceptados e integrados en `main` (PR #4 a #27):** F02.1 (#4), F01.1 (#5, #14), F04.1 (#6), F08.1 (#7), F01.2 (#8), Revisión integrada TEST/DEMO (#9), CI GitHub Actions (#10), enmienda F02.1/T046 (#11), burbuja asistente F06.1 (#12), F025-FR-029 (#13), F07.1 (#15), F03.1 (#16), F03.2 (#17), F07.2 (#18), F06.2 (#19), Sprint 2 validación (#21, #22), fix CI F08.1 (#23), F08.2 (#24), F01.3 (#25, #26) y **F08.3 (#27)**.
+- **F02.5:** **ACEPTADO CON OBSERVACIONES** (PR #20, `b0557d5`, alcance TEST/DEMO). T046, T057 y T063 marcadas. Siguen pendientes las 2806 filas excluidas de importación (pasan a la spec 020) y **F025-RF23** (aplazada al paso 3 del plan hacia el despliegue).
+- **Sin aceptar:** **F06.1** (T030 y T044 pendientes, sin fuente clínica con revisor). **F08 (spec 011)** quedó cerrada como **SUPERSEDIDA por F08.1 (#7), F08.2 (#24) y F08.3 (#27)** (aprobado por Andre el 2026-11-28).
+- **Spec 020 (prioritaria, en pausa):** `feat/f022-identidad-producto-catalogo` (plan y SQL del commit `7f2d974` sin aprobar; atrasada respecto a `main` y con números de migración a actualizar antes de programar).
+- **Siguiente número libre de spec:** **029** (`028` = F08.3).
+- **Excepción de seguridad `SEC-EXC-DEV-2026-001`:** **RESUELTA** (aprobado por Andre el 2026-11-28; aviso `GHSA-fc5q-39xc-vjpf` retirado oficialmente el `2026-11-18T15:38:56Z`; `npm audit` en 0 vulnerabilidades en todo el proyecto y workspaces; evidencia en `docs/evidencias/integration/ghsa-fc5q-39xc-vjpf-2026-11-28.json`).
+- **Decisiones de Andre para el despliegue:** Andre decidió usar **APIs reales de IA (Gemini), mapas y correo (SES) al menor costo**, con interruptor, límite de gasto y respaldo simulado, y **comprar un dominio**. Hasta llegar a cada puerta de gasto y aprobación, sigue vigente el límite de US$0 y no se crea ningún recurso de pago ni de AWS.
+
+## Plan hacia el despliegue
+1. **Higiene** (documentos al día, revisión de excepción de seguridad `SEC-EXC-DEV-2026-001` y auditoría de entorno).
+2. **Spec 020** (identidad de producto/catálogo con laboratorio/marca y actualización contra `main`).
+3. **Base de datos para uso real** (Gate 6, guardias solo-TEST de `f025` con migraciones nuevas, migrador único, `F025-RF23`).
+4. **Funcionamiento en internet** (HTTPS, cookies seguras, CORS, `trust proxy`, límite de peticiones en Redis, sin flags ni carteles TEST).
+5. **Conexión con servicios reales** de correo (SES), mapas e IA (Gemini), con interruptor, límite de gasto y respaldo simulado.
+6. **Ensayo general local** (verificación integral previa a la nube).
+7. **Compra del dominio** (decisión de Andre).
+8. **AWS manual con autorización por recurso** (F09).
+9. **Pruebas finales y entrega**.
 
 ## Pasos de Spec Kit por incremento
 | Incremento | specify | clarify | plan | tasks | analyze | implement | converge | acceptance |
 |---|---|---|---|---|---|---|---|---|
-| 013 F02.1 | ✔ | ✔ | ✔ | ✔ | — | ✔ 38/38 | — | ✔ ACEPTO 2026-11-23 |
-| 014 F01.1 | ✔ aprobada 2026-11-23 | ✔ 5 respuestas 2026-11-23 | ✔ aprobado 2026-11-23 (D-06 = A) | ✔ aprobado 2026-11-23 (58 tareas) | — | ✔ lotes 1–7 (T001–T057); analyze/converge hechos; **ACEPTADA 2026-11-24 (T058)** | — | — |
-| 015 F04.1 | ✔ aprobada 2026-11-24 | ✔ D-01..D-03 = A (revisables) | ✔ aprobado 2026-11-24 | ✔ aprobado (19 tareas) | ✔ | ✔ T001–T018 verificadas | ✔ convergence.md | **ACEPTADA 2026-11-24 (T019)** |
-| 016 F08.1 | ✔ aprobada 2026-11-24 | ✔ D-01..D-04 = A | ✔ aprobado 2026-11-24 | ✔ aprobado (22 tareas) | ✔ | ✔ T001–T021 verificadas | ✔ convergence.md | **ACEPTADA 2026-11-24** |
-
-## Qué se hizo en este bloque
-- Registrada la aceptación T038 y tarea marcada (commit `b33fbe5`).
-- DEMO apagada; Docker/PostgreSQL/Redis TEST detenidos (no se borró nada). La base persistente `farmafind_f01_test` quedó **idéntica** (3 usuarios, 3 sesiones, 0 farmacias, 0 membresías; mismas bases listadas) antes y después, comprobado con consultas de solo lectura.
-- Autorización de trabajo continuo y flujo Spec Kit guardados en `CLAUDE.md`. Vía de Spec Kit: se leen los `SKILL.md` de `.agents/skills/` y se siguen a mano (mi entorno no los detecta como invocables).
-- Creada la spec borrador de F01.1 (`spec.md`) y su checklist de calidad.
-
-## Pruebas ejecutadas (resultado real, 2026-11-23)
-| Prueba | Resultado |
-|---|---|
-| Suite focal F02.1 | 21/21 |
-| `test:f02:unit` / `test:f03:unit` | 15/15 / 25/25 |
-| `test:f03:integration` (Redis TEST) | 3/3 |
-| `test:f04:unit` / `test:f04:api` | 18/18 / 6/6 |
-| `npm run check` / `build` / `verify:contracts` | correctos (41 operaciones OpenAPI) |
-| `scripts/f02/smoke.mjs` (fixture TEST Alfa/Beta) | correcto |
-| Parser tras la corrección (12 pruebas) | 12/12 |
-| Medición de límites (ver evidence.md de F02.1) | XLSX 5000×50: 2.8 s, 366 MiB pico |
-| Prueba manual en navegador (DEMO) | la hizo Andre; decisión «ACEPTO». No se detallan pasos. |
-
-**No ejecutadas:** `test:f02:rls`, `test:f03:rls`, `f021-rls` (se conectan a `farmafind_f01_test` como canal administrativo; regla vigente lo prohíbe; **espera decisión A/B/C de Andre**) y `test:f04:rls` (clúster F02.5; comparte puerto con la DEMO). No se repitió Playwright.
+| 013 F02.1 | ✔ | ✔ | ✔ | ✔ 55/55 (con enmienda) | — | ✔ | — | ✔ ACEPTO 2026-11-23 (#4, #11) |
+| 014 F01.1 | ✔ 2026-11-23 | ✔ 5 resp. | ✔ D-06=A | ✔ 58/58 | ✔ | ✔ lotes 1–7 | ✔ | ✔ ACEPTO 2026-11-24 (#5, #14) |
+| 015 F04.1 | ✔ 2026-11-24 | ✔ D-01..03=A | ✔ | ✔ 19/19 | ✔ | ✔ | ✔ | ✔ ACEPTO 2026-11-24 (#6) |
+| 016 F08.1 | ✔ 2026-11-24 | ✔ D-01..04=A | ✔ | ✔ 22/22 | ✔ | ✔ | ✔ | ✔ ACEPTO 2026-11-24 (#7, #23) |
+| 017 F01.2 | ✔ 2026-11-24 | ✔ | ✔ | ✔ 12/12 | ✔ | ✔ | ✔ | ✔ ACEPTO 2026-11-24 (#8) |
+| 018 Rev. integrada | ✔ 2026-11-24 | ✔ | ✔ | ✔ 12/12 | ✔ | ✔ | ✔ | ✔ ACEPTO 2026-11-25 (#9) |
+| 019 CI GitHub Actions | ✔ 2026-11-25 | ✔ D-01..04=A | ✔ | ✔ 11/11 | ✔ | ✔ | ✔ | ✔ ACEPTO 2026-11-25 (#10) |
+| 020 F02.2 Catálogo | ✔ en rama | ✔ | borrador (`7f2d974`, sin aprobar) | aprobadas (22, a actualizar) | — | pausado | — | pendiente (rama `feat/f022-identidad-producto-catalogo`) |
+| 021 F07.1 Mi farmacia | ✔ 2026-11-26 | ✔ D-01..06=A | ✔ | ✔ 31/31 | ✔ | ✔ | ✔ | ✔ ACEPTO 2026-11-26 (#15) |
+| 022 F03.1 Búsqueda/mapa | ✔ 2026-11-26 | ✔ D-01..08=A, E-01=A | ✔ | ✔ 18/18 | ✔ | ✔ | — | ✔ ACEPTO CON OBS. 2026-11-26 (#16) |
+| 023 F03.2 Texto completo | ✔ 2026-11-27 | ✔ D-01..05=A | ✔ (v2) | ✔ 15/15 | ✔ | ✔ | — | ✔ ACEPTO 2026-11-27 (#17) |
+| 024 F07.2 Rev. ubicaciones | ✔ 2026-11-27 | ✔ D-01..06=A | ✔ | ✔ 15/15 | ✔ | ✔ | ✔ | ✔ ACEPTO 2026-11-27 (#18) |
+| 025 F06.2 Asistente | ✔ 2026-11-27 | ✔ D-01..10=A | ✔ | ✔ 17/17 | ✔ | ✔ | ✔ | ✔ ACEPTO 2026-11-27 (#19) |
+| 026 F08.2 Interfaz gral. | ✔ 2026-11-28 | ✔ D-01/02=A, D-03=B | ✔ | ✔ 22/22 | ✔ | ✔ | — | ✔ ACEPTO 2026-11-28 (#24) |
+| 027 F01.3 Quitar avatar | ✔ 2026-11-28 | ✔ D-01=400 | ✔ | ✔ 14/14 | ✔ | ✔ | — | ✔ ACEPTO 2026-11-28 (#25, #26) |
+| 028 F08.3 Formularios dir. | ✔ 2026-11-28 | ✔ D-01..05 | ✔ | ✔ 20/20 | ✔ | ✔ | — | ✔ ACEPTO 2026-11-28 (#27) |
 
 ## Estado de las funcionalidades
 | Fase | Estado |
 |---|---|
-| F00–F05, F06, F07 | Tareas completas; solo F07 con aceptación humana registrada (2026-11-18). |
-| F06.1 | 45/47 (T030, T044 pendientes; sin fuente clínica con revisor). **No aceptada.** Gemini apagado. |
-| F08 | 32/32 técnicas; decisión humana pendiente. **No aceptada.** |
-| F02.5 | 61/64; pendientes T046, T057, T063; F025-RF23 bloqueada. **No aceptada.** Suspendida desde 2026-11-22. |
-| F02.1 | **Aceptada** (TEST/DEMO). MEJ-002 fuera de importación sigue pendiente. |
-| F01.1 | Spec borrador (014). |
-| F04.1 | **Aceptada** (PR #6). |
-| F08.1 | **Aceptada** (TEST/DEMO). |
-| F01.2 | **Aceptada** (TEST/DEMO). |
-| F09 (AWS), F10 | Fuera de alcance. F09 solo manual con autorización expresa. |
+| F00–F05, F06, F07 | Tareas técnicas completas; F07 con aceptación humana registrada (2026-11-18). |
+| F06.1 | 45/47 (T030, T044 pendientes; sin fuente clínica con revisor). **No aceptada.** Burbuja de chat integrada (#12); Gemini apagado (MOCK). |
+| F08 (spec 011) | 32/32 técnicas; **SUPERSEDIDA por F08.1 (#7), F08.2 (#24) y F08.3 (#27)** (cierre aprobado por Andre el 2026-11-28; no aceptada por separado). |
+| F02.5 | **ACEPTADO CON OBSERVACIONES** (PR #20, `b0557d5`, alcance TEST/DEMO). T046, T057 y T063 marcadas. F025-RF23 aplazada al paso 3; filas excluidas en importación pasan a la spec 020. |
+| F02.1 | **Aceptada** (PR #4, enmienda PR #11, alcance TEST/DEMO). |
+| F01.1 | **Aceptada** (PR #5; mejora usuario visible PR #14, alcance TEST/DEMO). |
+| F04.1 | **Aceptada** (PR #6, alcance TEST/DEMO). |
+| F08.1 | **Aceptada** (PR #7; fix CI PR #23, alcance TEST/DEMO). |
+| F01.2 | **Aceptada** (PR #8, alcance TEST/DEMO). |
+| Revisión integrada (018) | **Aceptada** (PR #9, alcance TEST/DEMO). Omisiones actualizadas el 2026-11-28. |
+| CI GitHub Actions (019) | **Aceptado** (PR #10; cobertura PR #21). Pendiente activar protección de rama (D-03). |
+| F07.1 | **Aceptada** (PR #15, alcance TEST/DEMO). |
+| F03.1 | **Aceptada con observaciones** (PR #16; observación de búsqueda con texto completo resuelta en F03.2). |
+| F03.2 | **Aceptada** (PR #17, v2 optimizada, alcance TEST/DEMO). |
+| F07.2 | **Aceptada** (PR #18, alcance TEST/DEMO). |
+| F06.2 | **Aceptada** (PR #19, MOCK, alcance TEST/DEMO). |
+| Sprint 2 (IS-488) | **Integrado** (PR #21, #22: cobertura 57,78 %, Swagger UI, Postman 48/48, k6 y documento de entrega). |
+| F08.2 | **Aceptada** (PR #24, solo frontend, alcance TEST/DEMO). |
+| F01.3 | **Aceptada** (PR #25 y cierre docs PR #26; `f01/017` aplicada en la DEMO). |
+| F08.3 | **Aceptada** (PR #27, solo frontend, alcance TEST/DEMO). |
+| F09 (AWS), F10 | Fuera de alcance hasta los pasos 7–9 del plan hacia el despliegue. F09 solo manual con autorización por recurso. |
 
 ## Git
-Commits locales sin publicar (desde `20f0d00`): `c4c5f4e` fix parser · `7926dda` scripts de medición/DEMO · `8d6cabc` evidencia y validación final · `23a628a` CLAUDE.md · `b33fbe5` aceptación T038 · más el commit de la spec 014 (rama `feat/f011-identidad-personal`). **Nada publicado.** Push/PR/merge = Puerta 2.
-
-## Siguiente
-1. Andre aprueba la spec 014 (o pide cambios) → registrar en `approval.md` → *clarify* con opciones A/B/C.
-2. Puerta 2: integración de F02.1 a `main` (propuesta de método en el mensaje de parada).
-3. Decisión A/B/C sobre las suites RLS.
+- **`main` actualizado:** `689c2a2` (`Merge pull request #27 from andredc7694/feat/f083-formularios-direccion`), sincronizado con `origin/main`.
+- **PRs integrados en `main`:** #2 a #27 (PR #1 `feat/f02-catalogo-inventario` quedó histórico/abierto).
+- **Rama actual de trabajo:** `chore/higiene-pre-f09` desde `main` `689c2a2`, trabajada exclusivamente en `.cache/wt-chore-higiene-pre-f09`.
+- **Reglas vigentes:** nunca force push, nunca secretos, nunca editar la carpeta principal (sirve la DEMO 3000/5173); PR y merge a `main` solo con confirmación de Andre.
 
 ## Nota de entorno
-Desde Git Bash, vitest falla («reading 'config'») por la letra de unidad `c:` vs `C:`. Ejecutar desde PowerShell. `gh` (GitHub CLI) no está instalado: no pude consultar las protecciones de `main`.
+- Desde Git Bash, `vitest` puede fallar («reading 'config'») por la letra de unidad `c:` vs `C:`. Ejecutar pruebas desde PowerShell.
+- **`gh` (GitHub CLI) sí está instalado** (`gh 2.105.0`) con sesión activa (`andredc7694`, protocolo HTTPS).
+- Todo trabajo en ramas se realiza en worktrees bajo `.cache/wt-<rama>`; antes de retirar un worktree con uniones a `node_modules`, retirar primero solo esas uniones.
 
-## Decisiones menores tomadas por Claude (para revisión de Andre)
+---
+
+## Historial de decisiones y avances (histórico, 2026-11-23 a 2026-11-28)
+> Registro cronológico histórico conservado sin borrados. Para el estado vigente, consultar las secciones superiores.
+
+### Decisiones menores tomadas por Claude (para revisión de Andre)
 - 2026-11-23 · F01.1 lote 5: el administrador general **sin** factor activo recibe sesión normal para poder enrolarse; `/platform/**` queda cerrado en la base de datos hasta verificar el código. (Reversible; alternativa: sesión restringida a «enrolar».)
 - 2026-11-23 · F01.1 lote 5: la prueba heredada `bootstrap-authorization.rls.test.ts` se ajustó para que sus sesiones de administrador nazcan con segundo factor verificado.
 - 2026-11-23 · F01.1 lote 4: reemisión de clave temporal solo para cuentas con alias creadas por esa farmacia; el límite de intentos por IP se comparte tras una misma IP (NAT), aceptable en TEST.
@@ -334,3 +357,48 @@ Desde Git Bash, vitest falla («reading 'config'») por la letra de unidad `c:` 
   - Pendientes sin empezar: ayuda de dirección y mapa en el registro (con la marca de ubicación publicada en «Aprobadas»), detalles de mejora de Andre y márgenes, corrida de pruebas por investigar, segunda etapa del asistente, horarios opcionales de RHFARMA y FARMAPOINT.
 - 2026-11-27 · Spec 020: **spec actualizada APROBADA por Andre** (`5d6d579`, D-01..D-12 = A) con condiciones (D-08 atómico con pruebas de concurrencia y fallo; restricción probada sobre copia restaurada de la DEMO; revisión por lotes con filtros, muestra visible y «quedan N»; D-09 sin datos privados).
   - Paso Spec Kit: **plan + tasks**. Plan, 23 tareas y 4 SQL con hashes (no ejecutados) **esperan aprobación**, con la decisión P-01 (quién propone; recomendada A: quien confirma importaciones, sin capacidad nueva ni datos nuevos en la DEMO). Para T005 se pedirá permiso para un `pg_dump` de solo lectura de la DEMO. Nada programado ni aplicado. DEMO sin tocar.
+- 2026-11-27 · Rama `feat/sprint2-validacion` (Sprint 2 IS-488, aprobado por Andre: pasos 1–5; el 6 solo si sobra tiempo y avisando). Spec 020 en pausa (SQL sin aprobar).
+  - Paso 1 · Cobertura: `@vitest/coverage-v8` 4.1.12 (aprobada por Andre), `npm run test:coverage` (`scripts/test-coverage/run.mjs`): mismas suites sin base del CI + frontend, fusionadas. Resultado local real: 149 archivos, 867 pruebas aprobadas y 1 omitida; **líneas 57,73 % (3945/6833)**, sentencias 56,24 %, funciones 57,16 %, ramas 55,15 %. HTML en `coverage/index.html`; el CI lo sube como artefacto `cobertura`. Las suites RLS e integración (con PostgreSQL) no entran en este porcentaje.
+  - Paso 2 · Swagger UI: `npm run docs:swagger` (`scripts/swagger/start.mjs`, imagen oficial `swaggerapi/swagger-ui:v5.34.1` aprobada por Andre) en `http://127.0.0.1:8088/`; apagar con `npm run docs:swagger:stop`. Comprobado con Edge sin interfaz: **19 contratos** de `main` (el 20.º era el borrador de la spec 020, en pausa), 0 errores, 111 operaciones. Evidencia en `docs/sprint2/evidencias/` (capturas y `swagger-ui.txt`).
+  - Paso 3 · Postman/newman: colección `tests/postman/` y `npm run test:postman` contra la copia `.cache/s2-copy` (3001/5174; base efímera `farmafind_f01_test_a6846f2238ba` con 527 productos, 47 farmacias y 5313 ofertas ficticias; Redis propio `farmafind-s2-redis` en 6390). Resultado real: **85 peticiones, 48/48 aserciones** (primera corrida 47/48 por una expectativa errónea de la prueba, corregida; ver `docs/sprint2/evidencias/postman/LEEME.md`). Cambio de código para k6: `loadTestRateLimitPerMinute` solo en copia TEST aislada; sin él, 60/120 como siempre (prueba `load-test-limit.test.ts`, F03 unit 37/37).
+  - Paso 4 · Borrador del documento de entrega `docs/sprint2/README.md`: estilo, Clean Architecture, SDD, REST y Swagger, base de datos y caché, SOLID y patrones con archivos, Vitest frente a Jest, CI, cobertura, Postman y matriz AC01–AC09 con pendientes (AC02 parcial, AC03 sin prueba). La sección k6 queda pendiente de la corrida real.
+- 2026-11-28 · Sprint 2, pasos 5 y 6 (el equipo se reinició a las 04:03; se retomó desde `d9470eb`).
+  - Paso 5 · k6 (`scripts/load/sprint2.mjs`, evidencia en `docs/sprint2/evidencias/k6/`): rampa 50-250-500-1000-2000 contra la copia. Con Redis cumple p95 ≤ 2 s hasta 250 usuarios virtuales (p95 68 ms; en 500, 3,65 s; en 2000, 25,08 s). Sin Redis solo con 50 (en 250, 2,40 s). 0 % de errores HTTP en todas las etapas. Límite real: 60 respuestas 200 y 10 832 respuestas 429 (primera ráfaga con 5 conexiones no abiertas, repetida).
+  - Paso 6 · Documento `docs/sprint2/README.md` completado.
+  - Pendiente: AC03 y la parte de dos instancias de AC02 (paso opcional no hecho); investigar la caída de rendimiento con Redis desde 500 usuarios (hipótesis sin comprobar: consultas iguales simultáneas al vencer el TTL y tiempo límite de 150 ms).
+- 2026-11-28 · Sprint 2, cierre: copia (3001/5174), Redis de la copia y Swagger apagados; borrada solo la base efímera de la copia y sus 2 roles. La DEMO no se tocó (apagada desde el reinicio del equipo).
+- 2026-11-28 · Sprint 2 integrado en `main` (PR #21, merge `229d2c3`, CI en verde). Cobertura medida sobre el código final: líneas 57,78 % (3953/6841), 150 archivos, 870 pruebas aprobadas y 1 omitida; documento corregido (las cifras de 57,73 % eran de antes de agregar el límite de carga).
+- 2026-11-28 · Falso positivo de CI (matriz F08.1: un correlationId al azar contenía «1000»; sin fuga). PR #22 repetido y fusionado (`0f6e252`) con permiso de Andre. Prueba corregida en la rama `fix/f081-falso-positivo-ci`; detalle en `specs/016-f081-experiencia-integrada/evidence.md`.
+- 2026-11-28 · **F08.2 — Interfaz general (Bloque A, solo frontend)**: rama `feat/f082-interfaz-general` desde `main` `d880c39`; `specs/026-f082-interfaz-general/` (spec, plan y 22 tasks, sin SQL). Paso Spec Kit: **specify + plan + tasks**, esperan aprobación de Andre (D-01 a D-03). Incluye el pendiente de márgenes de «Revisar solicitudes» y «Mi perfil». Nada programado; DEMO sin tocar.
+
+- 2026-11-28 · F08.2: **spec, plan y tasks aprobados por Andre** (D-01 A, D-02 A, D-03 B; commit `1751814`). Implementado (commit `9b95678`), solo frontend y sin SQL. T001–T021 con evidencia en `specs/026-f082-interfaz-general/evidence.md`; T022 (aceptación) pendiente de Andre.
+  - Pruebas reales: frontend 59 archivos / 314 pruebas en verde; `check` y contratos correctos; build correcto; E2E en la copia 32/32, axe sin violaciones graves, 0 peticiones externas. E2E heredados (f011, f081, a11y) actualizados pero **no ejecutados** (usan el puerto 5173 de la DEMO).
+  - **Incidente:** la web de la DEMO (5173) corre desde la carpeta principal y mostró en caliente la interfaz en desarrollo mientras se editaba allí. Corregido: la carpeta principal volvió a `main` sin reiniciar la DEMO y el trabajo sigue en el worktree `.cache/wt-f082`. API, base y Redis de la DEMO intactos.
+  - Copia temporal encendida en http://127.0.0.1:5174 (API 3001), base efímera `farmafind_f01_test_49e4a9df9d9b` con roles `ff_f082c_*`, datos ficticios. Borrar al terminar la revisión.
+  - Hallazgo (límite aprobado de D-01 A): un administrador general sin capacidades de revisión no ve el alta del segundo factor en la web.
+
+- 2026-11-28 · **F08.2 ACEPTADA por Andre** («Aceptado por Andre el 2026-11-28 tras revisión visual en la copia 3001/5174 con las cuentas cliente, dueño, trabajador y revisor»). E2E heredados en 3001/5174: f011 6/6, f081 8/8, a11y 4/4 (expectativas viejas de F03.1 y F06.2 actualizadas; detalle en `specs/026-f082-interfaz-general/evidence.md`). Siguiente: PR, merge y limpieza de la copia.
+- 2026-11-28 · **Regla de trabajo (Andre):** «Todo trabajo de código se hace en una carpeta aparte (worktree en .cache/wt-<rama>), nunca en la carpeta principal, porque la DEMO se sirve desde ella».
+
+- 2026-11-28 · **F08.2 integrada en main:** PR #24, merge commit `275154e` (CI 4/4 en verde, MERGEABLE, CLEAN, sin secretos, rama conservada). Carpeta principal actualizada con `git pull --ff-only`; la DEMO no se reinició y en solo lectura muestra la nueva interfaz (3000/health y 5173 responden 200).
+  - Limpieza: copia 3001/5174 apagada; borradas solo la base `farmafind_f01_test_49e4a9df9d9b` y sus dos roles `ff_f082c_*`; Redis de pruebas (6391) eliminado; worktree `.cache/wt-f082` eliminado (antes se quitaron solo sus uniones a `node_modules`). El worktree `farmafind_ci` no se tocó.
+- 2026-11-28 · **F01.3 — Eliminar el avatar del perfil (Bloque C, pedido de Andre)**: rama `feat/f013-eliminar-avatar` desde `main` `275154e`, en `.cache/wt-feat-f013-eliminar-avatar`; spec `specs/027-f013-eliminar-avatar/`. Paso Spec Kit: **spec, plan, tasks y SQL preparados y probados en bases efímeras; esperan la aprobación de Andre** (D-01: 400 recomendado).
+  - SQL: `f01/017_remove_avatar.sql` (SHA-256 `6E9570C9…1C48`) y reversión `017_revert_avatar.sql` (`AF245A04…FE7D`). Sin CASCADE; sin cambios de RLS ni de otros permisos (comprobado dentro de la migración).
+  - Pruebas: `f01:rls` 149/149, `f01:api` 129/129, `f01:unit` 113/114 (el fallo es del entorno: la ruta de la carpeta aparte contiene `.cache`; en la carpeta principal pasa), frontend 315/315, `check` y contratos correctos; ensayo sobre copia restaurada de la DEMO correcto.
+  - DEMO en solo lectura: 2 de 3 perfiles tienen avatar (se perderán); base técnica 0 de 2. **Nada aplicado a la DEMO** ni a `farmafind_f01_test`.
+  - `CLAUDE.md`: F02.5 corregido a ACEPTADO CON OBSERVACIONES (PR #20, `b0557d5`).
+
+- 2026-11-28 · **F01.3 integrada en main y aplicada a la DEMO:** PR #25, merge `15831fa`; copias `…antes-f013_20261128.dump` de las dos bases en `.cache/f025-docker/backups/`; `017` aplicada y comprobada en solo lectura en las dos bases; datos intactos salvo el avatar y lo guardado por Andre en «Mi perfil». Incidente: primer arranque interrumpido porque Andre detuvo PostgreSQL por accidente (sin daño; restos de prueba borrados con su autorización). Detalle en `specs/027-f013-eliminar-avatar/evidence.md`. **Pendiente: aceptación final de Andre (T014).**
+
+- 2026-11-28 · **F01.3 (eliminar el avatar) ACEPTADA por Andre** («Aceptado por Andre el 2026-11-28 tras revisar en la DEMO que el avatar ya no aparece y que guardar nombre y teléfono funciona»).
+  - Merge: PR #25, merge commit `15831fa` (CI 4/4 en verde; `f01:unit` 114/114 y `f01:rls` 149/149).
+  - Aplicada en las dos bases de la DEMO (`farmafind_f01_test_d0570879cf41` y `farmafind_f01_test_0e5a2f669e60`); se perdieron los 2 avatares previstos.
+  - Copias conservadas en `.cache/f025-docker/backups/`: `farmafind_f01_test_d0570879cf41_antes-f013_20261128.dump` y `farmafind_f01_test_0e5a2f669e60_antes-f013_20261128.dump` (contienen datos completos de la DEMO: no compartir).
+  - Incidente del arranque: Andre detuvo PostgreSQL por accidente durante la verificación de F04; al repetirla pasó 37 de 37. Se borraron, con su autorización, la base y el rol de prueba que quedaron.
+  - Rama de cierre: `docs/f013-aceptacion` (solo documentos). La DEMO no se reinicia.
+
+- 2026-11-28 · **F08.3 — Formularios de dirección y confirmaciones (Bloque B, solo frontend)**: rama `feat/f083-formularios-direccion` desde `main` `e49d8b9`, en `.cache/wt-feat-f083-formularios-direccion`; spec `specs/028-f083-formularios-direccion/`. Paso Spec Kit: **spec, plan y tasks (20 tareas) en borrador; esperan la aprobación de Andre** con D-01 a D-05. Sin código, sin pruebas ejecutadas todavía. No se encontró nada que exija backend.
+
+- 2026-11-28 · **F08.3 implementada y lista para revisión visual de Andre** en rama `feat/f083-formularios-direccion` (worktree `.cache/wt-feat-f083-formularios-direccion`; commits `b3fb0ba`, `f6862c6`, `346cecd`, `4469ab8`). Pruebas reales: `npm run check` correcto (349 JS), build frontend correcto (5.87 s), `verify:contracts` 41/41, `vitest run frontend/tests` **62 archivos / 329 de 329 en verde**, revisión visual en copia 3001/5174 (claro, oscuro, 360 px) 4/4 en verde y 0 desbordes. Copia temporal encendida en `http://127.0.0.1:5174` (API 3001, base efímera `farmafind_f01_test_d5f9239e200f`, roles `ff_f083c_*`). **Pendientes:** revisión y aceptación de Andre (T020), E2E heredados al cierre, apagado/limpieza de la copia (T019) y PR/merge con confirmación.
+
+- 2026-11-28 · **F08.3 ACEPTADA por Andre** («ACEPTO — Andre, 2026-11-28, tras revisión visual en la copia 3001/5174 con las cuentas de dueño, cliente y revisor»). E2E heredados en 5174/3001 con Redis propio 6391: `f011-identity` 6/6, `f081-experience` 8/8, `a11y` 4/4 (0 violaciones; 2 expectativas viejas actualizadas por commit `4469ab8`). Limpieza hecha: copia 3001/5174 apagada, Redis 6391 eliminado, borradas solo `farmafind_f01_test_d5f9239e200f` y roles `ff_f083c_*`. Listo para PR y merge a `main`.

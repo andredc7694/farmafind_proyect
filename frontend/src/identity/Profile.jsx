@@ -1,31 +1,74 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createProfileClient } from './profile-client.js';
 
 const defaultClient = createProfileClient();
 const minimum = 12;
-const themeLabels = [['SISTEMA', 'Según el dispositivo'], ['CLARO', 'Claro'], ['OSCURO', 'Oscuro']];
+/** F08.3 (D-04 A): el aviso de éxito se oculta solo tras 6 segundos; los errores no se ocultan. */
+export const NOTICE_AUTO_HIDE_MS = 6000;
 
 const failureText = (error, fallback) => error?.status === 429 ? 'Demasiados intentos. Espera unos minutos.'
   : error?.status === 401 ? 'La clave actual no es correcta.' : fallback;
 
+function describeProfileChange(previous, next) {
+  const prevName = (previous?.displayName ?? '').trim();
+  const nextName = (next.displayName ?? '').trim();
+  const prevPhone = (previous?.phone ?? '').trim();
+  const nextPhone = (next.phone ?? '').trim();
+  const nameChanged = prevName !== nextName;
+  const phoneChanged = prevPhone !== nextPhone;
+  if (nameChanged && phoneChanged) return 'Tu nombre y tu teléfono se actualizaron.';
+  if (nameChanged) return 'Tu nombre se actualizó.';
+  if (phoneChanged) return nextPhone ? 'Tu teléfono se actualizó.' : 'Tu teléfono se quitó.';
+  return 'Tus datos personales están al día.';
+}
+
+function describeNoticesChange(previous, next) {
+  const resChanged = Boolean(previous?.notifyReservations) !== Boolean(next.notifyReservations);
+  const secChanged = Boolean(previous?.notifySecurity) !== Boolean(next.notifySecurity);
+  if (resChanged && secChanged) return 'Tus avisos de reservas y de seguridad se actualizaron.';
+  if (resChanged) return next.notifyReservations ? 'Activaste los avisos de reservas.' : 'Desactivaste los avisos de reservas.';
+  if (secChanged) return next.notifySecurity ? 'Activaste los avisos de seguridad.' : 'Desactivaste los avisos de seguridad.';
+  return 'Tus preferencias de avisos están al día.';
+}
+
 /**
- * «Mi perfil»: datos propios, correo, clave y sesiones. Nunca muestra ni edita roles o permisos; la interfaz no
- * es un control de seguridad (el servidor valida cada cambio y solo conoce al usuario de la sesión).
+ * «Mi perfil»: datos propios, correo, clave, sesiones y avisos, en tarjetas (F08.2, F08.3). Nunca muestra ni edita roles o
+ * permisos; la interfaz no es un control de seguridad (el servidor valida cada cambio y solo conoce al usuario de la sesión).
+ * El tema se cambia desde la cabecera: aquí no se muestra ni se envía, para no pisar el tema guardado (F082-FR-024).
  */
 export function Profile({ api = defaultClient, onSessionClosed }) {
   const [state, setState] = useState('loading');
   const [profile, setProfile] = useState(null);
   const [sessions, setSessions] = useState([]);
-  const [form, setForm] = useState({ displayName: '', phone: '', avatarPreset: '', theme: 'SISTEMA', notifyReservations: true, notifySecurity: true });
+  const [form, setForm] = useState({ displayName: '', phone: '', notifyReservations: true, notifySecurity: true });
   const [message, setMessage] = useState({});
+  const [saved, setSaved] = useState({ profile: false, email: false, password: false, notices: false });
   const [busy, setBusy] = useState(false);
   const [emailForm, setEmailForm] = useState({ newEmail: '', currentPassword: '' });
   const [passwordForm, setPasswordForm] = useState({ currentPassword: '', newPassword: '', repeat: '' });
   const [verifyCode, setVerifyCode] = useState('');
+  const timers = useRef({});
 
-  const say = (section, kind, text) => setMessage(current => ({ ...current, [section]: { kind, text } }));
-  const fill = value => setForm({ displayName: value.displayName ?? '', phone: value.phone ?? '', avatarPreset: value.avatarPreset ?? '',
-    theme: value.theme, notifyReservations: value.notifyReservations, notifySecurity: value.notifySecurity });
+  const clearTimer = section => {
+    if (timers.current[section]) { clearTimeout(timers.current[section]); delete timers.current[section]; }
+  };
+
+  useEffect(() => () => { Object.keys(timers.current).forEach(clearTimer); }, []);
+
+  const say = (section, kind, text) => {
+    clearTimer(section);
+    setMessage(current => ({ ...current, [section]: { kind, text } }));
+    if (kind === 'ok') {
+      timers.current[section] = setTimeout(() => {
+        delete timers.current[section];
+        setMessage(current => (current[section]?.kind === 'ok' ? { ...current, [section]: null } : current));
+      }, NOTICE_AUTO_HIDE_MS);
+    }
+  };
+
+  const markDirty = section => setSaved(current => (current[section] ? { ...current, [section]: false } : current));
+  const fill = value => setForm({ displayName: value.displayName ?? '', phone: value.phone ?? '',
+    notifyReservations: value.notifyReservations, notifySecurity: value.notifySecurity });
 
   useEffect(() => {
     let active = true;
@@ -36,21 +79,34 @@ export function Profile({ api = defaultClient, onSessionClosed }) {
     return () => { active = false; };
   }, [api]);
 
-  async function guarded(section, work, success, failure) {
-    setBusy(true); setMessage(current => ({ ...current, [section]: null }));
-    try { await work(); say(section, 'ok', success); }
-    catch (error) { say(section, 'error', failureText(error, failure)); }
-    finally { setBusy(false); }
+  async function guarded(section, work, success, failure, markSaved = false) {
+    setBusy(true); clearTimer(section);
+    setMessage(current => ({ ...current, [section]: null }));
+    try {
+      await work();
+      say(section, 'ok', typeof success === 'function' ? success() : success);
+      if (markSaved) setSaved(current => ({ ...current, [section]: true }));
+    } catch (error) {
+      say(section, 'error', failureText(error, failure));
+    } finally { setBusy(false); }
   }
 
   const saveProfile = event => {
     event.preventDefault();
+    const okText = describeProfileChange(profile, form);
     void guarded('profile', async () => {
-      const own = await api.update({ displayName: form.displayName, phone: form.phone === '' ? null : form.phone,
-        avatarPreset: form.avatarPreset === '' ? null : Number(form.avatarPreset), theme: form.theme,
-        notifyReservations: form.notifyReservations, notifySecurity: form.notifySecurity });
+      const own = await api.update({ displayName: form.displayName, phone: form.phone === '' ? null : form.phone });
       setProfile(own); fill(own);
-    }, 'Datos guardados.', 'No se pudieron guardar los datos. Revisa el teléfono y el nombre.');
+    }, okText, 'No se pudieron guardar los datos. Revisa el teléfono y el nombre.', true);
+  };
+
+  const saveNotices = event => {
+    event.preventDefault();
+    const okText = describeNoticesChange(profile, form);
+    void guarded('notices', async () => {
+      const own = await api.update({ notifyReservations: form.notifyReservations, notifySecurity: form.notifySecurity });
+      setProfile(own); fill(own);
+    }, okText, 'No se pudieron guardar los avisos.', true);
   };
 
   const requestCode = () => guarded('email', () => api.requestEmailVerification(), 'Te enviamos un código de verificación.',
@@ -60,7 +116,7 @@ export function Profile({ api = defaultClient, onSessionClosed }) {
     event.preventDefault();
     void guarded('email', async () => {
       await api.verifyEmail(verifyCode.trim()); setVerifyCode(''); setProfile(await api.get());
-    }, 'Correo verificado.', 'El código no es válido o ya venció.');
+    }, 'Tu correo quedó verificado.', 'El código no es válido o ya venció.');
   };
 
   const changeEmail = event => {
@@ -68,7 +124,8 @@ export function Profile({ api = defaultClient, onSessionClosed }) {
     const value = { newEmail: emailForm.newEmail.trim(), currentPassword: emailForm.currentPassword };
     setEmailForm({ newEmail: '', currentPassword: '' });
     void guarded('email', () => api.changeEmail(value),
-      'Si el correo está disponible, te enviamos un código. El cambio se aplica al verificarlo.', 'No se pudo pedir el cambio de correo.');
+      'Si el correo está disponible, te enviamos un código. El cambio se aplica al verificarlo.',
+      'No se pudo pedir el cambio de correo.', true);
   };
 
   const changePassword = event => {
@@ -78,7 +135,7 @@ export function Profile({ api = defaultClient, onSessionClosed }) {
     const value = { currentPassword: passwordForm.currentPassword, newPassword: passwordForm.newPassword };
     setPasswordForm({ currentPassword: '', newPassword: '', repeat: '' });
     void guarded('password', async () => { await api.changePassword(value); setSessions(await api.listSessions()); },
-      'Clave cambiada. Las demás sesiones se cerraron.', 'No se pudo cambiar la clave.');
+      'Tu contraseña se cambió y se cerraron las demás sesiones.', 'No se pudo cambiar la clave.', true);
   };
 
   const closeOne = id => guarded('sessions', async () => { await api.revokeSession(id); setSessions(await api.listSessions()); },
@@ -89,73 +146,105 @@ export function Profile({ api = defaultClient, onSessionClosed }) {
   if (state === 'loading') return <p role="status">Cargando tu perfil…</p>;
   if (state === 'error') return <p role="alert">No se pudo cargar tu perfil.</p>;
 
-  const note = section => message[section] && <p role={message[section].kind === 'error' ? 'alert' : 'status'}>{message[section].text}</p>;
-  return <section aria-labelledby="profile-title">
-    <h2 id="profile-title">Mi perfil</h2>
-    <form onSubmit={saveProfile} aria-label="Datos personales">
-      <label htmlFor="pf-name">Nombre</label>
-      <input id="pf-name" value={form.displayName} maxLength={120} onChange={event => setForm({ ...form, displayName: event.target.value })} />
-      <label htmlFor="pf-phone">Teléfono (opcional)</label>
-      <input id="pf-phone" value={form.phone} maxLength={20} inputMode="tel" onChange={event => setForm({ ...form, phone: event.target.value })} />
-      <label htmlFor="pf-avatar">Avatar</label>
-      <select id="pf-avatar" value={form.avatarPreset} onChange={event => setForm({ ...form, avatarPreset: event.target.value })}>
-        <option value="">Sin avatar</option>
-        {Array.from({ length: 12 }, (_, index) => <option key={index + 1} value={index + 1}>Avatar {index + 1}</option>)}
-      </select>
-      <label htmlFor="pf-theme">Tema</label>
-      <select id="pf-theme" value={form.theme} onChange={event => setForm({ ...form, theme: event.target.value })}>
-        {themeLabels.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-      </select>
-      <label htmlFor="pf-n-res"><input id="pf-n-res" type="checkbox" checked={form.notifyReservations}
-        onChange={event => setForm({ ...form, notifyReservations: event.target.checked })} /> Avisos de reservas</label>
-      <label htmlFor="pf-n-sec"><input id="pf-n-sec" type="checkbox" checked={form.notifySecurity}
-        onChange={event => setForm({ ...form, notifySecurity: event.target.checked })} /> Avisos de seguridad</label>
-      <button type="submit" disabled={busy}>Guardar datos</button>
-      {note('profile')}
-    </form>
+  const profileDirty = (form.displayName ?? '') !== (profile?.displayName ?? '') || (form.phone ?? '') !== (profile?.phone ?? '');
+  const noticesDirty = Boolean(form.notifyReservations) !== Boolean(profile?.notifyReservations)
+    || Boolean(form.notifySecurity) !== Boolean(profile?.notifySecurity);
 
-    <h3>Correo</h3>
-    <p>{profile.email ? <>Correo actual: <strong>{profile.email}</strong> — {profile.emailVerified ? 'verificado' : 'sin verificar'}</> : 'Esta cuenta no tiene correo.'}</p>
-    {profile.email && !profile.emailVerified && <>
-      <button type="button" disabled={busy} onClick={() => void requestCode()}>Enviar código de verificación</button>
-      <form onSubmit={verify} aria-label="Verificar correo">
-        <label htmlFor="pf-code">Código recibido</label>
-        <input id="pf-code" value={verifyCode} onChange={event => setVerifyCode(event.target.value)} autoComplete="off" required />
-        <button type="submit" disabled={busy}>Verificar</button>
-      </form></>}
-    <form onSubmit={changeEmail} aria-label="Cambiar correo">
-      <label htmlFor="pf-new-email">{profile.email ? 'Correo nuevo' : 'Agregar un correo'}</label>
-      <input id="pf-new-email" type="email" value={emailForm.newEmail} maxLength={254} required autoComplete="off"
-        onChange={event => setEmailForm({ ...emailForm, newEmail: event.target.value })} />
-      <label htmlFor="pf-email-pass">Tu clave actual</label>
-      <input id="pf-email-pass" type="password" value={emailForm.currentPassword} autoComplete="current-password" required
-        onChange={event => setEmailForm({ ...emailForm, currentPassword: event.target.value })} />
-      <button type="submit" disabled={busy}>Pedir cambio de correo</button>
-    </form>
-    {note('email')}
+  const note = section => {
+    const item = message[section];
+    return <>
+      <div className="profile-live-region" role="status" aria-live="polite" aria-atomic="true">
+        {item?.kind === 'ok' && <p className="notice-ok profile-toast"><span aria-hidden="true">✓ </span>{item.text}</p>}
+      </div>
+      {item?.kind === 'error' && <p className="notice-error" role="alert">{item.text}</p>}
+    </>;
+  };
 
-    <h3>Clave</h3>
-    <form onSubmit={changePassword} aria-label="Cambiar clave">
-      <label htmlFor="pf-cur">Clave actual</label>
-      <input id="pf-cur" type="password" autoComplete="current-password" required value={passwordForm.currentPassword}
-        onChange={event => setPasswordForm({ ...passwordForm, currentPassword: event.target.value })} />
-      <label htmlFor="pf-new">Clave nueva (mínimo {minimum} caracteres)</label>
-      <input id="pf-new" type="password" autoComplete="new-password" required maxLength={128} value={passwordForm.newPassword}
-        onChange={event => setPasswordForm({ ...passwordForm, newPassword: event.target.value })} />
-      <label htmlFor="pf-rep">Repite la clave nueva</label>
-      <input id="pf-rep" type="password" autoComplete="new-password" required maxLength={128} value={passwordForm.repeat}
-        onChange={event => setPasswordForm({ ...passwordForm, repeat: event.target.value })} />
-      <button type="submit" disabled={busy}>Cambiar clave</button>
-    </form>
-    {note('password')}
+  return <div className="profile-cards">
+    <section className="card" aria-labelledby="pf-data-title">
+      <h2 id="pf-data-title">Datos personales</h2>
+      <form onSubmit={saveProfile} aria-label="Datos personales">
+        <label htmlFor="pf-name">Nombre</label>
+        <input id="pf-name" value={form.displayName} maxLength={120}
+          onChange={event => { markDirty('profile'); setForm({ ...form, displayName: event.target.value }); }} />
+        <label htmlFor="pf-phone">Teléfono (opcional)</label>
+        <input id="pf-phone" value={form.phone} maxLength={20} inputMode="tel"
+          onChange={event => { markDirty('profile'); setForm({ ...form, phone: event.target.value }); }} />
+        <button type="submit" className={saved.profile ? 'saved-button' : undefined} disabled={busy || saved.profile || !profileDirty}>
+          {saved.profile ? '✓ Guardado' : 'Guardar datos'}
+        </button>
+        {note('profile')}
+      </form>
+    </section>
 
-    <h3>Mis sesiones</h3>
-    <ul>{sessions.map(item => <li key={item.id}>
-      {item.current ? 'Esta sesión' : 'Otra sesión'} — iniciada {new Date(item.createdAt).toLocaleString('es-PE')}{' '}
-      {!item.current && <button type="button" disabled={busy} onClick={() => void closeOne(item.id)}>Cerrar</button>}
-    </li>)}</ul>
-    {sessions.some(item => !item.current) && <button type="button" disabled={busy} onClick={() => void closeOthers()}>Cerrar las demás sesiones</button>}
-    {note('sessions')}
-    {onSessionClosed && <button type="button" onClick={onSessionClosed}>Cerrar esta sesión</button>}
-  </section>;
+    <section className="card" aria-labelledby="pf-email-title">
+      <h2 id="pf-email-title">Correo</h2>
+      <p>{profile.email ? <>Correo actual: <strong>{profile.email}</strong> — {profile.emailVerified ? 'verificado' : 'sin verificar'}</> : 'Esta cuenta no tiene correo.'}</p>
+      {profile.email && !profile.emailVerified && <>
+        <button type="button" disabled={busy} onClick={() => void requestCode()}>Enviar código de verificación</button>
+        <form onSubmit={verify} aria-label="Verificar correo">
+          <label htmlFor="pf-code">Código recibido</label>
+          <input id="pf-code" value={verifyCode} onChange={event => setVerifyCode(event.target.value)} autoComplete="off" required />
+          <button type="submit" disabled={busy}>Verificar</button>
+        </form></>}
+      <form onSubmit={changeEmail} aria-label="Cambiar correo">
+        <label htmlFor="pf-new-email">{profile.email ? 'Correo nuevo' : 'Agregar un correo'}</label>
+        <input id="pf-new-email" type="email" value={emailForm.newEmail} maxLength={254} required autoComplete="off"
+          onChange={event => { markDirty('email'); setEmailForm({ ...emailForm, newEmail: event.target.value }); }} />
+        <label htmlFor="pf-email-pass">Tu clave actual</label>
+        <input id="pf-email-pass" type="password" value={emailForm.currentPassword} autoComplete="current-password" required
+          onChange={event => { markDirty('email'); setEmailForm({ ...emailForm, currentPassword: event.target.value }); }} />
+        <button type="submit" className={saved.email ? 'saved-button' : undefined} disabled={busy || saved.email}>
+          {saved.email ? '✓ Enviado' : 'Pedir cambio de correo'}
+        </button>
+      </form>
+      {note('email')}
+    </section>
+
+    <section className="card" aria-labelledby="pf-password-title">
+      <h2 id="pf-password-title">Contraseña</h2>
+      <form onSubmit={changePassword} aria-label="Cambiar clave">
+        <label htmlFor="pf-cur">Clave actual</label>
+        <input id="pf-cur" type="password" autoComplete="current-password" required value={passwordForm.currentPassword}
+          onChange={event => { markDirty('password'); setPasswordForm({ ...passwordForm, currentPassword: event.target.value }); }} />
+        <label htmlFor="pf-new">Clave nueva (mínimo {minimum} caracteres)</label>
+        <input id="pf-new" type="password" autoComplete="new-password" required maxLength={128} value={passwordForm.newPassword}
+          onChange={event => { markDirty('password'); setPasswordForm({ ...passwordForm, newPassword: event.target.value }); }} />
+        <label htmlFor="pf-rep">Repite la clave nueva</label>
+        <input id="pf-rep" type="password" autoComplete="new-password" required maxLength={128} value={passwordForm.repeat}
+          onChange={event => { markDirty('password'); setPasswordForm({ ...passwordForm, repeat: event.target.value }); }} />
+        <button type="submit" className={saved.password ? 'saved-button' : undefined} disabled={busy || saved.password}>
+          {saved.password ? '✓ Guardado' : 'Cambiar clave'}
+        </button>
+      </form>
+      {note('password')}
+    </section>
+
+    <section className="card" aria-labelledby="pf-sessions-title">
+      <h2 id="pf-sessions-title">Mis sesiones</h2>
+      <ul className="session-list">{sessions.map(item => <li key={item.id}>
+        <span>{item.current ? 'Esta sesión' : 'Otra sesión'} — iniciada {new Date(item.createdAt).toLocaleString('es-PE')}</span>
+        {!item.current && <button type="button" className="secondary-button" disabled={busy} onClick={() => void closeOne(item.id)}>Cerrar</button>}
+      </li>)}</ul>
+      <div className="card-actions">
+        {sessions.some(item => !item.current) && <button type="button" className="secondary-button" disabled={busy} onClick={() => void closeOthers()}>Cerrar las demás sesiones</button>}
+        {onSessionClosed && <button type="button" className="secondary-button" onClick={onSessionClosed}>Cerrar esta sesión</button>}
+      </div>
+      {note('sessions')}
+    </section>
+
+    <section className="card" aria-labelledby="pf-notices-title">
+      <h2 id="pf-notices-title">Avisos</h2>
+      <form onSubmit={saveNotices} aria-label="Avisos">
+        <label className="check-row" htmlFor="pf-n-res"><input id="pf-n-res" type="checkbox" checked={form.notifyReservations}
+          onChange={event => { markDirty('notices'); setForm({ ...form, notifyReservations: event.target.checked }); }} /><span>Avisos de reservas</span></label>
+        <label className="check-row" htmlFor="pf-n-sec"><input id="pf-n-sec" type="checkbox" checked={form.notifySecurity}
+          onChange={event => { markDirty('notices'); setForm({ ...form, notifySecurity: event.target.checked }); }} /><span>Avisos de seguridad</span></label>
+        <button type="submit" className={saved.notices ? 'saved-button' : undefined} disabled={busy || saved.notices || !noticesDirty}>
+          {saved.notices ? '✓ Guardado' : 'Guardar avisos'}
+        </button>
+        {note('notices')}
+      </form>
+    </section>
+  </div>;
 }

@@ -15,10 +15,25 @@ const root = fileURLToPath(new URL('../../', import.meta.url));
 const privateDir = path.join(root, '.cache/f081-demo');
 const stateFile = path.join(privateDir, 'state.local.json');
 const markedDatabase = /^farmafind_f01_test_[a-f0-9]{12}$/;
-const origin = 'http://127.0.0.1:5173';
+// Valores por defecto de siempre; E2E_* solo para correr en una copia temporal sin tocar 3000/5173.
+const origin = process.env.E2E_WEB_ORIGIN ?? 'http://127.0.0.1:5173';
+const apiPort = Number(process.env.E2E_API_PORT ?? '3000');
+function adminBaseUrl() {
+  const override = process.env.E2E_ADMIN_DATABASE_URL;
+  if (!override) return fixtureAdminUrl(root);
+  const url = new URL(override);
+  assert(url.hostname === '127.0.0.1' && url.port === '55431' && /^\/farmafind_f01_test_[a-f0-9]{12}$/.test(url.pathname), 'Conexión administrativa TEST no válida');
+  return url.toString();
+}
 const hex = length => randomBytes(length).toString('hex');
+/** Redis de pruebas propio (solo con E2E_REDIS_URL): local, con clave y nunca el puerto 56379 compartido con la DEMO. */
+function testSearchConfig(redisUrl) {
+  const url = new URL(redisUrl);
+  assert(url.protocol === 'redis:' && url.hostname === '127.0.0.1' && url.port !== '' && url.port !== '56379' && url.password, 'Redis de pruebas no válido');
+  return { redisUrl, cacheTtlSeconds: 60, cacheTimeoutMs: 150, candidateLimit: 200 };
+}
 
-function adminUrl(database) { const url = new URL(fixtureAdminUrl(root)); if (database) url.pathname = `/${database}`; return url.toString(); }
+function adminUrl(database) { const url = new URL(adminBaseUrl()); if (database) url.pathname = `/${database}`; return url.toString(); }
 async function connect(url) { const client = new Client({ connectionString: url }); await client.connect(); return client; }
 function readState() {
   const value = JSON.parse(readFileSync(stateFile, 'utf8'));
@@ -36,7 +51,7 @@ async function prepare() {
   const { migrateF03TestDatabase, migrateF07TestDatabase } = await import('../../backend/dist/modules/busqueda/infrastructure/migrate.js');
   const { migrateF04TestDatabase } = await import('../../backend/dist/modules/reservas/infrastructure/migrate.js');
   const { Argon2PasswordHasher } = await import('../../backend/dist/modules/usuarios/infrastructure/argon2-password.js');
-  const redisSecret = readFileSync(path.join(root, '.cache/f03-docker/redis-password.txt'), 'utf8').trim();
+  const redisSecret = process.env.E2E_REDIS_URL ? 'a'.repeat(64) : readFileSync(path.join(root, '.cache/f03-docker/redis-password.txt'), 'utf8').trim();
   assert.match(redisSecret, /^[a-f0-9]{64}$/i);
   const base = await connect(adminUrl());
   let demo;
@@ -103,12 +118,14 @@ async function serve() {
   const { loadSearchConfig } = await import('../../backend/dist/config/search.js');
   const identity = validateLocalIdentityRuntime({ APP_MODE: 'identity', HOST: '127.0.0.1', PORT: '3000',
     F01_AUTH_DATABASE_URL: state.authUrl, F01_DATABASE_URL: state.runtimeUrl, F01_CSRF_KEY_HEX: state.csrfKey, F01_ABUSE_KEY_HEX: state.abuseKey,
-    F01_ALLOWED_ORIGIN: origin, F01_CSRF_TRUSTED_ORIGIN: origin, F01_COOKIE_SECURE: 'false', F01_ALLOW_HTTP_LOOPBACK: 'true' });
-  const search = loadSearchConfig({ SEARCH_REDIS_URL: state.redisUrl, SEARCH_CACHE_TTL_SECONDS: '60', SEARCH_CACHE_TIMEOUT_MS: '150', SEARCH_CANDIDATE_LIMIT: '200' });
+    F01_ALLOWED_ORIGIN: 'http://127.0.0.1:5173', F01_CSRF_TRUSTED_ORIGIN: 'http://127.0.0.1:5173', F01_COOKIE_SECURE: 'false', F01_ALLOW_HTTP_LOOPBACK: 'true' });
+  const search = process.env.E2E_REDIS_URL ? testSearchConfig(process.env.E2E_REDIS_URL)
+    : loadSearchConfig({ SEARCH_REDIS_URL: state.redisUrl, SEARCH_CACHE_TTL_SECONDS: '60', SEARCH_CACHE_TIMEOUT_MS: '150', SEARCH_CANDIDATE_LIMIT: '200' });
+  identity.allowedOrigin = origin;
   const reservations = loadReservationConfig({ RESERVATION_PENDING_MINUTES: '20', RESERVATION_EXPIRATION_BATCH_SIZE: '100' });
   delete process.env.FARMAFIND_AI_PROVIDER; // el asistente queda en modo mock determinista (sin proveedor externo)
   const composed = await createLocalIdentityApp({ ...identity, search, reservations, geolocationTest: true }, url => new Pool({ connectionString: url, max: 6 }));
-  const server = composed.app.listen(3000, '127.0.0.1', () => console.log(`F08.1 API TEST ${state.database}: http://127.0.0.1:3000/health`));
+  const server = composed.app.listen(apiPort, '127.0.0.1', () => console.log(`F08.1 API TEST ${state.database}: http://127.0.0.1:${apiPort}/health`));
   let closing = false;
   const stop = () => { if (closing) return; closing = true; server.close(() => void composed.close()); };
   process.on('SIGINT', stop); process.on('SIGTERM', stop);

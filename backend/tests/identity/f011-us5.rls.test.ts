@@ -96,13 +96,13 @@ group('F01.1 US5: perfil y seguridad personal (HTTP + PostgreSQL + RLS)', () => 
     const ana = await login('ana@example.test');
     const initial = await ana.get('/api/v1/me/profile').expect(200);
     expect(initial.headers['cache-control']).toBe('no-store');
-    expect(initial.body).toEqual({ userId: ids.ana, displayName: null, phone: null, avatarPreset: null, theme: 'SISTEMA',
+    expect(initial.body).toEqual({ userId: ids.ana, displayName: null, phone: null, theme: 'SISTEMA',
       notifyReservations: true, notifySecurity: true, email: 'ana@example.test', emailVerified: false });
-    const updated = await send(ana, '/me/profile', { displayName: ' Ana Prueba ', phone: '+51 999 111 222', avatarPreset: 4,
+    const updated = await send(ana, '/me/profile', { displayName: ' Ana Prueba ', phone: '+51 999 111 222',
       theme: 'OSCURO', notifyReservations: false }, 'patch');
     expect(updated.status).toBe(200);
-    expect(updated.body).toMatchObject({ displayName: 'Ana Prueba', phone: '+51 999 111 222', avatarPreset: 4, theme: 'OSCURO',
-      notifyReservations: false, notifySecurity: true });
+    expect(updated.body).toEqual({ userId: ids.ana, displayName: 'Ana Prueba', phone: '+51 999 111 222', theme: 'OSCURO',
+      notifyReservations: false, notifySecurity: true, email: 'ana@example.test', emailVerified: false });
     const partial = await send(ana, '/me/profile', { phone: null }, 'patch');
     expect(partial.body).toMatchObject({ displayName: 'Ana Prueba', phone: null, theme: 'OSCURO' });
     expect(JSON.stringify(partial.body)).not.toMatch(/hash|password|secret/i);
@@ -117,7 +117,7 @@ group('F01.1 US5: perfil y seguridad personal (HTTP + PostgreSQL + RLS)', () => 
     const owner = await login('dueno@example.test');
     const before = await database.query('SELECT rol,estado FROM f01.usuario_farmacia WHERE usuario_id=$1', [ids.owner]);
     const userBefore = await database.query('SELECT email_canonico,alias_canonico,estado,password_hash FROM f01.usuario WHERE id=$1', [ids.owner]);
-    const invalid: unknown[] = [{}, { avatarPreset: 13 }, { avatarPreset: 1.5 }, { theme: 'ROJO' }, { phone: 'abc' }, { notifySecurity: 'true' },
+    const invalid: unknown[] = [{}, { avatarPreset: 3 }, { avatarPreset: null }, { displayName: 'Ok', avatarPreset: 2 }, { theme: 'ROJO' }, { phone: 'abc' }, { notifySecurity: 'true' },
       { displayName: 'x'.repeat(121) }, { displayName: 5 }, [], 'texto',
       { role: 'ADMINISTRADOR_PLATAFORMA' }, { roles: ['DUENO'] }, { rol: 'DUENO' }, { membershipId: randomUUID() }, { capabilities: ['inventory.write'] },
       { estado: 'ACTIVO' }, { state: 'ACTIVO' }, { userId: ids.beto }, { email: 'otro@example.test' }, { displayName: 'Ok', role: 'DUENO' }];
@@ -234,5 +234,36 @@ group('F01.1 US5: perfil y seguridad personal (HTTP + PostgreSQL + RLS)', () => 
       has_function_privilege('f01_auth','f01.get_own_profile()','EXECUTE') AS auth,
       has_function_privilege('f01_auth','f01.own_session_user()','EXECUTE') AS helper`);
     expect(privilege.rows[0]).toEqual({ runtime: false, auth: true, helper: false });
+  });
+
+  it('F01.3: el avatar no existe en la base (columna, CHECK, permiso, funciones) y la función lo rechaza', async () => {
+    const column = await database.query(`SELECT count(*)::int AS n FROM information_schema.columns
+      WHERE table_schema='f01' AND table_name='perfil_usuario' AND column_name ILIKE '%avatar%'`);
+    expect(column.rows[0].n).toBe(0);
+    expect((await database.query(`SELECT count(*)::int AS n FROM pg_constraint WHERE conname ILIKE '%avatar%'`)).rows[0].n).toBe(0);
+    const functions = await database.query(`SELECT count(*)::int AS n FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+      WHERE n.nspname NOT IN ('pg_catalog','information_schema') AND (p.prosrc ~* 'avatar' OR pg_get_function_result(p.oid) ~* 'avatar')`);
+    expect(functions.rows[0].n).toBe(0);
+    const update = await database.query(`SELECT string_agg(column_name, ',' ORDER BY column_name) AS cols FROM information_schema.column_privileges
+      WHERE table_schema='f01' AND table_name='perfil_usuario' AND grantee='f01_runtime' AND privilege_type='UPDATE'`);
+    expect(update.rows[0].cols).toBe('nombre,notif_reservas,notif_seguridad,telefono,tema,updated_at');
+    const signature = await database.query(`SELECT pg_get_function_result('f01.get_own_profile()'::regprocedure) AS result,
+      p.prosecdef, array_to_string(p.proconfig, ';') AS config, pg_get_userbyid(p.proowner) AS owner,
+      has_function_privilege('f01_auth','f01.get_own_profile()','EXECUTE') AS auth,
+      has_function_privilege('f01_runtime','f01.get_own_profile()','EXECUTE') AS runtime
+      FROM pg_proc p WHERE p.oid='f01.get_own_profile()'::regprocedure`);
+    expect(signature.rows[0]).toMatchObject({ prosecdef: true, config: 'search_path=pg_catalog, f01', auth: true, runtime: false });
+    expect(signature.rows[0].result).not.toMatch(/avatar/i);
+    expect(signature.rows[0].owner).toBe((await database.query(`SELECT pg_get_userbyid(proowner) AS o FROM pg_proc
+      WHERE oid='f01.update_own_profile(jsonb)'::regprocedure`)).rows[0].o);
+    // La API responde 400 y la función SQL también rechaza la clave, aunque alguien la llamara directamente.
+    // Cuenta propia de esta prueba (las demás cambian claves y sesiones de las cuentas compartidas).
+    await database.query('INSERT INTO f01.usuario(id,email_canonico,password_hash) VALUES($1,$2,$3)',
+      [randomUUID(), 'eva@example.test', await new Argon2PasswordHasher().hash(password)]);
+    const eva = await login('eva@example.test');
+    expect((await send(eva, '/me/profile', { avatarPreset: 1 }, 'patch')).status).toBe(400);
+    expect((await send(eva, '/me/profile', { displayName: 'Eva', avatarPreset: null }, 'patch')).status).toBe(400);
+    const own = (await eva.get('/api/v1/me/profile').expect(200)).body;
+    expect(own).not.toHaveProperty('avatarPreset'); expect(own.displayName).toBeNull(); // el rechazo no guardó nada
   });
 });

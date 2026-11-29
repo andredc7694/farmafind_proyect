@@ -59,9 +59,11 @@ describe('F07.2 · «Mi farmacia»: un solo envío (FR-001, T005)', () => {
     resolve({ id: 'p1', estado: 'PENDIENTE', version: 1 });
     await screen.findByText(/Propuesta enviada\. Queda «En revisión»/);
   });
-  it('tras el éxito el botón queda desactivado hasta cambiar algún dato; al cambiarlo se puede enviar otra', async () => {
+  it('tras el éxito el formulario se oculta; al corregir el botón queda desactivado hasta cambiar algún dato y luego permite reenviar', async () => {
     const { propose } = setupAdmin(); fill();
     fireEvent.submit(submitButton().closest('form'));
+    await screen.findByRole('heading', { name: 'Tu propuesta está en revisión' });
+    fireEvent.click(screen.getByRole('button', { name: 'Corregir la propuesta' }));
     await screen.findByText('Propuesta enviada; cambia algún dato para enviar otra.');
     expect(submitButton().disabled).toBe(true);
     fireEvent.submit(submitButton().closest('form'));
