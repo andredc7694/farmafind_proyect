@@ -27,25 +27,33 @@ describe('F02.2 T019 / SC-005 · asistente usa forma del catálogo y muestra lab
     expect(offerDosageForm(noForm)).toBeNull();
 
     const makeTools = (offers: PublicOffer[]) => ({
-      search: async (term: string) => ({
-        consulta: term, ofertas: offers, paginacion: { pagina: 1, tamano: 20, total: offers.length, totalPaginas: 1 },
-        aviso: PUBLIC_NOTICE, coincidencia: 'EXACTA' as const,
-      }),
-      suggestNames: async () => ['amoxicilina'],
+      search: async (term: string) => {
+        const t = term.toLowerCase();
+        const filtered = offers.filter(o =>
+          o.medicamento.nombreComercial.toLowerCase().includes(t)
+          || o.medicamento.principioActivo.toLowerCase().includes(t)
+          || (o.medicamento.marca ?? '').toLowerCase().includes(t));
+        return {
+          consulta: term, ofertas: filtered, paginacion: { pagina: 1, tamano: 20, total: filtered.length, totalPaginas: 1 },
+          aviso: PUBLIC_NOTICE, coincidencia: 'EXACTA' as const,
+        };
+      },
+      suggestNames: async () => ['amoxicilina', 'Amoxal'],
     });
 
-    // Con forma en el catálogo: ofrece alternativas y las tarjetas incluyen laboratorio y marca
+    // Con forma en el catálogo: pedir alternativa de Amoxal («caja x 30») ofrece Amoxicilina Genfar (más barata) con lab y forma
     const assistant = new ConverseAssistant(new MockConversationProvider(), new InMemoryReviewedSourceCatalog([]), makeTools([withFormA, withFormB]));
-    const reply = await assistant.execute({ consulta: 'alternativa de amoxicilina 500 mg', contexto: {} }, 'corr-1');
+    const reply = await assistant.execute({ consulta: 'alternativa mas barata de amoxal 500 mg', contexto: {} }, 'corr-1');
     expect(reply.version).toBe('2.1');
     expect(reply.estado).toBe('BUSQUEDA_PUBLICA');
-    expect(reply.tarjetas?.length).toBeGreaterThanOrEqual(2);
-    expect(reply.tarjetas?.[0]?.producto).toMatchObject({ formaFarmaceutica: 'tableta', laboratorio: 'Genfar' });
-    expect(reply.tarjetas?.[1]?.producto).toMatchObject({ formaFarmaceutica: 'tableta', laboratorio: 'Bago', marca: 'Amoxal' });
+    expect(reply.tarjetas).toHaveLength(1);
+    expect(reply.tarjetas?.[0]?.producto).toMatchObject({ nombre: 'amoxicilina', formaFarmaceutica: 'tableta', laboratorio: 'Genfar' });
 
     // Sin forma en el catálogo y con «caja x 30»: D-04 de F06.2 NO se relaja (no ofrece alternativas)
-    const assistantNoForm = new ConverseAssistant(new MockConversationProvider(), new InMemoryReviewedSourceCatalog([]), makeTools([noForm, makeOffer('4', 'amox-b', 'caja x 30', '', 'Lab B', 'Marca B', 1500)]));
-    const blocked = await assistantNoForm.execute({ consulta: 'alternativa de amoxicilina 500 mg', contexto: {} }, 'corr-2');
+    const noFormBrand = makeOffer('4', 'amoxal', 'caja x 30', '', 'Bago', 'Amoxal', 1900);
+    const assistantNoForm = new ConverseAssistant(new MockConversationProvider(), new InMemoryReviewedSourceCatalog([]), makeTools([noForm, noFormBrand]));
+    const blocked = await assistantNoForm.execute({ consulta: 'alternativa mas barata de amoxal 500 mg', contexto: {} }, 'corr-2');
+    expect(blocked.estado).toBe('ABSTENCION');
     expect(blocked.tarjetas ?? []).toHaveLength(0);
   });
 });

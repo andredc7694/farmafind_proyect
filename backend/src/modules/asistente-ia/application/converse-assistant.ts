@@ -8,7 +8,7 @@ import { DOSAGE_FORM_LABEL, dosageForm, type DosageForm } from '../domain/dosage
 import { closestWord } from '../domain/edit-distance.js';
 import { EMERGENCY } from '../domain/emergency.js';
 import { REPLIES, noOffersReply } from '../domain/friendly-replies.js';
-import { byDistance, byPrice, capital, filterVariant, groupOffers, offerCard, offerSources, soles, variantChoices,
+import { byDistance, byPrice, capital, filterVariant, groupOffers, offerCard, offerDosageForm, offerSources, soles, variantChoices,
   type OfferGroup } from '../domain/offer-groups.js';
 import { todayStatus } from '../domain/opening-now.js';
 import { PLACE_CHOICES, placeByName } from '../domain/places.js';
@@ -187,15 +187,18 @@ export class ConverseAssistant {
   /** Si se nombró una marca («Panadol»), la referencia son sus ofertas; si se nombró el principio activo, todas. */
   private brandOffers(offers: readonly PublicOffer[], term: string): PublicOffer[] {
     const words = term.split(' ');
-    const brand = offers.filter(offer => words.some(word => normalizeSearchText(offer.medicamento.nombreComercial).split(' ').some(part => part.startsWith(word))));
+    const brand = offers.filter(offer => {
+      const hay = normalizeSearchText(`${offer.medicamento.nombreComercial} ${offer.medicamento.marca ?? ''}`).split(' ');
+      return words.some(word => hay.some(part => part.startsWith(word)));
+    });
     return brand.length > 0 ? brand : [...offers];
   }
 
-  /** D-04 (ajuste de Andre): mismo principio activo, misma concentración y misma forma CONOCIDA; solo precios publicados. */
+  /** D-04 (ajuste de Andre) + F02.2 FR-009: mismo principio activo, concentración y forma CONOCIDA (catálogo o presentación). */
   private async alternatives(group: OfferGroup, chosen: ConversationContext, seeAll: { texto: string; url: string },
     reply: (e: ConversationState, r: string, c: ConversationContext, x?: Extra) => ConversationResponse) {
     const reference = [...group.offers].sort(byPrice)[0];
-    const refName = `${capital(reference.medicamento.nombreComercial)} ${reference.medicamento.concentracion}`;
+    const refName = `${capital(reference.medicamento.marca || reference.medicamento.nombreComercial)} ${reference.medicamento.concentracion}`;
     if (!group.form) {
       return reply('ABSTENCION', `No puedo comparar «${refName}»: su forma farmacéutica no está clara en el catálogo («${reference.medicamento.presentacion}»). ${ALTERNATIVE_NOTICE}`,
         chosen, { verTodas: seeAll });
@@ -206,7 +209,7 @@ export class ConverseAssistant {
     const compatible = result.ofertas.filter(offer => !referenceIds.has(offer.medicamento.id)
       && normalizeSearchText(offer.medicamento.principioActivo) === principle
       && normalizeSearchText(offer.medicamento.concentracion) === strength
-      && dosageForm(offer.medicamento.presentacion) === group.form);
+      && offerDosageForm(offer) === group.form);
     const formLabel = DOSAGE_FORM_LABEL[group.form];
     if (compatible.length === 0) {
       return reply('ABSTENCION', `No encontré otros productos con la misma forma farmacéutica publicada (${group.principio} ${group.concentracion}, ${formLabel}). ${ALTERNATIVE_NOTICE}`,
