@@ -19,3 +19,7 @@
 ## Fase 2 — Registrar mi farmacia (T011–T014)
 - Listas en `peru-address-options.js` (25 departamentos, 11 provincias de Ayacucho, 16 distritos importados de `HUAMANGA_DISTRICTS` sin duplicar); formulario en tarjeta, columna, textos de ayuda, D-05 A y estados explicados en «Mis solicitudes».
 - Pruebas ejecutadas: `npx vitest run frontend/tests/f083/registrar-farmacia.test.jsx frontend/tests/pharmacies/application-flow.test.jsx frontend/tests/pharmacies/application-return.test.jsx` → **3 archivos, 10/10 en verde** (12.86 s).
+
+## Fase 3 — Mi perfil (T015–T016)
+- Botón «✓ Guardado» («✓ Enviado» en Correo, D-03 A) desactivado hasta la siguiente edición; aviso específico por cambio en `role=status` con desaparición a los 6 s (D-04 A); errores en `role=alert` sin desaparición automática.
+- Pruebas ejecutadas: `npx vitest run frontend/tests/f083/perfil-guardado.test.jsx frontend/tests/f011-profile.test.jsx` → **2 archivos, 13/13 en verde** (8.38 s).

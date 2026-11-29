@@ -23,8 +23,8 @@ Casilla marcada solo con evidencia real en `evidence.md`. Commit local (y push a
 - [X] T014 «Mis solicitudes» con estado explicado en lenguaje sencillo + pruebas (FR-014); ajustar `pharmacies/application-flow`; `vitest` en verde; commit de la fase.
 
 ## Fase 3 — Mi perfil (H5)
-- [ ] T015 Pruebas `frontend/tests/f083/perfil-guardado.test.jsx`: «✓ Guardado» (D-03) desactivado hasta editar, aviso con lo que cambió, desaparece a los D-04 segundos (temporizadores falsos), zona `role="status"`, errores que no se ocultan, en las cuatro tarjetas (FR-015–017).
-- [ ] T016 `Profile.jsx` + `style.css`: implementar la confirmación; ajustar `f011-profile.test.jsx`; `vitest` en verde; commit de la fase.
+- [X] T015 Pruebas `frontend/tests/f083/perfil-guardado.test.jsx`: «✓ Guardado» (D-03) desactivado hasta editar, aviso con lo que cambió, desaparece a los D-04 segundos (temporizadores falsos), zona `role="status"`, errores que no se ocultan, en las cuatro tarjetas (FR-015–017).
+- [X] T016 `Profile.jsx` + `style.css`: implementar la confirmación; ajustar `f011-profile.test.jsx`; `vitest` en verde; commit de la fase.
 
 ## Fase 4 — Cierre
 - [ ] T017 Revisión visual en la copia 3001/5174 (127.0.0.1): tema claro, oscuro y 360 px de las tres pantallas; capturas en `evidence.md` (FR-018, SC-007).

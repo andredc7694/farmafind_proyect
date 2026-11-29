@@ -375,6 +375,9 @@ main.page-stack h1 { margin: .25rem 0 0; font-size: clamp(1.8rem, 3.6vw, 2.6rem)
 .card-hint { color: var(--ink-muted); font-size: .9rem; line-height: 1.5; margin: .2rem 0; }
 .card-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .8rem; }
 .notice-ok { margin: 0; padding: .85rem 1rem; color: var(--ink); background: var(--mint); border-left: 4px solid var(--emerald-dark); border-radius: 8px; font-weight: 600; }
+.profile-live-region:empty { display: none; }
+.profile-toast { border: 1px solid var(--emerald-dark); border-left-width: 5px; box-shadow: var(--shadow); }
+.page-stack button.saved-button:disabled { color: var(--emerald-dark); background: var(--mint); border-color: var(--emerald-dark); opacity: 1; cursor: default; }
 .notice-error { margin: 0; padding: .85rem 1rem; background: var(--badge-rejected-bg); border-left: 4px solid var(--danger); border-radius: 8px; font-weight: 600; }
 .profile-cards { display: grid; gap: 1.2rem; }
 .profile-cards form { margin-bottom: 0; }
