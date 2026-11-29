@@ -50,6 +50,63 @@ export function groupOffers(offers: readonly PublicOffer[]): OfferGroup[] {
   return [...groups.entries()].map(([key, group]) => ({ key, ...group, strength: strengthOf(group.concentracion) }));
 }
 
+export function combineOfferGroups(groups: readonly OfferGroup[], askStrength: string | null = null): OfferGroup {
+  const first = groups[0];
+  return {
+    key: `${normalizeSearchText(first.principio)}|${normalizeSearchText(askStrength ?? first.concentracion)}|all`,
+    principio: first.principio,
+    concentracion: askStrength ?? first.concentracion,
+    strength: askStrength ?? first.strength,
+    form: null,
+    offers: groups.flatMap(g => g.offers),
+  };
+}
+
+export type ResolvedOfferGroups =
+  | { readonly kind: 'single'; readonly group: OfferGroup }
+  | { readonly kind: 'ask'; readonly groups: readonly OfferGroup[]; readonly includeAllButton: boolean; readonly allStrength: string | null };
+
+/**
+ * F02.2 / F06.2: resuelve grupos mixtos (ofertas antiguas sin forma + nuevas con forma).
+ * - Misma concentración con sin forma + UNA sola forma real → se muestran juntas ordenadas por precio.
+ * - Misma concentración con sin forma + DOS o más formas reales → pregunta solo entre formas reales + «Ver todas».
+ * - Varias concentraciones → nunca emite un botón separado para «sin forma» cuando esa concentración tiene formas reales.
+ */
+export function resolveOfferGroups(groups: readonly OfferGroup[], askStrength: string | null): ResolvedOfferGroups {
+  if (groups.length <= 1) return { kind: 'single', group: groups[0] };
+  const byStrength = new Map<string, OfferGroup[]>();
+  for (const group of groups) {
+    const k = group.strength ?? normalizeSearchText(group.concentracion);
+    const list = byStrength.get(k) ?? [];
+    list.push(group);
+    byStrength.set(k, list);
+  }
+  if (byStrength.size === 1) {
+    const real = groups.filter(g => g.form !== null);
+    const unknown = groups.filter(g => g.form === null);
+    if (unknown.length > 0 && real.length <= 1) {
+      return { kind: 'single', group: combineOfferGroups(groups, askStrength) };
+    }
+    if (unknown.length > 0 && real.length >= 2) {
+      return { kind: 'ask', groups: real, includeAllButton: true, allStrength: askStrength ?? groups[0].strength };
+    }
+    return { kind: 'ask', groups: real, includeAllButton: false, allStrength: null };
+  }
+  const flattened: OfferGroup[] = [];
+  for (const bucket of byStrength.values()) {
+    const real = bucket.filter(g => g.form !== null);
+    const unknown = bucket.filter(g => g.form === null);
+    if (unknown.length > 0 && real.length === 1) {
+      flattened.push(combineOfferGroups(bucket));
+    } else if (unknown.length > 0 && real.length >= 2) {
+      flattened.push(...real);
+    } else {
+      flattened.push(...bucket);
+    }
+  }
+  return { kind: 'ask', groups: flattened, includeAllButton: false, allStrength: null };
+}
+
 /** Botones de «¿Cuál buscas?»: hasta 5, sin repetir la misma consulta. */
 export function variantChoices(term: string, groups: readonly OfferGroup[], suffix = ''): AssistantChoice[] {
   const seen = new Set<string>(); const choices: AssistantChoice[] = [];

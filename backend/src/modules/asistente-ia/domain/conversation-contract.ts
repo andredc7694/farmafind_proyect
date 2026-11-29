@@ -19,6 +19,8 @@ export interface ConversationContext {
   readonly forma?: DosageForm;
   readonly distrito?: string;
   readonly punto?: { readonly latitud: number; readonly longitud: number };
+  /** Huella corta (16 hex) de la última aclaración mostrada: evita repetir la misma pregunta dos veces seguidas. */
+  readonly ultimaAclaracion?: string;
 }
 
 export interface ConversationRequest {
@@ -104,6 +106,9 @@ export function parseConversationContext(value: unknown): ConversationContext {
       && typeof point.latitud === 'number' && typeof point.longitud === 'number'
       && point.latitud >= PERU.minLat && point.latitud <= PERU.maxLat && point.longitud >= PERU.minLon && point.longitud <= PERU.maxLon) {
     context.punto = { latitud: round3(point.latitud), longitud: round3(point.longitud) };
+  }
+  if (typeof raw.ultimaAclaracion === 'string' && /^[0-9a-f]{16}$/.test(raw.ultimaAclaracion)) {
+    context.ultimaAclaracion = raw.ultimaAclaracion;
   }
   return context;
 }

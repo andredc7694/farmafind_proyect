@@ -56,4 +56,94 @@ describe('F02.2 T019 / SC-005 · asistente usa forma del catálogo y muestra lab
     expect(blocked.estado).toBe('ABSTENCION');
     expect(blocked.tarjetas ?? []).toHaveLength(0);
   });
+
+  const makeCatalogAssistant = (offers: PublicOffer[]) => new ConverseAssistant(
+    new MockConversationProvider(),
+    new InMemoryReviewedSourceCatalog([]),
+    {
+      search: async (term: string) => {
+        const t = term.toLowerCase();
+        const filtered = offers.filter(o =>
+          o.medicamento.nombreComercial.toLowerCase().includes(t)
+          || o.medicamento.principioActivo.toLowerCase().includes(t)
+          || (o.medicamento.marca ?? '').toLowerCase().includes(t));
+        return {
+          consulta: term, ofertas: filtered, paginacion: { pagina: 1, tamano: 20, total: filtered.length, totalPaginas: 1 },
+          aviso: PUBLIC_NOTICE, coincidencia: 'EXACTA' as const,
+        };
+      },
+      suggestNames: async () => ['amoxicilina', 'paracetamol'],
+    },
+  );
+
+  it('a) sin forma + tableta con concentración elegida: muestra precios juntos ordenados por precio sin preguntar', async () => {
+    const legacy = makeOffer('leg', 'amoxicilina', 'caja x 10', '', '', '', 990);
+    const tab = makeOffer('tab', 'amoxicilina', 'caja x 10', 'tableta', 'Genfar', '', 1250);
+    const res = await makeCatalogAssistant([tab, legacy]).execute({ consulta: 'amoxicilina 500 mg', contexto: {} }, 'corr-a');
+    expect(res.estado).toBe('BUSQUEDA_PUBLICA');
+    expect(res.tarjetas?.map(t => t.precioCentavos)).toEqual([990, 1250]);
+    expect(res.tarjetas?.[1]?.producto?.formaFarmaceutica).toBe('tableta');
+    expect(res.tarjetas?.[0]?.producto?.formaFarmaceutica).toBeUndefined();
+  });
+
+  it('b) tableta + jarabe: sigue preguntando la forma', async () => {
+    const tab = makeOffer('tab', 'amoxicilina', 'caja x 10', 'tableta', 'Genfar', '', 1250);
+    const jar = makeOffer('jar', 'amoxicilina', 'frasco 60 ml', 'jarabe', 'Bago', '', 1800);
+    const res = await makeCatalogAssistant([tab, jar]).execute({ consulta: 'amoxicilina 500 mg', contexto: {} }, 'corr-b');
+    expect(res.estado).toBe('ACLARACION');
+    expect(res.opciones?.map(o => o.texto)).toEqual(['Amoxicilina 500 mg · tableta', 'Amoxicilina 500 mg · jarabe']);
+  });
+
+  it('c) sin forma + tableta + jarabe: pregunta solo entre tableta y jarabe y añade «Ver todas» (sin botón de sin forma)', async () => {
+    const legacy = makeOffer('leg', 'amoxicilina', 'caja x 10', '', '', '', 950);
+    const tab = makeOffer('tab', 'amoxicilina', 'caja x 10', 'tableta', 'Genfar', '', 1250);
+    const jar = makeOffer('jar', 'amoxicilina', 'frasco 60 ml', 'jarabe', 'Bago', '', 1800);
+    const bot = makeCatalogAssistant([jar, tab, legacy]);
+    const res = await bot.execute({ consulta: 'amoxicilina 500 mg', contexto: {} }, 'corr-c1');
+    expect(res.estado).toBe('ACLARACION');
+    expect(res.opciones?.map(o => o.texto)).toEqual([
+      'Amoxicilina 500 mg · jarabe',
+      'Amoxicilina 500 mg · tableta',
+      'Ver todas',
+    ]);
+    // «Ver todas» muestra todas las ofertas de 500 mg ordenadas por precio
+    const allBtn = res.opciones!.find(o => o.texto === 'Ver todas')!;
+    const allRes = await bot.execute({ consulta: allBtn.consulta, contexto: res.contexto }, 'corr-c2');
+    expect(allRes.estado).toBe('BUSQUEDA_PUBLICA');
+    expect(allRes.tarjetas?.map(t => t.precioCentavos)).toEqual([950, 1250, 1800]);
+  });
+
+  it('d) seguro contra bucles: ningún clic en botones de aclaración ni reenvío idéntico repite la misma pregunta', async () => {
+    const legacy500 = makeOffer('l5', 'amoxicilina', 'caja x 10', '', '', '', 950);
+    const tab500 = makeOffer('t5', 'amoxicilina', 'caja x 10', 'tableta', 'Genfar', '', 1250);
+    const jar500 = makeOffer('j5', 'amoxicilina', 'frasco 60 ml', 'jarabe', 'Bago', '', 1800);
+    const tab1g: PublicOffer = { ...makeOffer('t1g', 'amoxicilina', 'caja x 10', 'tableta', 'Genfar', '', 2100),
+      medicamento: { ...makeOffer('t1g', 'amoxicilina', 'caja x 10', 'tableta', 'Genfar', '', 2100).medicamento, concentracion: '1 g' } };
+
+    for (const scenario of [
+      { offers: [legacy500, tab500, tab1g], start: 'amoxicilina' },
+      { offers: [legacy500, tab500, jar500], start: 'amoxicilina 500 mg' },
+      { offers: [tab500, jar500], start: 'amoxicilina 500 mg' },
+    ]) {
+      const bot = makeCatalogAssistant(scenario.offers);
+      const first = await bot.execute({ consulta: scenario.start, contexto: {} }, 'corr-d0');
+      expect(first.estado).toBe('ACLARACION');
+      expect(first.contexto.ultimaAclaracion).toMatch(/^[0-9a-f]{16}$/);
+
+      // Reenviar exactamente la misma pregunta con el contexto del turno anterior NO repite la aclaración
+      const repeated = await bot.execute({ consulta: scenario.start, contexto: first.contexto }, 'corr-d-rep');
+      expect(repeated.estado).toBe('BUSQUEDA_PUBLICA');
+      expect(repeated.tarjetas?.length).toBeGreaterThan(0);
+
+      // Hacer clic en cada botón de la aclaración nunca repite la misma pregunta y opciones
+      for (const option of first.opciones ?? []) {
+        const next = await bot.execute({ consulta: option.consulta, contexto: first.contexto }, `corr-d-${option.texto}`);
+        const sameClarification = next.estado === 'ACLARACION'
+          && next.respuesta === first.respuesta
+          && JSON.stringify(next.opciones) === JSON.stringify(first.opciones);
+        expect(sameClarification).toBe(false);
+        expect(next.estado).toBe('BUSQUEDA_PUBLICA');
+      }
+    }
+  });
 });
