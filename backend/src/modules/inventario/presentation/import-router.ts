@@ -12,6 +12,7 @@ import type { InventoryFileSelection } from '../domain/importacion.js';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const fields = ['nombre','concentracion','presentacion','clasificacion','precioReferencial','cantidadFisica'] as const;
+const optionalFields = ['farmaciaId','codigo','laboratorio','marca','formaFarmaceutica','principioActivo'] as const;
 
 class UploadError extends Error { constructor(readonly tooLarge = false) { super('Archivo inválido'); } }
 
@@ -60,9 +61,9 @@ async function readUpload(request: Request, requireMapping = true): Promise<{
         const unknown = JSON.parse(mapText) as unknown;
         if (!unknown || typeof unknown !== 'object' || Array.isArray(unknown)) throw new Error();
         const values = unknown as Record<string, unknown>;
-        if (Object.keys(values).some(key => ![...fields,'farmaciaId'].includes(key)) ||
+        if (Object.keys(values).some(key => ![...fields, ...optionalFields].includes(key as never)) ||
             fields.some(key => typeof values[key] !== 'string' || !(values[key] as string).trim()) ||
-            (values.farmaciaId !== undefined && typeof values.farmaciaId !== 'string')) throw new Error();
+            optionalFields.some(key => values[key] !== undefined && typeof values[key] !== 'string')) throw new Error();
         let selection: InventoryFileSelection & { digest: string } | undefined;
         if (selectionSeen) {
           const raw = JSON.parse(selectionText) as Record<string, unknown>;

@@ -39,7 +39,10 @@ describe('F02.1 enmienda: detector por nombre y contenido', () => {
   it('propone hoja, encabezado y los seis campos solo; ignora «Farmacia» y «Léeme»; la categoría no es la clasificación', async () => {
     const result = await inspector.run('s', 'alfa', await realistic(), 'farma.xlsx');
     expect(result.candidatos[0]).toMatchObject({ sheet: 'Precios', headerRow: 1, matchedFields: 6, preguntas: [] });
-    expect(result.candidatos[0].mapping).toEqual(expected);
+    expect(result.candidatos[0].mapping).toEqual({
+      ...expected, codigo: 'codigo', formaFarmaceutica: 'forma_farmaceutica',
+      laboratorio: 'laboratorio', marca: 'nombre_comercial', principioActivo: 'nombre_generico',
+    });
     expect(Object.values(result.candidatos[0].mapping)).not.toContain('categoria_terapeutica');
     expect(result.hojasIgnoradas).toEqual(['Farmacia', 'Léeme']);
     expect(result.hojasConStock).toEqual([{ hoja: 'Precios', columna: 'stock_disponible' }]);
@@ -63,7 +66,8 @@ describe('F02.1 enmienda: detector por nombre y contenido', () => {
 
   it('tolera pequeñas diferencias en el encabezado (tildes, guiones bajos, mayúsculas, una letra)', () => {
     const result = suggestImportMapping(['Nombre_Genérico', 'CONCENTRACIÓN', 'Presentacion', 'Condición de Venta', 'Precio Regular (S/)', 'Stok disponible']);
-    expect(Object.keys(result.mapping)).toHaveLength(6);
+    expect(result.missing).toEqual([]);
+    expect(result.headerMatches).toBe(6);
   });
 
   it('todos los productos llegan a la vista previa: listos o pendientes de catálogo, sin equipararlos', async () => {

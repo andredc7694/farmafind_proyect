@@ -13,6 +13,7 @@ export interface PublicImport {
   readonly creadaEn: string;
   readonly caducaEn: string;
   readonly confirmadaEn: string | null;
+  readonly reemplazos?: { readonly reemplazados: number; readonly noReemplazadosPorReservas: number };
 }
 
 function publicRecord(record: ImportRecord): PublicImport {
@@ -59,6 +60,7 @@ export class ConfirmImport {
 
   async confirm(secret: string, pharmacyId: string, importId: string, exclusion?: ImportExclusion): Promise<PublicImport> {
     let outcome: ImportRecord;
+    let replacementsSummary: { readonly reemplazados: number; readonly noReemplazadosPorReservas: number } | undefined;
     try {
       outcome = await this.transactions.run(secret, pharmacyId, 'inventory.import.confirm',
         async (ports, context) => {
@@ -94,16 +96,50 @@ export class ConfirmImport {
           }
           const inventory = ports.inventory;
           const ordered = [...applied].sort((a, b) => a.medicationId!.localeCompare(b.medicationId!));
+          // F02.2 D-08: detectar candidatos «sin laboratorio» equivalentes y bloquear TODAS las filas tocadas en orden de id.
+          const incomingIds = [...new Set(ordered.map(row => row.medicationId!))];
+          const legacyCandidates = inventory.findLegacyReplacements ? await inventory.findLegacyReplacements(incomingIds) : [];
+          const legacyIds = [...new Set(legacyCandidates.map(c => c.medicationId))].sort();
+          if (inventory.lockMedications) {
+            try {
+              await inventory.lockMedications([...new Set([...incomingIds, ...legacyIds])]);
+            } catch (error) {
+              if (isApplyConflict(error)) throw new ApplyConflictError('Conflicto de importación');
+              throw error;
+            }
+          }
+          const nowIso = new Date().toISOString();
           for (const row of ordered) {
             try {
               await inventory.review(row.medicationId!, {
                 physicalQuantity: row.physicalQuantity!, priceCents: row.priceCents!,
                 reason: `Importación ${importId}`, actorUserId: context.actorUserId,
-                at: new Date().toISOString(),
+                at: nowIso,
               });
             } catch (error) {
               if (isApplyConflict(error)) throw new ApplyConflictError('Conflicto de importación');
               throw error;
+            }
+          }
+          // F02.2 D-08: en la misma transacción, llevar a 0 las filas «sin laboratorio» equivalentes sin reservas abiertas.
+          let replacedCount = 0; let blockedByResCount = 0;
+          if (legacyIds.length > 0 && inventory.replaceLegacy) {
+            for (const legacyId of legacyIds) {
+              try {
+                const res = await inventory.replaceLegacy(legacyId, {
+                  reason: `Reemplazado por producto con laboratorio (importación ${importId})`,
+                  actorUserId: context.actorUserId,
+                  at: nowIso,
+                });
+                if (res.replaced) replacedCount++;
+                else if (res.blockedByReservation) blockedByResCount++;
+              } catch (error) {
+                if (isApplyConflict(error)) throw new ApplyConflictError('Conflicto de importación');
+                throw error;
+              }
+            }
+            if (replacedCount > 0 || blockedByResCount > 0) {
+              replacementsSummary = { reemplazados: replacedCount, noReemplazadosPorReservas: blockedByResCount };
             }
           }
           if (!await imports.transition(importId, 'CONFIRMADA')) throw new ApplyConflictError('Conflicto de importación');
@@ -125,7 +161,7 @@ export class ConfirmImport {
     }
     if (outcome.state !== 'CONFIRMADA') throw new ImportConflictError('Importación no confirmable');
     await this.searchInvalidator.invalidate();
-    return publicRecord(outcome);
+    return { ...publicRecord(outcome), ...(replacementsSummary ? { reemplazos: replacementsSummary } : {}) };
   }
 
   async history(secret: string, pharmacyId: string): Promise<readonly PublicImportHistory[]> {

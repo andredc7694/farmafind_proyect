@@ -3,8 +3,8 @@ import { isDosageForm, type DosageForm } from './dosage-form.js';
 import type { EmergencyNotice } from './emergency.js';
 import { placeByName } from './places.js';
 
-/** F06.2 · contrato de conversación 2.0 (D-01 A, D-05 A). El servidor no guarda conversaciones. */
-export const CONVERSATION_VERSION = '2.0';
+/** F02.2 / F06.2 · contrato de conversación 2.1 (tarjetas con laboratorio, marca y forma del catálogo). */
+export const CONVERSATION_VERSION = '2.1';
 export type ConversationState = 'INFORMATIVA' | 'BUSQUEDA_PUBLICA' | 'ACLARACION' | 'AYUDA' | 'ABSTENCION' | 'CLINICA_RECHAZADA' | 'URGENCIA';
 
 /**
@@ -19,6 +19,8 @@ export interface ConversationContext {
   readonly forma?: DosageForm;
   readonly distrito?: string;
   readonly punto?: { readonly latitud: number; readonly longitud: number };
+  /** Huella corta (16 hex) de la última aclaración mostrada: evita repetir la misma pregunta dos veces seguidas. */
+  readonly ultimaAclaracion?: string;
 }
 
 export interface ConversationRequest {
@@ -37,7 +39,10 @@ export interface ConversationCitation {
 export interface AssistantCard {
   readonly etiqueta?: string;
   readonly farmacia: { readonly id: string; readonly nombre: string; readonly direccion: string };
-  readonly producto: { readonly id: string; readonly nombre: string; readonly concentracion: string; readonly presentacion: string } | null;
+  readonly producto: {
+    readonly id: string; readonly nombre: string; readonly concentracion: string; readonly presentacion: string;
+    readonly formaFarmaceutica?: string; readonly laboratorio?: string; readonly marca?: string;
+  } | null;
   readonly precioCentavos: number | null;
   readonly distanciaKm: number | null;
   readonly horarioHoy: string | null;
@@ -101,6 +106,9 @@ export function parseConversationContext(value: unknown): ConversationContext {
       && typeof point.latitud === 'number' && typeof point.longitud === 'number'
       && point.latitud >= PERU.minLat && point.latitud <= PERU.maxLat && point.longitud >= PERU.minLon && point.longitud <= PERU.maxLon) {
     context.punto = { latitud: round3(point.latitud), longitud: round3(point.longitud) };
+  }
+  if (typeof raw.ultimaAclaracion === 'string' && /^[0-9a-f]{16}$/.test(raw.ultimaAclaracion)) {
+    context.ultimaAclaracion = raw.ultimaAclaracion;
   }
   return context;
 }

@@ -1,19 +1,24 @@
 import React from 'react';
 import { describeToday } from './today-hours.js';
+import { DOSAGE_FORM_LABELS } from '../inventory/catalog-proposals-client.js';
 
 export const money = cents => `S/ ${(cents / 100).toFixed(2)}`;
 export const reservationHref = offer =>
   `/reservations?pharmacyId=${encodeURIComponent(offer.farmacia.id)}&medicationId=${encodeURIComponent(offer.medicamento.id)}`;
 
 /**
- * F03.1 (FR-005, FR-008, FR-009, D-04): tarjeta de un resultado. Farmacia, producto, precio, distancia,
- * horario de hoy, dirección textual, fecha de revisión, «Comparar» discreto y «Reservar».
+ * F03.1/F02.2: tarjeta de un resultado. Muestra nombre, marca, principio activo, concentración, presentación,
+ * forma farmacéutica, laboratorio (con mayúscula inicial), precio, distancia, horario y acciones.
  */
 export function OfferCard({ offer, days, comparables, gapCents, compared, compareDisabled, onCompare, selected, onSelect, showMapButton, now }) {
   const located = offer.farmacia.ubicacion !== null && offer.farmacia.ubicacion !== undefined;
+  const med = offer.medicamento;
+  const formLabel = med.formaFarmaceutica ? (DOSAGE_FORM_LABELS[med.formaFarmaceutica] ?? med.formaFarmaceutica) : '';
+  const identityBits = [med.marca, med.laboratorio, formLabel].filter(Boolean);
   return <li className={`offer${selected ? ' is-selected' : ''}`} data-pharmacy={offer.farmacia.id} aria-current={selected ? 'true' : undefined}>
     <h2 className="offer-pharmacy">{offer.farmacia.nombre}</h2>
-    <p className="offer-product"><strong>{offer.medicamento.nombreComercial}</strong> · {offer.medicamento.principioActivo} · {offer.medicamento.concentracion} · {offer.medicamento.presentacion}</p>
+    <p className="offer-product"><strong>{med.nombreComercial}</strong> · {med.principioActivo} · {med.concentracion} · {med.presentacion}</p>
+    {identityBits.length > 0 && <p className="offer-identity">{identityBits.join(' · ')}</p>}
     <p className="offer-price">{money(offer.precioReferencialCentavos)}</p>
     <ul className="offer-facts">
       {offer.distanciaKm !== null && offer.distanciaKm !== undefined && <li>A {offer.distanciaKm.toFixed(1)} km aprox.</li>}

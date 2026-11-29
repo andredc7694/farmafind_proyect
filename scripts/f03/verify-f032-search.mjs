@@ -56,7 +56,7 @@ try {
   const url = urlFor(database);
   const migrations = { f01: (await migrateTestDatabase(url, connect)).applied.length, f02: (await migrateF02TestDatabase(url, connect)).length,
     f03: await migrateF03TestDatabase(url, connect) };
-  ok('T001 · F03 aplica 001–003 (003 con hash aprobado)', migrations.f03.join() === '001_public_search.sql,002_public_projection.sql,003_search_terms.sql', migrations.f03);
+  ok('T001 · F03 aplica 001–004 (003–004 con hash aprobado)', migrations.f03.join() === '001_public_search.sql,002_public_projection.sql,003_search_terms.sql,004_public_search_identity.sql', migrations.f03);
   test = await connect(url);
   const q = async (sql, values = []) => (await test.query(sql, values)).rows;
 
@@ -111,7 +111,7 @@ try {
 
   // ---- F07 (001–010) ----
   const f07 = await migrateF07TestDatabase(url, connect);
-  ok('T001 · F07 aplica 001–010 (010 con hash aprobado)', f07.length === 10 && f07.at(-1) === '010_search_terms_location.sql', f07);
+  ok('T001 · F07 aplica 001–011 (010–011 con hash aprobado)', f07.length === 11 && f07.at(-1) === '011_search_identity_location.sql', f07);
   // Dos usuarios ficticios (quien propone y quien revisa); hash con formato argon2id que nunca se usa para entrar.
   const ids = [];
   for (const who of ['propone', 'revisa']) ids.push((await q(

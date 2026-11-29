@@ -4,6 +4,7 @@ import type { CanonicalPublicQuery } from '../domain/public-query.js';
 import type { SearchTerms } from '../domain/search-terms.js';
 import { distanceKm } from '../domain/public-offer.js';
 import type { GeoPublicOffer, GeoPublicPharmacy, GeolocationReadPort } from '../application/list-nearby-pharmacies.js';
+import { formatDisplayTitle } from '../../medicamentos/contracts/display.js';
 
 interface Queryable { query(sql: string, values?: unknown[]): Promise<{ rows: Array<Record<string, unknown>> }>; }
 
@@ -24,19 +25,24 @@ function verifiedLocation(row: Record<string, unknown>, enabled: boolean) {
 export class PgPublicOfferRepository implements PublicOfferRepository, GeolocationReadPort {
   constructor(private readonly database: Queryable, private readonly options: PublicOfferRepositoryOptions = {}) {}
 
-  /** F03.2: f03.search_public_offers_terms (migraciones f03/003 y f07/010). Sin palabras no consulta la base. */
+  /** F02.2: f03.search_public_offers_identity (migraciones f03/004 y f07/011). Sin palabras no consulta la base. */
   async search(terms: SearchTerms, query: CanonicalPublicQuery, maximum: number): Promise<readonly MatchedOffer[]> {
     if (terms.words.length === 0) return [];
-    const result = await this.database.query('SELECT * FROM f03.search_public_offers_terms($1,$2,$3,$4,$5)',
+    const result = await this.database.query('SELECT * FROM f03.search_public_offers_identity($1,$2,$3,$4,$5)',
       [[...terms.words], [...terms.tokens], query.minimumPrice, query.maximumPrice, maximum]);
     return result.rows.map(row => ({ offer: this.offer(row, query), matches: Number(row.coincidencias) }));
   }
 
   private offer(row: Record<string, unknown>, query: CanonicalPublicQuery): PublicOffer {
     return {
-      medicamento: { id: String(row.medicamento_id), nombreComercial: String(row.nombre_comercial),
+      medicamento: {
+        id: String(row.medicamento_id), nombreComercial: String(row.nombre_comercial),
         principioActivo: String(row.principio_activo), concentracion: String(row.concentracion),
-        presentacion: String(row.presentacion), clasificacion: String(row.clasificacion) },
+        presentacion: String(row.presentacion), clasificacion: String(row.clasificacion),
+        formaFarmaceutica: String(row.forma_farmaceutica ?? ''),
+        laboratorio: formatDisplayTitle(String(row.laboratorio ?? '')),
+        marca: formatDisplayTitle(String(row.marca ?? '')),
+      },
       farmacia: { id: String(row.farmacia_id), nombre: String(row.farmacia_nombre), direccion: String(row.farmacia_direccion),
         ubicacion: verifiedLocation(row, this.options.exposeVerifiedLocation === true) },
       precioReferencialCentavos: Number(row.precio_centavos), disponibilidadReferencial: 'DISPONIBLE' as const,

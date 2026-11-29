@@ -23,6 +23,8 @@ export interface PhraseReading {
   readonly medicineWords: readonly string[];
   /** «el más barato cerca»: cercanía + precio (las cercanas, de menor a mayor precio). */
   readonly cheapest: boolean;
+  /** «Ver todas» desde una aclaración mixta: muestra todas las ofertas de la concentración sin volver a pedir forma. */
+  readonly allForms: boolean;
 }
 
 const ALTERNATIVE = /\b(?:mas (?:barat[oa]s?|economic[oa]s?) que|parecid[oa]s? (?:a|al)|similar(?:es)? (?:a|al)|generic[oa]s?|alternativas?|otras? marcas?)\b/;
@@ -52,8 +54,9 @@ export function readPhrase(query: string): PhraseReading {
   const medicineWords = rest.split(' ').filter(word => word.length >= 3 && !STOP.has(word) && !FORM_WORD.test(word)
     && !/^\d/.test(word) && !/^(?:mg|g|mcg|ug|ml|ui|l|kg|x)$/.test(word));
   const followUp = /^y\b/.test(normalized) || (intent === null && medicineWords.length === 0 && (place !== null || strength !== null || forms.length > 0));
+  const allForms = /\b(?:ver\s+)?todas\b/.test(normalized);
   return { normalized, intent, followUp, place, strength, form: forms.length === 1 ? forms[0] : null, medicineWords,
-    cheapest: intent === 'CERCANIA' && PRICE.test(normalized) };
+    cheapest: intent === 'CERCANIA' && PRICE.test(normalized), allForms };
 }
 
 /** ¿La concentración publicada coincide con la pedida («600 mg»)? Comparación por palabras enteras. */

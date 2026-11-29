@@ -1,0 +1,50 @@
+openapi: 3.1.0
+info:
+  title: F02.2 propuestas y revisión de catálogo (borrador para aprobar con el plan)
+  version: 0.2.1
+  description: >-
+    0.2.1 (2026-11-29): validación fila por fila al proponer (las filas no válidas se devuelven con su motivo y no detienen
+    el lote) y acceso del revisor para saber si le falta activar el segundo factor. Sustituye 0.2.0 (2026-11-27).
+    Propuestas por farmacia (quien confirma importaciones, P-01 A), revisión por lotes con filtros, conteos y muestra
+    obligatoria, y decisiones atómicas. Ninguna respuesta incluye precio, stock, reservas ni archivos. Laboratorio y
+    marca se muestran con mayúscula inicial. Búsqueda pública 0.4.0 y conversación 2.1.0 en sus propios contratos.
+paths:
+  /farmacias/{farmaciaId}/catalogo/propuestas:
+    get:
+      summary: Mis propuestas (paginado; filtros estado, lote, texto; conteos por estado)
+      responses: { '200': { description: OK }, '404': { description: No visible } }
+    post:
+      summary: Proponer los pendientes de una vista previa vigente (lotes de hasta 1000)
+      responses:
+        '201':
+          description: >-
+            Lote creado: propuestas, vinculadas solas (ya existen), omitidas (ya propuestas) y excluidas con su motivo
+            por fila (FORMA_NO_VALIDA, PRINCIPIO_ACTIVO_REQUERIDO, NOMBRE_NO_VALIDO, CONCENTRACION_NO_VALIDA,
+            PRESENTACION_NO_VALIDA, CLASIFICACION_NO_VALIDA, LABORATORIO_NO_VALIDO, MARCA_NO_VALIDA, CODIGO_NO_VALIDO,
+            AVISO_NO_VALIDO, SUGERIDO_NO_VALIDO, FILA_NO_VALIDA). Un lote con todas las filas excluidas también responde 201.
+        '400': { description: Lote vacío o de más de 1000 filas }
+        '404': { description: No visible }
+        '409': { description: Vista previa vencida }
+  /plataforma/catalogo/acceso:
+    get:
+      summary: Estado del revisor de catálogo (SIN_PERMISO, FALTA_SEGUNDO_FACTOR o LISTO); no autoriza nada por sí mismo
+      description: >-
+        Lo usa /mi-perfil para mostrar la tarjeta «Seguridad» (alta del segundo factor) a un revisor de catálogo, y la
+        pantalla de revisión para indicar «Activa el segundo factor en Mi perfil → Seguridad».
+      responses: { '200': { description: OK }, '401': { description: Sin sesión } }
+  /plataforma/catalogo/propuestas:
+    get:
+      summary: Propuestas abiertas con filtros (farmacia, laboratorio, forma, aviso, texto), paginadas; conteos y «quedan N»
+      responses: { '200': { description: OK }, '403': { description: Sin permiso o sin segundo factor } }
+  /plataforma/catalogo/revisiones:
+    post:
+      summary: Abrir revisión de una selección (hasta 1000, sin avisos); devuelve la muestra al azar
+      responses: { '201': { description: Revisión y muestra }, '403': { description: Sin permiso }, '409': { description: Selección con propuestas decididas o con aviso } }
+  /plataforma/catalogo/revisiones/{revisionId}/muestra/{propuestaId}:
+    put:
+      summary: Marcar una ficha de la muestra como correcta o incorrecta
+      responses: { '204': { description: Registrada }, '403': { description: Sin permiso }, '409': { description: Revisión vencida o usada } }
+  /plataforma/catalogo/decisiones:
+    post:
+      summary: Aprobar, rechazar (motivo) o vincular; una o en lote (lote con revisión y muestra correcta)
+      responses: { '200': { description: 'Resumen: aprobadas, rechazadas, vinculadas y vinculadas solas en otras farmacias' }, '403': { description: Sin permiso }, '409': { description: Muestra incompleta o con errores, o estado cambiado } }

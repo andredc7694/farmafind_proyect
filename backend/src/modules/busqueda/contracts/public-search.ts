@@ -7,6 +7,9 @@ export interface PublicMedication {
   readonly concentracion: string;
   readonly presentacion: string;
   readonly clasificacion: string;
+  readonly formaFarmaceutica?: string;
+  readonly laboratorio?: string;
+  readonly marca?: string;
 }
 
 export interface PublicPharmacy {

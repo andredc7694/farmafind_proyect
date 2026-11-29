@@ -1,16 +1,25 @@
 import React, { useState } from 'react';
 import { PreviewResults } from './PreviewResults.jsx';
 import { ExclusionConfirm } from './ExclusionConfirm.jsx';
+import { ProposePending } from './ProposePending.jsx';
 
-export const fieldLabels = { nombre: 'Producto', concentracion: 'Concentración', presentacion: 'Presentación',
-  clasificacion: 'Clasificación (condición de venta)', precioReferencial: 'Precio', cantidadFisica: 'Stock' };
+export const fieldLabels = {
+  nombre: 'Producto', concentracion: 'Concentración', presentacion: 'Presentación',
+  clasificacion: 'Clasificación (condición de venta)', precioReferencial: 'Precio', cantidadFisica: 'Stock',
+};
+export const optionalFieldLabels = {
+  codigo: 'Código (opcional)', laboratorio: 'Laboratorio (opcional)', marca: 'Marca / Nombre comercial (opcional)',
+  formaFarmaceutica: 'Forma farmacéutica (opcional)', principioActivo: 'Principio activo (opcional)',
+};
+const allFieldLabels = { ...fieldLabels, ...optionalFieldLabels };
 const fields = Object.keys(fieldLabels);
+const optionalFields = Object.keys(optionalFieldLabels);
 
 /**
- * Importación en un paso (enmienda F02.1): al elegir el archivo se analiza solo y se muestra la vista previa.
+ * Importación en un paso (enmienda F02.1 + F02.2): al elegir el archivo se analiza solo y se muestra la vista previa.
  * Solo se pregunta por el dato que falte o sea ambiguo; el ajuste manual queda oculto en «Ajustar columnas».
  */
-export function ImportPreview({ onInspect, onProfiles, onSaveProfile, onPreview, onConfirm, onReset,
+export function ImportPreview({ pharmacyId = null, onInspect, onProfiles, onSaveProfile, onPreview, onConfirm, onReset,
   preview, busy, canConfirm = true, error = '' }) {
   const [file, setFile] = useState(null);
   const [inspection, setInspection] = useState(null);
@@ -62,9 +71,16 @@ export function ImportPreview({ onInspect, onProfiles, onSaveProfile, onPreview,
       setProfiles(current => [...current, saved]); setProfileName('');
     } catch (error) { setProfileError(error.message || 'No se pudo guardar el perfil.'); }
   }
-  const columnSelect = (field, label) => <label key={field}>{label}
-    <select aria-label={label} value={mapping[field] ?? ''} onChange={event => setMapping(current => ({ ...current, [field]: event.target.value }))}>
-      <option value="">Elegir columna…</option>
+  const columnSelect = (field, label, optional = false) => <label key={field}>{label}
+    <select aria-label={label} value={mapping[field] ?? ''} onChange={event => {
+      const value = event.target.value;
+      setMapping(current => {
+        const next = { ...current };
+        if (optional && !value) delete next[field]; else next[field] = value;
+        return next;
+      });
+    }}>
+      <option value="">{optional ? 'Sin columna' : 'Elegir columna…'}</option>
       {candidate.headers.map(header => <option key={header} value={header}>{header}</option>)}
     </select>
   </label>;
@@ -87,12 +103,12 @@ export function ImportPreview({ onInspect, onProfiles, onSaveProfile, onPreview,
     {candidate && questions.length > 0 && !preview && <fieldset>
       <legend>Solo falta esto para continuar</legend>
       {questions.map(({ campo, motivo }) => <div key={campo}>
-        <p>{motivo === 'AMBIGUO' ? `Hay más de una columna posible para «${fieldLabels[campo]}».`
-          : `No encontramos la columna de «${fieldLabels[campo]}» en la hoja «${candidate.sheet}».`}</p>
+        <p>{motivo === 'AMBIGUO' ? `Hay más de una columna posible para «${allFieldLabels[campo] ?? campo}».`
+          : `No encontramos la columna de «${allFieldLabels[campo] ?? campo}» en la hoja «${candidate.sheet}».`}</p>
         {motivo === 'FALTA' && campo === 'cantidadFisica' && inspection.hojasConStock?.length > 0 && <p>
           Hay stock en otra hoja: {inspection.hojasConStock.map(item => `«${item.hoja}», columna «${item.columna}»`).join('; ')}.
           No lo combinamos automáticamente.</p>}
-        {columnSelect(campo, fieldLabels[campo])}
+        {columnSelect(campo, allFieldLabels[campo] ?? campo, optionalFields.includes(campo))}
       </div>)}
       <button type="button" disabled={busy || working || !complete} onClick={() => void revalidate()}>Continuar</button>
     </fieldset>}
@@ -113,6 +129,7 @@ export function ImportPreview({ onInspect, onProfiles, onSaveProfile, onPreview,
           {compatibleProfiles.map(profile => <option key={profile.id} value={profile.id}>{profile.name}</option>)}
         </select></label>}
       {fields.map(field => columnSelect(field, fieldLabels[field]))}
+      {optionalFields.map(field => columnSelect(field, optionalFieldLabels[field], true))}
       <button type="button" disabled={busy || working || !complete} onClick={() => void revalidate()}>Actualizar vista previa</button>
     </fieldset>}
 
@@ -123,7 +140,13 @@ export function ImportPreview({ onInspect, onProfiles, onSaveProfile, onPreview,
       <p>{preview.filas.length} filas; {preview.incidencias?.length ?? preview.errores.length} incidencias.</p>
       {preview.errores.length > 0 && <p>Un error bloquea el archivo completo: no se guarda nada hasta que todas las filas estén listas.
         {pending > 0 && ' Los pendientes de catálogo no existen todavía en el catálogo de FarmaFind; no se descartan ni se equiparan a otros.'}</p>}
+      {preview.reemplazos && (preview.reemplazos.reemplazables > 0 || preview.reemplazos.bloqueadosPorReservas > 0) && <div role="status" className="surface-card">
+        {preview.reemplazos.reemplazables > 0 && <p><strong>Se reemplazarán {preview.reemplazos.reemplazables} productos sin laboratorio</strong> al confirmar (pasarán a 0 unidades conservando su historial y reservas, para que no salgan duplicados en la búsqueda).</p>}
+        {preview.reemplazos.bloqueadosPorReservas > 0 && <p><strong>{preview.reemplazos.bloqueadosPorReservas} productos sin laboratorio no podrán reemplazarse todavía</strong> porque tienen reservas abiertas; vuelve a importar cuando se cierren.</p>}
+      </div>}
       <PreviewResults key={preview.importacionId} preview={preview} />
+      {canConfirm && pharmacyId && pending > 0 && <ProposePending key={`propose-${preview.importacionId}`}
+        pharmacyId={pharmacyId} importacionId={preview.importacionId} rows={preview.filas} />}
       {canConfirm && <button type="button" disabled={busy || preview.errores.length > 0}
         onClick={() => void onConfirm(preview.importacionId)}>Confirmar archivo completo</button>}
       {canConfirm && preview.errores.length > 0 && <ExclusionConfirm key={`excluir-${preview.importacionId}`} rows={preview.filas}

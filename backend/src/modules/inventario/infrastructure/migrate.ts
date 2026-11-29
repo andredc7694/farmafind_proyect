@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 interface MigrationClient {
@@ -6,6 +7,15 @@ interface MigrationClient {
 }
 
 const directory = fileURLToPath(new URL('../../../../migrations/f02/', import.meta.url));
+
+/** Lista cerrada de migraciones F02. 001–006 sin hash histórico; 007–008 (F02.2) aprobadas por Andre el
+ *  2026-11-29 con su SHA-256 sobre el texto normalizado a LF. */
+const F02_APPROVED: ReadonlyArray<readonly [string, string | null]> = [
+  ['001_permissions.sql', null], ['002_catalog.sql', null], ['003_inventory.sql', null],
+  ['004_imports.sql', null], ['005_smart_import.sql', null], ['006_worker_delegation.sql', null],
+  ['007_product_identity.sql', 'E3887FDC855514CEB9C9173441BDAB2DD42F1E340B0BE46CC3BEC7B8C196BCD3'],
+  ['008_catalog_proposals.sql', '44A92814B8B2EFCEE56B1C701165EA416A45F0466E8430D33825BCE1EC0ED698'],
+];
 
 /** F02 migrations only on a new F01-shaped local TEST database. */
 export async function migrateF02TestDatabase(urlText: string,
@@ -24,6 +34,15 @@ export async function migrateF02TestDatabase(urlText: string,
     }
     const files = readdirSync(directory).filter(file => /^\d{3}_[a-z0-9_]+\.sql$/.test(file)).sort();
     if (files.length === 0) throw new Error('F02: no hay migraciones');
+    if (files.join(',') !== F02_APPROVED.map(([name]) => name).join(',')) {
+      throw new Error('F02: el conjunto de migraciones no coincide con la lista aprobada');
+    }
+    for (const [name, expected] of F02_APPROVED) {
+      if (!expected) continue;
+      const text = readFileSync(new URL(`../../../../migrations/f02/${name}`, import.meta.url), 'utf8');
+      const actual = createHash('sha256').update(text.replaceAll('\r\n', '\n')).digest('hex').toUpperCase();
+      if (actual !== expected) throw new Error(`F02: ${name} cambió desde la revisión humana`);
+    }
     await client.query('BEGIN');
     try {
       await client.query('CREATE SCHEMA IF NOT EXISTS f02');

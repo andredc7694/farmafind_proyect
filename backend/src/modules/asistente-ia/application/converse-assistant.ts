@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { PublicOffer } from '../../busqueda/contracts/public-search.js';
 import { normalizeSearchText } from '../../busqueda/contracts/public-search-text.js';
 import { readPhrase, type AssistantIntent } from '../domain/assistant-language.js';
@@ -8,8 +9,8 @@ import { DOSAGE_FORM_LABEL, dosageForm, type DosageForm } from '../domain/dosage
 import { closestWord } from '../domain/edit-distance.js';
 import { EMERGENCY } from '../domain/emergency.js';
 import { REPLIES, noOffersReply } from '../domain/friendly-replies.js';
-import { byDistance, byPrice, capital, filterVariant, groupOffers, offerCard, offerSources, soles, variantChoices,
-  type OfferGroup } from '../domain/offer-groups.js';
+import { byDistance, byPrice, capital, combineOfferGroups, filterVariant, groupOffers, offerCard, offerDosageForm, offerSources,
+  resolveOfferGroups, soles, variantChoices, type OfferGroup } from '../domain/offer-groups.js';
 import { todayStatus } from '../domain/opening-now.js';
 import { PLACE_CHOICES, placeByName } from '../domain/places.js';
 import type { ConversationProvider, ConversationPublicTools, GeoPoint, ReviewedSourceCatalog } from './conversation-ports.js';
@@ -20,6 +21,17 @@ export const ALTERNATIVE_NOTICE = 'Consulta al químico farmacéutico antes de c
 const NEAR_RADIUS_KM = 3;
 const CHEAPEST_RADIUS_KM = 5;
 const INTENTS = ['SOURCE', 'SYMPTOM', 'PUBLIC_SEARCH', 'PUBLIC_COMPARE', 'HELP', 'GREETING', 'CAPABILITIES', 'NEARBY', 'ASK_TERM'];
+
+const clarificationFingerprint = (question: string, opciones: readonly AssistantChoice[]): string =>
+  createHash('sha256').update(`${question}\n${opciones.map(o => `${o.texto}\t${o.consulta}`).join('\n')}`).digest('hex').slice(0, 16);
+
+const buildVariantChoices = (term: string, groups: readonly OfferGroup[], suffix: string, includeAllButton: boolean, allStrength: string | null): AssistantChoice[] => {
+  const choices = variantChoices(term, groups, suffix);
+  if (includeAllButton) {
+    choices.push({ texto: 'Ver todas', consulta: [term, allStrength ?? '', 'ver todas', suffix].filter(Boolean).join(' ') });
+  }
+  return choices;
+};
 
 function bounded<T>(operation: Promise<T>, milliseconds = 1_500): Promise<T> {
   return new Promise<T>((resolve, reject) => {
@@ -114,16 +126,47 @@ export class ConverseAssistant {
     const label = [capital(term), ask.strength, ask.form ? DOSAGE_FORM_LABEL[ask.form] : null].filter(Boolean).join(' ');
     const seeAll = { texto: 'Ver todas en Buscar medicamentos', url: `/search?q=${encodeURIComponent([term, ask.strength].filter(Boolean).join(' '))}` };
     if (matches.length === 0) {
-      return reply('ACLARACION', `No encontré «${label}» publicado. Estas son las opciones publicadas de «${capital(term)}»:`, named2,
-        { opciones: variantChoices(term, groupOffers(found.offers), suffix), verTodas: seeAll });
+      const fallbackGroups = groupOffers(found.offers);
+      const fallbackResolved = resolveOfferGroups(fallbackGroups, null);
+      const opciones = fallbackResolved.kind === 'ask'
+        ? buildVariantChoices(term, fallbackResolved.groups, suffix, fallbackResolved.includeAllButton, fallbackResolved.allStrength)
+        : variantChoices(term, fallbackGroups, suffix);
+      const question = `No encontré «${label}» publicado. Estas son las opciones publicadas de «${capital(term)}»:`;
+      const fp = clarificationFingerprint(question, opciones);
+      if (context.ultimaAclaracion !== fp) {
+        return reply('ACLARACION', question, { ...named2, ultimaAclaracion: fp }, { opciones, verTodas: seeAll });
+      }
+      // Seguro contra bucles: si ya se mostró esta aclaración idéntica en el turno anterior, muestra los resultados.
+      const group = combineOfferGroups(fallbackGroups);
+      const chosen: ConversationContext = { ...named2, ...(group.strength ? { concentracion: group.strength } : {}) };
+      const ordered = [...group.offers].sort(intent === 'CERCANIA' ? byDistance : byPrice);
+      const top = ordered.slice(0, 3);
+      const hours = await this.hoursFor(top.map(offer => offer.farmacia.id));
+      const count = `${ordered.length} ${ordered.length === 1 ? 'oferta publicada' : 'ofertas publicadas'}`;
+      return reply('BUSQUEDA_PUBLICA', `Precios referenciales de «${capital(term)}», de menor a mayor (${count}). Confirma precio y existencias con la farmacia.`, chosen, {
+        tarjetas: top.map(offer => offerCard(offer, hours[offer.farmacia.id] ?? null)), verTodas: seeAll, fuentes: offerSources(ordered),
+      });
     }
     const reference = intent === 'ALTERNATIVA' ? this.brandOffers(matches, term) : matches;
     const groups = groupOffers(reference);
-    if (groups.length > 1) {
-      return reply('ACLARACION', `Hay varias presentaciones de «${capital(term)}». ¿Cuál buscas?`, named2,
-        { opciones: variantChoices(term, groups, suffix), verTodas: seeAll });
+    let group: OfferGroup;
+    if (reading.allForms) {
+      group = combineOfferGroups(groups, ask.strength);
+    } else {
+      const resolved = resolveOfferGroups(groups, ask.strength);
+      if (resolved.kind === 'ask') {
+        const opciones = buildVariantChoices(term, resolved.groups, suffix, resolved.includeAllButton, resolved.allStrength);
+        const question = `Hay varias presentaciones de «${capital(term)}». ¿Cuál buscas?`;
+        const fp = clarificationFingerprint(question, opciones);
+        if (opciones.length > 1 && context.ultimaAclaracion !== fp) {
+          return reply('ACLARACION', question, { ...named2, ultimaAclaracion: fp }, { opciones, verTodas: seeAll });
+        }
+        // Seguro contra bucles o aclaración degenerada (≤ 1 botón): mostrar resultados directamente.
+        group = combineOfferGroups(groups, ask.strength);
+      } else {
+        group = resolved.group;
+      }
     }
-    const group = groups[0];
     const chosen: ConversationContext = { ...named2, ...(group.strength ? { concentracion: group.strength } : {}), ...(group.form ? { forma: group.form } : {}) };
 
     if (intent === 'ALTERNATIVA') return this.alternatives(group, chosen, seeAll, reply);
@@ -187,15 +230,18 @@ export class ConverseAssistant {
   /** Si se nombró una marca («Panadol»), la referencia son sus ofertas; si se nombró el principio activo, todas. */
   private brandOffers(offers: readonly PublicOffer[], term: string): PublicOffer[] {
     const words = term.split(' ');
-    const brand = offers.filter(offer => words.some(word => normalizeSearchText(offer.medicamento.nombreComercial).split(' ').some(part => part.startsWith(word))));
+    const brand = offers.filter(offer => {
+      const hay = normalizeSearchText(`${offer.medicamento.nombreComercial} ${offer.medicamento.marca ?? ''}`).split(' ');
+      return words.some(word => hay.some(part => part.startsWith(word)));
+    });
     return brand.length > 0 ? brand : [...offers];
   }
 
-  /** D-04 (ajuste de Andre): mismo principio activo, misma concentración y misma forma CONOCIDA; solo precios publicados. */
+  /** D-04 (ajuste de Andre) + F02.2 FR-009: mismo principio activo, concentración y forma CONOCIDA (catálogo o presentación). */
   private async alternatives(group: OfferGroup, chosen: ConversationContext, seeAll: { texto: string; url: string },
     reply: (e: ConversationState, r: string, c: ConversationContext, x?: Extra) => ConversationResponse) {
     const reference = [...group.offers].sort(byPrice)[0];
-    const refName = `${capital(reference.medicamento.nombreComercial)} ${reference.medicamento.concentracion}`;
+    const refName = `${capital(reference.medicamento.marca || reference.medicamento.nombreComercial)} ${reference.medicamento.concentracion}`;
     if (!group.form) {
       return reply('ABSTENCION', `No puedo comparar «${refName}»: su forma farmacéutica no está clara en el catálogo («${reference.medicamento.presentacion}»). ${ALTERNATIVE_NOTICE}`,
         chosen, { verTodas: seeAll });
@@ -206,7 +252,7 @@ export class ConverseAssistant {
     const compatible = result.ofertas.filter(offer => !referenceIds.has(offer.medicamento.id)
       && normalizeSearchText(offer.medicamento.principioActivo) === principle
       && normalizeSearchText(offer.medicamento.concentracion) === strength
-      && dosageForm(offer.medicamento.presentacion) === group.form);
+      && offerDosageForm(offer) === group.form);
     const formLabel = DOSAGE_FORM_LABEL[group.form];
     if (compatible.length === 0) {
       return reply('ABSTENCION', `No encontré otros productos con la misma forma farmacéutica publicada (${group.principio} ${group.concentracion}, ${formLabel}). ${ALTERNATIVE_NOTICE}`,

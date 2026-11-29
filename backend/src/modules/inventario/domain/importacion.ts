@@ -1,5 +1,6 @@
 import { catalogKey, type MedicationReference } from '../../medicamentos/contracts/reference.js';
-import { detectColumns } from './column-detector.js';
+import { dosageForm, normalizeDosageFormInput, type DosageForm } from '../../medicamentos/contracts/dosage-form.js';
+import { detectColumns, type AnyDetectableField, type DetectableField } from './column-detector.js';
 
 export interface ParsedInventoryFile {
   readonly headers: readonly string[];
@@ -35,6 +36,24 @@ export interface ImportMapping {
   readonly precioReferencial: string;
   readonly cantidadFisica: string;
   readonly farmaciaId?: string;
+  readonly codigo?: string;
+  readonly laboratorio?: string;
+  readonly marca?: string;
+  readonly formaFarmaceutica?: string;
+  readonly principioActivo?: string;
+}
+
+export interface PreviewRowProduct {
+  readonly nombre: string;
+  readonly concentracion: string;
+  readonly presentacion: string;
+  readonly clasificacion: string;
+  readonly formaFarmaceutica?: DosageForm | '';
+  readonly laboratorio?: string;
+  readonly marca?: string;
+  readonly codigo?: string;
+  readonly principioActivo?: string;
+  readonly avisoForma?: 'SIN_FORMA';
 }
 
 export interface ReconciledImportRow {
@@ -45,7 +64,7 @@ export interface ReconciledImportRow {
   readonly errorCode: string | null;
   readonly incidents?: readonly ImportIncident[];
   /** Solo en la respuesta de la vista previa (no se persiste): lo que el propio usuario envió. */
-  readonly producto?: { readonly nombre: string; readonly concentracion: string; readonly presentacion: string; readonly clasificacion: string };
+  readonly producto?: PreviewRowProduct;
 }
 
 export interface ImportIncident {
@@ -64,9 +83,9 @@ const incidentMessages: Readonly<Record<string, readonly [string, string, string
   PRECIO_INVALIDO: ['Precio inválido', 'El formato o rango no es válido', 'Corrige el precio y vuelve a validar'],
   CANTIDAD_REQUERIDA: ['Falta la cantidad', 'La celda está vacía', 'Completa la cantidad y vuelve a validar'],
   CANTIDAD_INVALIDA: ['Cantidad inválida', 'El formato o rango no es válido', 'Corrige la cantidad y vuelve a validar'],
-  REFERENCIA_NO_CONCILIADA: ['Referencia no encontrada', 'No coincide con el catálogo autorizado', 'Revisa los datos del producto'],
+  REFERENCIA_NO_CONCILIADA: ['Referencia no encontrada', 'No coincide con el catálogo autorizado', 'Puedes proponer este producto al catálogo desde la vista previa'],
   REFERENCIA_AMBIGUA: ['Referencia ambigua', 'Hay más de una coincidencia exacta', 'Resuelve la referencia antes de confirmar'],
-  REFERENCIA_INVALIDA: ['Referencia inválida', 'Faltan atributos requeridos', 'Completa los campos del producto'],
+  REFERENCIA_INVALIDA: ['Referencia inválida', 'Faltan atributos requeridos o hay un valor no reconocido', 'Completa o corrige los campos del producto'],
   FILA_DUPLICADA: ['Fila duplicada', 'El producto aparece más de una vez', 'Elimina o corrige la fila repetida'],
   FARMACIA_AJENA: ['Farmacia distinta', 'La fila declara otra farmacia', 'Usa un archivo de la farmacia autorizada'],
 };
@@ -132,11 +151,12 @@ export function isImportProfileCompatible(profile: {
   return profile.version === IMPORT_ALIAS_VERSION && profile.headerDigest === headerDigest &&
     profile.sheet === sheet && profile.headerRow === headerRow;
 }
+
 /** Delegado en el detector determinista (nombre + contenido). Con filas, el contenido desempata. */
 export function suggestImportMapping(headers: readonly string[], rows: readonly (readonly string[])[] = []): {
-  readonly mapping: Partial<ImportMapping>;
-  readonly ambiguous: readonly (keyof Omit<ImportMapping, 'farmaciaId'>)[];
-  readonly missing: readonly (keyof Omit<ImportMapping, 'farmaciaId'>)[];
+  readonly mapping: Partial<Record<AnyDetectableField, string>>;
+  readonly ambiguous: readonly AnyDetectableField[];
+  readonly missing: readonly DetectableField[];
   readonly headerMatches: number;
 } {
   return detectColumns(headers, rows);
@@ -155,12 +175,18 @@ function quantity(value: string): number | null {
   return Number.isInteger(result) && result <= 2147483647 ? result : null;
 }
 
+function optionalCell(raw: string | undefined): string {
+  const cleaned = String(raw ?? '').normalize('NFKC').trim().replace(/\s+/gu, ' ');
+  if (!cleaned || /^[-—–]+$/.test(cleaned) || /^(?:n\/?a|ningun[ao])$/i.test(cleaned)) return '';
+  return cleaned;
+}
+
 export function reconcileImportRows(parsed: ParsedInventoryFile, mapping: ImportMapping,
   catalog: readonly MedicationReference[], pharmacyId: string): readonly ReconciledImportRow[] {
   const headers = parsed.headers.map(normalizedHeader);
   if (new Set(headers).size !== headers.length) throw new Error('Encabezados duplicados');
-  const required = ['nombre','concentracion','presentacion','clasificacion',
-    'precioReferencial','cantidadFisica'] as const;
+  const required = ['nombre', 'concentracion', 'presentacion', 'clasificacion',
+    'precioReferencial', 'cantidadFisica'] as const;
   const indexes = Object.fromEntries(required.map(key => [key, headers.indexOf(normalizedHeader(mapping[key]))])) as
     Record<(typeof required)[number], number>;
   if (Object.values(indexes).some(index => index < 0) || new Set(Object.values(indexes)).size !== required.length) {
@@ -169,26 +195,113 @@ export function reconcileImportRows(parsed: ParsedInventoryFile, mapping: Import
   const declaredPharmacy = mapping.farmaciaId === undefined ? headers.indexOf('farmacia_id')
     : headers.indexOf(normalizedHeader(mapping.farmaciaId));
   if (mapping.farmaciaId !== undefined && declaredPharmacy < 0) throw new Error('Mapeo de farmacia inválido');
-  const seen = new Map<string, number>(); // identidad del producto -> primera fila donde aparece
+
+  const optionalKeys = ['codigo', 'laboratorio', 'marca', 'formaFarmaceutica', 'principioActivo'] as const;
+  const optIndexes: Record<(typeof optionalKeys)[number], number> = {
+    codigo: -1, laboratorio: -1, marca: -1, formaFarmaceutica: -1, principioActivo: -1,
+  };
+  for (const field of optionalKeys) {
+    const colName = mapping[field];
+    if (colName !== undefined && colName.trim() !== '') {
+      const idx = headers.indexOf(normalizedHeader(colName));
+      if (idx < 0) throw new Error(`Mapeo de ${field} inválido`);
+      optIndexes[field] = idx;
+    }
+  }
+
+  const catalogByKey = new Map<string, MedicationReference[]>();
+  for (const item of catalog) {
+    if (item.state !== 'ACTIVO') continue;
+    const list = catalogByKey.get(item.key);
+    if (list) list.push(item); else catalogByKey.set(item.key, [item]);
+  }
+
+  const seenIdentity = new Map<string, number>(); // identidad completa -> primera fila
+  const seenCode = new Map<string, number>(); // código del archivo -> primera fila
+
   return parsed.rows.map((row, index) => {
     const line = parsed.sourceLines?.[index] ?? index + 2;
     const incidents: ImportIncident[] = [];
     let errorCode: string | null = null;
     let medicationId: string | null = null;
     let key = '';
-    try {
-      key = catalogKey({ name: row[indexes.nombre], concentration: row[indexes.concentracion],
-        presentation: row[indexes.presentacion], classification: row[indexes.clasificacion] });
-      const matches = catalog.filter(item => item.state === 'ACTIVO' && item.key === key);
-      if (matches.length === 0) errorCode = 'REFERENCIA_NO_CONCILIADA';
-      else if (matches.length > 1) errorCode = 'REFERENCIA_AMBIGUA';
-      else medicationId = matches[0].id ?? null;
-    } catch { errorCode = 'REFERENCIA_INVALIDA'; }
-    if (errorCode) incidents.push(incident(line, 'nombre', mapping.nombre, errorCode));
-    if (key && seen.has(key)) errorCode = 'FILA_DUPLICADA';
-    if (errorCode === 'FILA_DUPLICADA') incidents.push({ ...incident(line, 'nombre', mapping.nombre, errorCode),
-      cause: `Repite el mismo producto, concentración, presentación y condición de venta de la fila ${seen.get(key)}` });
-    if (key && !seen.has(key)) seen.set(key, line);
+
+    const rawName = row[indexes.nombre] ?? '';
+    const rawConc = row[indexes.concentracion] ?? '';
+    const rawPres = row[indexes.presentacion] ?? '';
+    const rawClas = row[indexes.clasificacion] ?? '';
+    const rawCode = optIndexes.codigo >= 0 ? optionalCell(row[optIndexes.codigo]) : '';
+    const rawLab = optIndexes.laboratorio >= 0 ? optionalCell(row[optIndexes.laboratorio]) : '';
+    const rawBrand = optIndexes.marca >= 0 ? optionalCell(row[optIndexes.marca]) : '';
+    const rawIngredient = optIndexes.principioActivo >= 0 ? optionalCell(row[optIndexes.principioActivo]) : '';
+    const hasFormColumn = optIndexes.formaFarmaceutica >= 0;
+    const rawFormCell = hasFormColumn ? String(row[optIndexes.formaFarmaceutica] ?? '').trim() : '';
+
+    // D-06 A + D-13 A + validación fila por fila de forma farmacéutica
+    let resolvedForm: DosageForm | '' = '';
+    let formInvalid = false;
+    let avisoForma: 'SIN_FORMA' | undefined;
+    if (hasFormColumn && optionalCell(rawFormCell) !== '') {
+      const parsedForm = normalizeDosageFormInput(rawFormCell);
+      if (parsedForm === null) {
+        formInvalid = true;
+        errorCode = 'REFERENCIA_INVALIDA';
+        incidents.push({
+          line, field: 'formaFarmaceutica', column: mapping.formaFarmaceutica!,
+          code: 'REFERENCIA_INVALIDA', title: 'Forma farmacéutica no reconocida',
+          cause: `Forma farmacéutica no reconocida: «${rawFormCell}»`,
+          action: 'Usa una forma farmacéutica de la lista cerrada (p. ej. tableta, cápsula, inyectable) o déjala vacía',
+          supportCode: 'F022-FORMA_NO_RECONOCIDA',
+        });
+      } else {
+        resolvedForm = parsedForm;
+      }
+    } else if (hasFormColumn || rawLab || rawBrand) {
+      // Sin valor en columna de forma (o cuando el archivo trae laboratorio/marca): deducir de presentación y nombre (D-06 A).
+      const deduced = dosageForm(rawPres) ?? dosageForm(`${rawName} ${rawPres}`);
+      if (deduced) resolvedForm = deduced;
+      else avisoForma = 'SIN_FORMA';
+    } else {
+      // Archivo heredado (solo 4 campos sin lab/marca/forma): mantener forma '' para conciliar con los 518 productos legacy (D-03/D-07).
+      // Si no coincide con legacy y el usuario propone, igual intentamos deducir en la propuesta.
+      const deduced = dosageForm(rawPres) ?? dosageForm(`${rawName} ${rawPres}`);
+      if (!deduced) avisoForma = 'SIN_FORMA';
+    }
+
+    if (!formInvalid) {
+      try {
+        key = catalogKey({
+          name: rawName, concentration: rawConc, presentation: rawPres, classification: rawClas,
+          dosageForm: resolvedForm, laboratory: rawLab, brand: rawBrand,
+        });
+        const matches = catalogByKey.get(key) ?? [];
+        if (matches.length === 0) errorCode = 'REFERENCIA_NO_CONCILIADA';
+        else if (matches.length > 1) errorCode = 'REFERENCIA_AMBIGUA';
+        else medicationId = matches[0].id ?? null;
+      } catch {
+        errorCode = 'REFERENCIA_INVALIDA';
+      }
+      if (errorCode) incidents.push(incident(line, 'nombre', mapping.nombre, errorCode));
+    }
+
+    // D-02 A: duplicado real por código repetido o por identidad completa repetida
+    const normalizedCode = rawCode ? rawCode.toLocaleLowerCase('es-PE') : '';
+    if (normalizedCode && seenCode.has(normalizedCode)) {
+      errorCode = 'FILA_DUPLICADA';
+      incidents.push({
+        ...incident(line, 'codigo', mapping.codigo!, 'FILA_DUPLICADA'),
+        cause: `Repite el código «${rawCode}» de la fila ${seenCode.get(normalizedCode)}`,
+      });
+    } else if (key && seenIdentity.has(key)) {
+      errorCode = 'FILA_DUPLICADA';
+      incidents.push({
+        ...incident(line, 'nombre', mapping.nombre, 'FILA_DUPLICADA'),
+        cause: `Repite el mismo producto, concentración, presentación, forma, condición, laboratorio y marca de la fila ${seenIdentity.get(key)}`,
+      });
+    }
+    if (normalizedCode && !seenCode.has(normalizedCode)) seenCode.set(normalizedCode, line);
+    if (key && !seenIdentity.has(key)) seenIdentity.set(key, line);
+
     const price = priceCents(row[indexes.precioReferencial].replace(/^\s*s\/\.?\s*/i, ''));
     const physical = quantity(row[indexes.cantidadFisica]);
     if (price === null) incidents.push(incident(line, 'precioReferencial', mapping.precioReferencial,
@@ -200,21 +313,33 @@ export function reconcileImportRows(parsed: ParsedInventoryFile, mapping: Import
       errorCode = 'FARMACIA_AJENA';
       incidents.push(incident(line, 'farmaciaId', mapping.farmaciaId ?? 'farmacia_id', errorCode));
     }
+
     // Celdas no admitidas en columnas usadas: se señalan con hoja, celda, causa y solución (nunca se evalúan).
     for (const issue of parsed.cellIssues ?? []) {
       if (issue.line !== line) continue;
-      const field = required.find(key => indexes[key] === issue.column);
+      const reqField = required.find(k => indexes[k] === issue.column);
+      const optField = optionalKeys.find(k => optIndexes[k] === issue.column);
+      const field = reqField ?? optField;
       if (!field) continue;
+      const colLabel = reqField ? mapping[reqField] : mapping[optField!]!;
       const code = field === 'precioReferencial' ? 'PRECIO_INVALIDO' : field === 'cantidadFisica' ? 'CANTIDAD_INVALIDA' : 'REFERENCIA_INVALIDA';
-      const detail: ImportIncident = { line, field, column: mapping[field], code, title: 'Celda no admitida',
+      const detail: ImportIncident = { line, field, column: colLabel, code, title: 'Celda no admitida',
         cause: `Hoja «${issue.sheet}», celda ${issue.address}: contiene ${issue.kind}`,
         action: 'Escribe ese valor como texto o número y vuelve a cargar el archivo', supportCode: `IMP-${code}` };
       const same = incidents.findIndex(item => item.field === field);
       if (same >= 0) incidents.splice(same, 1, detail); else incidents.push(detail);
       errorCode = field === 'precioReferencial' || field === 'cantidadFisica' ? 'VALOR_INVALIDO' : 'REFERENCIA_INVALIDA';
     }
-    const producto = { nombre: row[indexes.nombre], concentracion: row[indexes.concentracion],
-      presentacion: row[indexes.presentacion], clasificacion: row[indexes.clasificacion] };
+
+    const producto: PreviewRowProduct = {
+      nombre: rawName, concentracion: rawConc, presentacion: rawPres, clasificacion: rawClas,
+      ...(resolvedForm !== '' || hasFormColumn ? { formaFarmaceutica: resolvedForm } : {}),
+      ...(rawLab ? { laboratorio: rawLab } : {}),
+      ...(rawBrand ? { marca: rawBrand } : {}),
+      ...(rawCode ? { codigo: rawCode } : {}),
+      ...(rawIngredient ? { principioActivo: rawIngredient } : {}),
+      ...(avisoForma ? { avisoForma } : {}),
+    };
     return { line, medicationId, priceCents: price, physicalQuantity: physical, errorCode, incidents, producto };
   });
 }

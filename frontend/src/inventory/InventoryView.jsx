@@ -5,6 +5,7 @@ import { ImportPreview } from './ImportPreview.jsx';
 import { ImportHistory } from './ImportHistory.jsx';
 import { InventoryTable } from './InventoryTable.jsx';
 import { Movements } from './Movements.jsx';
+import { MyProposals } from './MyProposals.jsx';
 
 const client = createInventoryClient();
 const staffClient = createStaffClient();
@@ -22,6 +23,7 @@ export function InventoryView({ pharmacyId, capabilities = null, section = null 
   const [message, setMessage] = useState('');
   const [notice, setNotice] = useState('');
   const [preview, setPreview] = useState(null);
+  const [importTab, setImportTab] = useState('archivo');
   const [busy, setBusy] = useState(false);
   const reads = section ? sectionReads[section] : allReads;
   const shows = id => section === null || section === id;
@@ -77,24 +79,32 @@ export function InventoryView({ pharmacyId, capabilities = null, section = null 
       ? <InventoryTable items={data.inventory.value} client={client} busy={busy} canWrite={holds('inventory.write')}
           onSave={(medicationId, body) => action(async () => { await client.review(pharmacyId, medicationId, body); })} />
       : <p role="status">Consulta de existencias no disponible para esta sesión.</p>)}
-    {shows('importar') && canImport && <ImportPreview preview={preview} busy={busy} error={message}
-      onReset={() => { setPreview(null); setNotice(''); }}
-      canConfirm={holds('inventory.import.confirm')}
-      onInspect={inspectFile}
-      onProfiles={() => client.profiles(pharmacyId)}
-      onSaveProfile={(importId, name) => client.saveProfile(pharmacyId, importId, name)}
-      onPreview={(file, mapping, selection) => action(async () => {
-        setPreview(await (selection ? client.previewSelected(pharmacyId, file, mapping, selection)
-          : client.preview(pharmacyId, file, mapping)));
-      })}
-      onConfirm={(importId, exclusion) => action(async () => {
-        const total = preview?.filas.length ?? 0;
-        await (exclusion ? client.confirm(pharmacyId, importId, exclusion) : client.confirm(pharmacyId, importId));
-        setPreview(null);
-        const left = exclusion ? exclusion.duplicadas + exclusion.pendientes : 0;
-        setNotice(`Importación confirmada. ${left ? `Filas importadas: ${total - left}; excluidas por tu decisión: ${left}. ` : ''}` +
-          'Revisa los productos en «Inventario» y lo que cambió en «Historial».');
-      })} />}
+    {shows('importar') && canImport && <>
+      <div role="group" aria-label="Vistas de importación" className="action-row">
+        <button type="button" aria-pressed={importTab === 'archivo'} onClick={() => setImportTab('archivo')}>Subir archivo</button>
+        <button type="button" aria-pressed={importTab === 'propuestas'} onClick={() => setImportTab('propuestas')}>Mis propuestas</button>
+      </div>
+      {importTab === 'propuestas' ? <MyProposals pharmacyId={pharmacyId} /> : <ImportPreview pharmacyId={pharmacyId} preview={preview} busy={busy} error={message}
+        onReset={() => { setPreview(null); setNotice(''); }}
+        canConfirm={holds('inventory.import.confirm')}
+        onInspect={inspectFile}
+        onProfiles={() => client.profiles(pharmacyId)}
+        onSaveProfile={(importId, name) => client.saveProfile(pharmacyId, importId, name)}
+        onPreview={(file, mapping, selection) => action(async () => {
+          setPreview(await (selection ? client.previewSelected(pharmacyId, file, mapping, selection)
+            : client.preview(pharmacyId, file, mapping)));
+        })}
+        onConfirm={(importId, exclusion) => action(async () => {
+          const total = preview?.filas.length ?? 0;
+          const confirmed = await (exclusion ? client.confirm(pharmacyId, importId, exclusion) : client.confirm(pharmacyId, importId));
+          setPreview(null);
+          const left = exclusion ? exclusion.duplicadas + exclusion.pendientes : 0;
+          const rep = confirmed?.reemplazos;
+          const repMsg = rep ? `${rep.reemplazados ? ` Reemplazados sin laboratorio: ${rep.reemplazados}.` : ''}${rep.noReemplazadosPorReservas ? ` ${rep.noReemplazadosPorReservas} no reemplazados por reservas abiertas; vuelve a importar cuando se cierren.` : ''}` : '';
+          setNotice(`Importación confirmada. ${left ? `Filas importadas: ${total - left}; excluidas por tu decisión: ${left}. ` : ''}${repMsg} ` +
+            'Revisa los productos en «Inventario» y lo que cambió en «Historial».');
+        })} />}
+    </>}
     {shows('importaciones') && (data.imports.ok
       ? <ImportHistory records={data.imports.value} authorName={id => names[id] ?? null}
           onDetail={importId => client.importStatus(pharmacyId, importId)} />

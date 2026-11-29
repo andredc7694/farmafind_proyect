@@ -22,6 +22,21 @@ export interface InventoryListRow extends InventoryRow {
   readonly concentracion: string;
   readonly presentacion: string;
   readonly clasificacion: string;
+  readonly formaFarmaceutica?: string;
+  readonly laboratorio?: string;
+  readonly marca?: string;
+}
+
+/** Candidato «sin laboratorio» equivalente para reemplazo D-08 en la misma farmacia. */
+export interface LegacyReplacementCandidate {
+  readonly inventoryId: string;
+  readonly medicationId: string;
+  readonly nombre: string;
+  readonly concentracion: string;
+  readonly presentacion: string;
+  readonly physicalQuantity: number;
+  readonly committedQuantity: number;
+  readonly priceCents: number;
 }
 
 export interface ImportCounts {
@@ -40,6 +55,9 @@ export interface ImportChange {
   readonly nombre: string;
   readonly concentracion: string;
   readonly presentacion: string;
+  readonly formaFarmaceutica?: string;
+  readonly laboratorio?: string;
+  readonly marca?: string;
   readonly added: boolean;
   readonly priceBeforeCents: number | null;
   readonly priceAfterCents: number;
@@ -81,6 +99,13 @@ export interface InventoryRepositoryPort {
   list(): Promise<readonly InventoryListRow[]>;
   movements(): Promise<readonly Record<string, unknown>[]>;
   review(medicationId: string, input: InventoryReview): Promise<InventoryRow>;
+  /** F02.2 D-08: productos «sin laboratorio» equivalentes con existencias en esta farmacia. */
+  findLegacyReplacements?(incomingMedicationIds: readonly string[]): Promise<readonly LegacyReplacementCandidate[]>;
+  /** F02.2 D-08: bloquea en orden de id todas las filas de inventario tocadas para evitar interbloqueos. */
+  lockMedications?(medicationIds: readonly string[]): Promise<void>;
+  /** F02.2 D-08: lleva a 0 el inventario «sin laboratorio» en la misma transacción si no tiene reservas abiertas. */
+  replaceLegacy?(medicationId: string, input: { readonly reason: string; readonly actorUserId: string; readonly at: string }):
+    Promise<{ readonly replaced: boolean; readonly blockedByReservation: boolean }>;
 }
 
 export interface ImportRepositoryPort {

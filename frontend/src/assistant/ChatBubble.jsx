@@ -44,7 +44,10 @@ export function AssistantCards({ cards }) {
     const product = card.producto;
     return <li key={`${card.farmacia.id}-${product?.id ?? 'farmacia'}`} className="chat-card">
       {card.etiqueta && <p className="chat-card-label">{card.etiqueta}</p>}
-      {product && <p className="chat-card-product"><strong>{product.nombre}</strong> {product.concentracion} · {product.presentacion}</p>}
+      {product && <p className="chat-card-product">
+        <strong>{product.nombre}</strong> {product.concentracion} · {product.presentacion}
+        {(product.marca || product.laboratorio) && <> · {[product.marca, product.laboratorio].filter(Boolean).join(' · ')}</>}
+      </p>}
       <p className="chat-card-pharmacy">{card.farmacia.nombre}<span className="chat-card-address"> · {card.farmacia.direccion}</span></p>
       <p className="chat-card-facts">
         {card.precioCentavos !== null && <span className="chat-card-price">{soles(card.precioCentavos)}</span>}
