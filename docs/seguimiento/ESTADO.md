@@ -1,12 +1,12 @@
 # Estado del proyecto FarmaFind
 
-**Fecha:** 2026-11-28 · **Rama de trabajo:** `chore/higiene-pre-f09` (creada desde `main` `689c2a2`, en worktree `.cache/wt-chore-higiene-pre-f09`) · **Último PR integrado en `main`:** PR #27 (`689c2a2`, F08.3).
+**Fecha:** 2026-11-29 · **Rama de trabajo:** `feat/f022-identidad-producto-catalogo` (unida con `main` `4e82cbd` por merge, en worktree `.cache/wt-feat-f022-identidad-producto-catalogo`) · **Último PR integrado en `main`:** PR #28 (`4e82cbd`, higiene pre-F09).
 
 ## Resumen actual (2026-11-28)
 - **Aceptados e integrados en `main` (PR #4 a #27):** F02.1 (#4), F01.1 (#5, #14), F04.1 (#6), F08.1 (#7), F01.2 (#8), Revisión integrada TEST/DEMO (#9), CI GitHub Actions (#10), enmienda F02.1/T046 (#11), burbuja asistente F06.1 (#12), F025-FR-029 (#13), F07.1 (#15), F03.1 (#16), F03.2 (#17), F07.2 (#18), F06.2 (#19), Sprint 2 validación (#21, #22), fix CI F08.1 (#23), F08.2 (#24), F01.3 (#25, #26) y **F08.3 (#27)**.
 - **F02.5:** **ACEPTADO CON OBSERVACIONES** (PR #20, `b0557d5`, alcance TEST/DEMO). T046, T057 y T063 marcadas. Siguen pendientes las 2806 filas excluidas de importación (pasan a la spec 020) y **F025-RF23** (aplazada al paso 3 del plan hacia el despliegue).
 - **Sin aceptar:** **F06.1** (T030 y T044 pendientes, sin fuente clínica con revisor). **F08 (spec 011)** quedó cerrada como **SUPERSEDIDA por F08.1 (#7), F08.2 (#24) y F08.3 (#27)** (aprobado por Andre el 2026-11-28).
-- **Spec 020 (prioritaria, en pausa):** `feat/f022-identidad-producto-catalogo` (plan y SQL del commit `7f2d974` sin aprobar; atrasada respecto a `main` y con números de migración a actualizar antes de programar).
+- **Spec 020 (paso 2 del plan, en curso):** `feat/f022-identidad-producto-catalogo` al día con `main` `4e82cbd`. P-01 = A. Plan, tareas y 4 SQL (f02/008 con hash nuevo) **esperan la aprobación de Andre**, con D-13 a D-15. SQL probado solo en bases efímeras; nada aplicado a la DEMO.
 - **Siguiente número libre de spec:** **029** (`028` = F08.3).
 - **Excepción de seguridad `SEC-EXC-DEV-2026-001`:** **RESUELTA** (aprobado por Andre el 2026-11-28; aviso `GHSA-fc5q-39xc-vjpf` retirado oficialmente el `2026-11-18T15:38:56Z`; `npm audit` en 0 vulnerabilidades en todo el proyecto y workspaces; evidencia en `docs/evidencias/integration/ghsa-fc5q-39xc-vjpf-2026-11-28.json`).
 - **Decisiones de Andre para el despliegue:** Andre decidió usar **APIs reales de IA (Gemini), mapas y correo (SES) al menor costo**, con interruptor, límite de gasto y respaldo simulado, y **comprar un dominio**. Hasta llegar a cada puerta de gasto y aprobación, sigue vigente el límite de US$0 y no se crea ningún recurso de pago ni de AWS.
@@ -32,7 +32,7 @@
 | 017 F01.2 | ✔ 2026-11-24 | ✔ | ✔ | ✔ 12/12 | ✔ | ✔ | ✔ | ✔ ACEPTO 2026-11-24 (#8) |
 | 018 Rev. integrada | ✔ 2026-11-24 | ✔ | ✔ | ✔ 12/12 | ✔ | ✔ | ✔ | ✔ ACEPTO 2026-11-25 (#9) |
 | 019 CI GitHub Actions | ✔ 2026-11-25 | ✔ D-01..04=A | ✔ | ✔ 11/11 | ✔ | ✔ | ✔ | ✔ ACEPTO 2026-11-25 (#10) |
-| 020 F02.2 Catálogo | ✔ en rama | ✔ | borrador (`7f2d974`, sin aprobar) | aprobadas (22, a actualizar) | — | pausado | — | pendiente (rama `feat/f022-identidad-producto-catalogo`) |
+| 020 F02.2 Catálogo | ✔ en rama | ✔ | borrador revisado 2026-11-29 (sin aprobar; P-01 = A) | 25 tareas (sin aprobar) | — | SQL verificado en bases efímeras, sin código | — | pendiente (rama `feat/f022-identidad-producto-catalogo`) |
 | 021 F07.1 Mi farmacia | ✔ 2026-11-26 | ✔ D-01..06=A | ✔ | ✔ 31/31 | ✔ | ✔ | ✔ | ✔ ACEPTO 2026-11-26 (#15) |
 | 022 F03.1 Búsqueda/mapa | ✔ 2026-11-26 | ✔ D-01..08=A, E-01=A | ✔ | ✔ 18/18 | ✔ | ✔ | — | ✔ ACEPTO CON OBS. 2026-11-26 (#16) |
 | 023 F03.2 Texto completo | ✔ 2026-11-27 | ✔ D-01..05=A | ✔ (v2) | ✔ 15/15 | ✔ | ✔ | — | ✔ ACEPTO 2026-11-27 (#17) |
@@ -402,3 +402,11 @@
 - 2026-11-28 · **F08.3 implementada y lista para revisión visual de Andre** en rama `feat/f083-formularios-direccion` (worktree `.cache/wt-feat-f083-formularios-direccion`; commits `b3fb0ba`, `f6862c6`, `346cecd`, `4469ab8`). Pruebas reales: `npm run check` correcto (349 JS), build frontend correcto (5.87 s), `verify:contracts` 41/41, `vitest run frontend/tests` **62 archivos / 329 de 329 en verde**, revisión visual en copia 3001/5174 (claro, oscuro, 360 px) 4/4 en verde y 0 desbordes. Copia temporal encendida en `http://127.0.0.1:5174` (API 3001, base efímera `farmafind_f01_test_d5f9239e200f`, roles `ff_f083c_*`). **Pendientes:** revisión y aceptación de Andre (T020), E2E heredados al cierre, apagado/limpieza de la copia (T019) y PR/merge con confirmación.
 
 - 2026-11-28 · **F08.3 ACEPTADA por Andre** («ACEPTO — Andre, 2026-11-28, tras revisión visual en la copia 3001/5174 con las cuentas de dueño, cliente y revisor»). E2E heredados en 5174/3001 con Redis propio 6391: `f011-identity` 6/6, `f081-experience` 8/8, `a11y` 4/4 (0 violaciones; 2 expectativas viejas actualizadas por commit `4469ab8`). Limpieza hecha: copia 3001/5174 apagada, Redis 6391 eliminado, borradas solo `farmafind_f01_test_d5f9239e200f` y roles `ff_f083c_*`. Listo para PR y merge a `main`.
+
+- 2026-11-29 · **Spec 020 retomada (paso 2 del plan hacia el despliegue).** Worktree `.cache/wt-feat-f022-identidad-producto-catalogo`.
+  - Merge de `main` `4e82cbd` en la rama (`dc8b471`, sin rebase ni force push). Conflictos: `CLAUDE.md` (se tomó la versión de `main`) y `ESTADO.md` (se conservaron ambas partes en orden). Números `f02/007`, `f02/008`, `f03/004`, `f07/011` libres en `main` y en todas las ramas remotas.
+  - Hecho: `f02_008` con validación fila por fila (una fila no válida se excluye con su motivo) y `catalog_review_access()` para el segundo factor del revisor de catálogo (hueco de F08.2); `load-demo-catalog.mjs` con la unicidad nueva (no ejecutado: apunta a la DEMO); guion `scripts/f022/grant-catalog-reviewer.mjs` preparado y **no ejecutado**; verificador `scripts/f022/verify-sql.mjs` y estimación `scripts/f022/estimate-excluded.mjs`; plan, tareas, contrato 0.2.1 y modelo de datos actualizados.
+  - Pruebas reales (bases efímeras borradas): verificador 65/65; RLS F01 149/149, F02 27/27, F03 11/11, F04 37/37, F07 9/9; F03.2 35/35; F07.2 15/15; ensayo sobre copia restaurada de la DEMO 9/9; `check` correcto. `geolocation/migrations.test.ts` no ejecutable (se conecta fija a `farmafind_f01_test`).
+  - Estimación: **2796 de 2806** filas excluidas se recuperarían; 10 no (forma «Vial»); 634 productos a proponer (1150 si se reimporta todo).
+  - Hashes: f02_008 `44A92814…D698` (nuevo); f02_007, f03_004 y f07_011 sin cambio. Detalle en `specs/020-f022-identidad-producto-catalogo/evidence.md`.
+  - **Espera a Andre:** aprobación del SQL, plan y tareas; D-13 (vial), D-14 (siglas en mayúscula inicial) y D-15 (tarjeta «Seguridad»). Sin pantallas ni cambios en la DEMO hasta entonces.

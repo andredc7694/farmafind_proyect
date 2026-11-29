@@ -5,8 +5,11 @@
 -- funciones ni restricciones existentes. Sin BYPASSRLS: las funciones SECURITY DEFINER pertenecen a
 -- f022_catalog (NOLOGIN, NOBYPASSRLS), que solo ve lo que sus políticas propias permiten.
 -- Las propuestas NO guardan precio, stock, reservas ni archivos: solo la ficha del producto.
--- Quién propone (plan P-01 A): quien puede confirmar importaciones en su farmacia
--- (f02.can_inventory_action(farmacia,'inventory.import.confirm')); no hay capacidad nueva.
+-- Quién propone (plan P-01 A, decidido por Andre el 2026-11-29): quien puede confirmar importaciones en
+-- su farmacia (f02.can_inventory_action(farmacia,'inventory.import.confirm')); no hay capacidad nueva.
+-- Revisión 2026-11-29: validación fila por fila al proponer (una fila no válida se excluye con su motivo y
+-- no detiene el lote) y f02.catalog_review_access() para que la interfaz sepa si al revisor le falta
+-- activar el segundo factor (no autoriza nada por sí misma).
 
 DO $roles$
 BEGIN
@@ -42,6 +45,8 @@ CREATE TABLE f02.propuesta_lote (
   solicitante_id uuid NOT NULL REFERENCES f01.usuario(id) ON DELETE RESTRICT,
   importacion_id uuid REFERENCES f02.importacion(id) ON DELETE RESTRICT,
   total integer NOT NULL CHECK (total BETWEEN 1 AND 1000),
+  -- Filas recibidas que no se guardaron por datos no válidos (forma desconocida, sin principio activo...).
+  excluidas integer NOT NULL DEFAULT 0 CHECK (excluidas BETWEEN 0 AND total),
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX propuesta_lote_farmacia_idx ON f02.propuesta_lote(farmacia_id, created_at DESC);
@@ -157,6 +162,7 @@ GRANT SELECT (actor_id, estado) ON f02.catalogo_revisor TO f022_catalog;
 CREATE POLICY f022_revisor_propio ON f02.catalogo_revisor FOR SELECT TO f022_catalog
   USING (actor_id = NULLIF(current_setting('app.actor_user_id',true),'')::uuid);
 GRANT SELECT, INSERT ON f02.propuesta_lote, f02.catalogo_auditoria TO f022_catalog;
+GRANT UPDATE (excluidas) ON f02.propuesta_lote TO f022_catalog;
 GRANT SELECT, INSERT, UPDATE ON f02.propuesta_producto, f02.revision_lote, f02.revision_muestra TO f022_catalog;
 -- f022_catalog solo actúa dentro de las funciones de abajo, que comprueban la autorización antes de tocar nada.
 CREATE POLICY f022_lote_ejecutor ON f02.propuesta_lote TO f022_catalog USING (true) WITH CHECK (true);
@@ -200,21 +206,40 @@ AS $function$
         WHERE m.usuario_id=u.id AND m.farmacia_id=scope_id)));
 $function$;
 
+-- Estado del revisor para la interfaz (no autoriza nada): 'SIN_PERMISO' (sin rol o sin concesión),
+-- 'FALTA_SEGUNDO_FACTOR' (rol y concesión, pero esta sesión no verificó el segundo factor) o 'LISTO'.
+-- Permite mostrar la tarjeta «Seguridad» de /mi-perfil a un revisor de catálogo para que active el factor.
+CREATE FUNCTION f02.catalog_review_access() RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, f01, f02
+AS $function$
+  SELECT CASE
+    WHEN f02.can_review_catalog(NULL) THEN 'LISTO'
+    WHEN EXISTS (SELECT 1 FROM f01.platform_role_assignment r
+        JOIN f02.catalogo_revisor g ON g.actor_id=r.usuario_id AND g.estado='ACTIVA'
+        WHERE r.usuario_id=f02.catalog_actor() AND r.role_code='ADMINISTRADOR_PLATAFORMA' AND r.estado='ACTIVA')
+      THEN 'FALTA_SEGUNDO_FACTOR'
+    ELSE 'SIN_PERMISO' END;
+$function$;
+
 -- 7) La farmacia propone un lote (máx. 1000). Las identidades ya aprobadas se vinculan solas (D-09 A)
 --    y no llegan al revisor; las repetidas de una propuesta abierta de la misma farmacia se omiten.
 --    p_items: [{fila, codigo, nombre, principio_activo, concentracion, presentacion, forma, clasificacion,
 --               laboratorio, marca, aviso, sugerido}]. Los textos se normalizan aquí (minúsculas y espacios).
+--    Validación FILA POR FILA: una fila con datos no válidos (p. ej. forma farmacéutica desconocida) no
+--    detiene el lote; se excluye y se devuelve en «detalle» como {posicion, fila, motivo}.
 CREATE FUNCTION f02.submit_catalog_proposals(p_farmacia uuid, p_importacion uuid, p_items jsonb)
-RETURNS TABLE (lote_id uuid, propuestas integer, vinculadas integer, omitidas integer)
+RETURNS TABLE (lote_id uuid, propuestas integer, vinculadas integer, omitidas integer, excluidas integer, detalle jsonb)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, f01, f02
 AS $function$
 #variable_conflict use_column
 DECLARE
   v_actor uuid := f02.catalog_actor();
-  v_lote uuid; v_item jsonb; v_id uuid; v_med uuid; v_prop uuid;
+  v_lote uuid; v_item jsonb; v_id uuid; v_med uuid; v_prop uuid; v_sug uuid;
   v_nuevas integer := 0; v_vinculadas integer := 0; v_omitidas integer := 0;
+  v_posicion integer := 0; v_motivo text; v_fila integer;
+  v_detalle jsonb := '[]'::jsonb;
   v_correlation uuid := gen_random_uuid();
-  n text; pa text; c text; pr text; fo text; cl text; la text; ma text;
+  n text; pa text; c text; pr text; fo text; cl text; la text; ma text; co text; av text; su text; fi text;
 BEGIN
   IF v_actor IS NULL OR NOT f02.can_inventory_action(p_farmacia,'inventory.import.confirm') THEN
     RAISE EXCEPTION 'Permiso insuficiente' USING ERRCODE='42501';
@@ -229,14 +254,53 @@ BEGIN
   INSERT INTO f02.propuesta_lote(farmacia_id, solicitante_id, importacion_id, total)
     VALUES (p_farmacia, v_actor, p_importacion, jsonb_array_length(p_items)) RETURNING id INTO v_lote;
   FOR v_item IN SELECT value FROM jsonb_array_elements(p_items) LOOP
-    n  := regexp_replace(lower(btrim(v_item->>'nombre')),'\s+',' ','g');
-    pa := regexp_replace(lower(btrim(v_item->>'principio_activo')),'\s+',' ','g');
-    c  := regexp_replace(lower(btrim(v_item->>'concentracion')),'\s+',' ','g');
-    pr := regexp_replace(lower(btrim(v_item->>'presentacion')),'\s+',' ','g');
-    fo := coalesce(v_item->>'forma','');
-    cl := regexp_replace(lower(btrim(v_item->>'clasificacion')),'\s+',' ','g');
-    la := regexp_replace(lower(btrim(coalesce(v_item->>'laboratorio',''))),'\s+',' ','g');
-    ma := regexp_replace(lower(btrim(coalesce(v_item->>'marca',''))),'\s+',' ','g');
+    v_posicion := v_posicion + 1;
+    v_motivo := NULL; v_fila := NULL; v_sug := NULL; v_med := NULL;
+    IF jsonb_typeof(v_item) <> 'object' THEN
+      v_detalle := v_detalle || jsonb_build_array(jsonb_build_object('posicion', v_posicion, 'fila', NULL, 'motivo', 'FILA_NO_VALIDA'));
+      CONTINUE;
+    END IF;
+    -- Normalización: minúsculas, espacios (también tabuladores) colapsados y recortados al final, para que el
+    -- valor guardado cumpla siempre las restricciones de f02.propuesta_producto.
+    n  := btrim(regexp_replace(lower(coalesce(v_item->>'nombre','')),'\s+',' ','g'));
+    pa := btrim(regexp_replace(lower(coalesce(v_item->>'principio_activo','')),'\s+',' ','g'));
+    c  := btrim(regexp_replace(lower(coalesce(v_item->>'concentracion','')),'\s+',' ','g'));
+    pr := btrim(regexp_replace(lower(coalesce(v_item->>'presentacion','')),'\s+',' ','g'));
+    fo := translate(btrim(regexp_replace(lower(coalesce(v_item->>'forma','')),'\s+',' ','g')), 'áéíóúü', 'aeiouu');
+    cl := btrim(regexp_replace(lower(coalesce(v_item->>'clasificacion','')),'\s+',' ','g'));
+    la := btrim(regexp_replace(lower(coalesce(v_item->>'laboratorio','')),'\s+',' ','g'));
+    ma := btrim(regexp_replace(lower(coalesce(v_item->>'marca','')),'\s+',' ','g'));
+    co := btrim(coalesce(v_item->>'codigo',''));
+    av := coalesce(v_item->>'aviso','');
+    su := coalesce(v_item->>'sugerido','');
+    fi := coalesce(v_item->>'fila','');
+    -- Cada comprobación corresponde a una restricción de f02.propuesta_producto: si todas pasan, el INSERT no
+    -- falla. Son sentencias separadas (IF/ELSIF) para que ninguna conversión se evalúe antes de su comprobación.
+    IF fi <> '' AND fi !~ '^[0-9]{1,7}$' THEN v_motivo := 'FILA_NO_VALIDA';
+    ELSIF fi <> '' AND fi::integer NOT BETWEEN 2 AND 5242880 THEN v_motivo := 'FILA_NO_VALIDA';
+    ELSIF char_length(n) NOT BETWEEN 1 AND 160 THEN v_motivo := 'NOMBRE_NO_VALIDO';
+    ELSIF char_length(pa) NOT BETWEEN 2 AND 160 THEN v_motivo := 'PRINCIPIO_ACTIVO_REQUERIDO';
+    ELSIF char_length(c) NOT BETWEEN 1 AND 80 THEN v_motivo := 'CONCENTRACION_NO_VALIDA';
+    ELSIF char_length(pr) NOT BETWEEN 1 AND 120 THEN v_motivo := 'PRESENTACION_NO_VALIDA';
+    ELSIF fo NOT IN ('', 'tableta', 'capsula', 'jarabe', 'suspension', 'solucion', 'gotas', 'crema', 'gel',
+        'unguento', 'inyectable', 'supositorio', 'ovulo', 'sobre', 'parche', 'spray', 'inhalador') THEN v_motivo := 'FORMA_NO_VALIDA';
+    ELSIF char_length(cl) NOT BETWEEN 1 AND 120 THEN v_motivo := 'CLASIFICACION_NO_VALIDA';
+    ELSIF char_length(la) > 120 THEN v_motivo := 'LABORATORIO_NO_VALIDO';
+    ELSIF char_length(ma) > 120 THEN v_motivo := 'MARCA_NO_VALIDA';
+    ELSIF char_length(co) > 60 THEN v_motivo := 'CODIGO_NO_VALIDO';
+    ELSIF av NOT IN ('', 'SIN_LABORATORIO', 'SIN_FORMA', 'POSIBLE_DUPLICADO') THEN v_motivo := 'AVISO_NO_VALIDO';
+    ELSIF su <> '' AND su !~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' THEN
+      v_motivo := 'SUGERIDO_NO_VALIDO';
+    ELSIF su <> '' THEN
+      SELECT m.id INTO v_sug FROM f02.medicamento m WHERE m.id=su::uuid AND m.estado='ACTIVO';
+      IF v_sug IS NULL THEN v_motivo := 'SUGERIDO_NO_VALIDO'; END IF;
+    END IF;
+    IF v_motivo IS NOT NULL THEN
+      IF fi ~ '^[0-9]{1,7}$' THEN v_fila := fi::integer; END IF;
+      v_detalle := v_detalle || jsonb_build_array(jsonb_build_object('posicion', v_posicion, 'fila', v_fila, 'motivo', v_motivo));
+      CONTINUE;
+    END IF;
+    IF fi <> '' THEN v_fila := fi::integer; END IF;
     SELECT m.id INTO v_med FROM f02.medicamento m
       WHERE m.nombre=n AND m.concentracion=c AND m.presentacion=pr AND m.forma_farmaceutica=fo
         AND m.clasificacion=cl AND m.laboratorio=la AND m.marca=ma AND m.estado='ACTIVO';
@@ -244,7 +308,7 @@ BEGIN
       INSERT INTO f02.propuesta_producto(lote_id, farmacia_id, solicitante_id, numero_fila, codigo_archivo,
           nombre, principio_activo, concentracion, presentacion, forma_farmaceutica, clasificacion, laboratorio, marca,
           estado, automatica, medicamento_id, decidido_at)
-        VALUES (v_lote, p_farmacia, v_actor, (v_item->>'fila')::integer, NULLIF(v_item->>'codigo',''),
+        VALUES (v_lote, p_farmacia, v_actor, v_fila, NULLIF(co,''),
           n, pa, c, pr, fo, cl, la, ma, 'YA_EXISTE', true, v_med, now())
         RETURNING id INTO v_prop;
       INSERT INTO f02.catalogo_auditoria(propuesta_id, farmacia_id, actor_id, accion, medicamento_id, correlation_id)
@@ -255,15 +319,16 @@ BEGIN
     INSERT INTO f02.propuesta_producto(lote_id, farmacia_id, solicitante_id, numero_fila, codigo_archivo,
         nombre, principio_activo, concentracion, presentacion, forma_farmaceutica, clasificacion, laboratorio, marca,
         aviso, medicamento_sugerido_id)
-      VALUES (v_lote, p_farmacia, v_actor, (v_item->>'fila')::integer, NULLIF(v_item->>'codigo',''),
-        n, pa, c, pr, fo, cl, la, ma, NULLIF(v_item->>'aviso',''), NULLIF(v_item->>'sugerido','')::uuid)
+      VALUES (v_lote, p_farmacia, v_actor, v_fila, NULLIF(co,''),
+        n, pa, c, pr, fo, cl, la, ma, NULLIF(av,''), v_sug)
       ON CONFLICT (farmacia_id, nombre, concentracion, presentacion, forma_farmaceutica, clasificacion, laboratorio, marca)
         WHERE estado='PROPUESTA' DO NOTHING
       RETURNING id INTO v_id;
     IF v_id IS NULL THEN v_omitidas := v_omitidas + 1; ELSE v_nuevas := v_nuevas + 1; END IF;
     v_id := NULL;
   END LOOP;
-  RETURN QUERY SELECT v_lote, v_nuevas, v_vinculadas, v_omitidas;
+  UPDATE f02.propuesta_lote SET excluidas=jsonb_array_length(v_detalle) WHERE id=v_lote;
+  RETURN QUERY SELECT v_lote, v_nuevas, v_vinculadas, v_omitidas, jsonb_array_length(v_detalle), v_detalle;
 END;
 $function$;
 
@@ -415,14 +480,17 @@ $function$;
 
 ALTER FUNCTION f02.catalog_actor() OWNER TO f022_catalog;
 ALTER FUNCTION f02.can_review_catalog(uuid) OWNER TO f022_catalog;
+ALTER FUNCTION f02.catalog_review_access() OWNER TO f022_catalog;
 ALTER FUNCTION f02.submit_catalog_proposals(uuid,uuid,jsonb) OWNER TO f022_catalog;
 ALTER FUNCTION f02.start_catalog_review(uuid[]) OWNER TO f022_catalog;
 ALTER FUNCTION f02.mark_catalog_sample(uuid,uuid,text) OWNER TO f022_catalog;
 ALTER FUNCTION f02.decide_catalog_proposals(uuid[],text,text,uuid,uuid) OWNER TO f022_catalog;
-REVOKE ALL ON FUNCTION f02.catalog_actor(), f02.can_review_catalog(uuid), f02.submit_catalog_proposals(uuid,uuid,jsonb),
+REVOKE ALL ON FUNCTION f02.catalog_actor(), f02.can_review_catalog(uuid), f02.catalog_review_access(),
+  f02.submit_catalog_proposals(uuid,uuid,jsonb),
   f02.start_catalog_review(uuid[]), f02.mark_catalog_sample(uuid,uuid,text),
   f02.decide_catalog_proposals(uuid[],text,text,uuid,uuid) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION f02.catalog_actor(), f02.can_review_catalog(uuid), f02.submit_catalog_proposals(uuid,uuid,jsonb),
+GRANT EXECUTE ON FUNCTION f02.catalog_actor(), f02.can_review_catalog(uuid), f02.catalog_review_access(),
+  f02.submit_catalog_proposals(uuid,uuid,jsonb),
   f02.start_catalog_review(uuid[]), f02.mark_catalog_sample(uuid,uuid,text),
   f02.decide_catalog_proposals(uuid[],text,text,uuid,uuid) TO f01_runtime;
 
