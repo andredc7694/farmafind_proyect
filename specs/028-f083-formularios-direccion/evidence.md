@@ -15,3 +15,7 @@
 - Precarga (D-01 B: provincia), aviso «Tu propuesta está en revisión» con «Ver lo enviado» y «Corregir la propuesta» (D-02 A), y mapa más grande centrado con zoom de calle (16) + `invalidateSize()`.
 - Pruebas ejecutadas: `npx vitest run frontend/tests/f083/mi-farmacia.test.jsx frontend/tests/f071/mi-farmacia.test.jsx frontend/tests/f071/sugerencias.test.jsx frontend/tests/f072/revision-ubicaciones.test.jsx frontend/tests/geolocation/location-admin.test.jsx frontend/tests/f081/point-picker.test.jsx frontend/tests/pharmacies/private-profile.test.jsx` → **7 archivos, 51/51 en verde** (30.86 s).
 - Ajustes a pruebas heredadas: `f071/sugerencias.test.jsx` (nuevo zoom 16 y centro de `findCityCenter`) y `f072/revision-ubicaciones.test.jsx` (tras enviar se oculta el formulario y «Corregir la propuesta» reabre manteniendo la protección contra duplicados).
+
+## Fase 2 — Registrar mi farmacia (T011–T014)
+- Listas en `peru-address-options.js` (25 departamentos, 11 provincias de Ayacucho, 16 distritos importados de `HUAMANGA_DISTRICTS` sin duplicar); formulario en tarjeta, columna, textos de ayuda, D-05 A y estados explicados en «Mis solicitudes».
+- Pruebas ejecutadas: `npx vitest run frontend/tests/f083/registrar-farmacia.test.jsx frontend/tests/pharmacies/application-flow.test.jsx frontend/tests/pharmacies/application-return.test.jsx` → **3 archivos, 10/10 en verde** (12.86 s).
