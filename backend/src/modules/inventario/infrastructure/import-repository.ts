@@ -1,4 +1,5 @@
 import type { SqlClient } from '../../usuarios/contracts/tenant.js';
+import { formatDisplayTitle } from '../../medicamentos/contracts/display.js';
 import type { ReconciledImportRow, ImportIncident } from '../domain/importacion.js';
 import type { ImportRecord, ImportProfile, ImportSelectionMetadata, ImportHistoryRecord, ImportChange } from '../application/ports.js';
 
@@ -151,17 +152,23 @@ export class PgImportRepository {
 
   /** La confirmación registra cada movimiento con el motivo «Importación <id>» (ver ConfirmImport). */
   async changes(id: string): Promise<readonly ImportChange[]> {
-    const result = await this.client.query(`SELECT m.nombre,m.concentracion,m.presentacion,${isNew('v')} AS agregado,
+    const result = await this.client.query(`SELECT m.nombre,m.concentracion,m.presentacion,
+        m.forma_farmaceutica,m.laboratorio,m.marca,${isNew('v')} AS agregado,
         v.precio_antes_centavos,v.precio_despues_centavos,v.cantidad_antes,v.cantidad_despues
       FROM f02.movimiento v JOIN f02.medicamento m ON m.id=v.medicamento_id
-      WHERE v.farmacia_id=$1 AND v.motivo=$2 ORDER BY m.nombre,m.concentracion,m.presentacion,v.id LIMIT 5000`,
+      WHERE v.farmacia_id=$1 AND v.motivo=$2 ORDER BY m.nombre,m.concentracion,m.presentacion,m.laboratorio,v.id LIMIT 5000`,
     [this.pharmacyId, `Importación ${id}`]);
-    return result.rows.map(row => ({ nombre: String(row.nombre), concentracion: String(row.concentracion),
-      presentacion: String(row.presentacion), added: row.agregado === true,
+    return result.rows.map(row => ({
+      nombre: String(row.nombre), concentracion: String(row.concentracion), presentacion: String(row.presentacion),
+      formaFarmaceutica: String(row.forma_farmaceutica ?? ''),
+      laboratorio: formatDisplayTitle(String(row.laboratorio ?? '')),
+      marca: formatDisplayTitle(String(row.marca ?? '')),
+      added: row.agregado === true,
       priceBeforeCents: row.precio_antes_centavos === null ? null : Number(row.precio_antes_centavos),
       priceAfterCents: Number(row.precio_despues_centavos),
       quantityBefore: row.cantidad_antes === null ? null : Number(row.cantidad_antes),
-      quantityAfter: Number(row.cantidad_despues) }));
+      quantityAfter: Number(row.cantidad_despues),
+    }));
   }
 
   async transition(id: string, state: 'CONFIRMADA' | 'RECHAZADA' | 'EXPIRADA'): Promise<boolean> {

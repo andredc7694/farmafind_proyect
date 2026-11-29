@@ -4,12 +4,25 @@ import type { ImportIncident } from '../domain/importacion.js';
 import type { InventoryUnitOfWork, ImportSelectionMetadata } from './ports.js';
 import type { InventoryFileSelection } from '../domain/importacion.js';
 
+export interface PreviewReplacements {
+  readonly reemplazables: number;
+  readonly bloqueadosPorReservas: number;
+  readonly detalleBloqueados: readonly {
+    readonly medicamentoId: string;
+    readonly nombre: string;
+    readonly concentracion: string;
+    readonly presentacion: string;
+    readonly comprometidas: number;
+  }[];
+}
+
 export interface PreviewResult {
   readonly importacionId: string;
   readonly estado: 'VISTA_PREVIA';
   readonly filas: readonly ReconciledImportRow[];
   readonly errores: readonly { readonly fila: number; readonly codigo: string }[];
   readonly incidencias?: readonly ImportIncident[];
+  readonly reemplazos?: PreviewReplacements;
   readonly caducaEn: string;
 }
 
@@ -84,9 +97,27 @@ export class PreviewImport {
         headerDigest: createHash('sha256').update(JSON.stringify(parsed.headers)).digest(), mapping,
       } : undefined;
       const stored = reusable ? previous! : await ports.imports.create(digest, rows, metadata);
+      // F02.2 D-08: anunciar cuántos productos «sin laboratorio» se reemplazarán al confirmar (y cuáles tienen reservas abiertas).
+      const readyIds = [...new Set(rows.filter(row => row.errorCode === null && row.medicationId).map(row => row.medicationId!))];
+      let reemplazos: PreviewReplacements | undefined;
+      if (readyIds.length > 0 && ports.inventory?.findLegacyReplacements) {
+        const candidates = await ports.inventory.findLegacyReplacements(readyIds);
+        if (candidates.length > 0) {
+          const blocked = candidates.filter(c => c.committedQuantity > 0);
+          reemplazos = {
+            reemplazables: candidates.length - blocked.length,
+            bloqueadosPorReservas: blocked.length,
+            detalleBloqueados: blocked.map(c => ({
+              medicamentoId: c.medicationId, nombre: c.nombre, concentracion: c.concentracion,
+              presentacion: c.presentacion, comprometidas: c.committedQuantity,
+            })),
+          };
+        }
+      }
       return { importacionId: stored.id, estado: 'VISTA_PREVIA', filas: rows,
         errores: rows.filter(row => row.errorCode !== null).map(row => ({ fila: row.line, codigo: row.errorCode! })),
         incidencias: rows.flatMap(row => row.incidents ?? []),
+        ...(reemplazos ? { reemplazos } : {}),
         caducaEn: stored.expiresAt };
     });
   }
