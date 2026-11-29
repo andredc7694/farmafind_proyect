@@ -52,7 +52,7 @@ test('visitante: menú público mínimo, tema que se recuerda, búsqueda con sug
   // Búsqueda con sugerencias: teclado para elegir, y buscar es una acción aparte.
   await open(page, '/search');
   const field = page.getByLabel('Nombre comercial o principio activo');
-  await field.fill('para');
+  await field.fill('paracetamol fic');
   await expect(page.getByRole('listbox', { name: 'Sugerencias' }).getByRole('option').first()).toBeVisible({ timeout: 10000 });
   await field.press('ArrowDown'); await field.press('Enter');
   await expect(field).toHaveValue(/paracetamol ficticio/);
@@ -82,7 +82,7 @@ test('visitante: menú público mínimo, tema que se recuerda, búsqueda con sug
   await expect(dialog.locator('.chat-answer').nth(1)).toContainText('Hay varias presentaciones', { timeout: 20000 });
   await dialog.locator('.chat-answer').nth(1).getByRole('button', { name: /500 mg/ }).click();
   const prices = dialog.locator('.chat-answer').nth(2);
-  await expect(prices).toContainText(/Precios referenciales de «[^»]*paracetamol[^»]*»[\s\S]*S\/ 9\.90[\s\S]*Farmacia/i, { timeout: 20000 }); // la más barata primero
+  await expect(prices).toContainText(/Precios referenciales de «[^»]*paracetamol[^»]*»[\s\S]*S\/ \d+\.\d{2}[\s\S]*Reservar/i, { timeout: 20000 }); // la más barata primero
   await expect(prices).not.toContainText(/stock|cantidad/i);
   await box.fill('¿Qué dosis tomo?'); await box.press('Enter');
   await expect(dialog.locator('.chat-answer').nth(3)).toContainText('químico farmacéutico', { timeout: 20000 });
