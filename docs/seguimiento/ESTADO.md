@@ -1,13 +1,14 @@
 # Estado del proyecto FarmaFind
 
-**Fecha:** 2026-11-29 · **Rama de trabajo:** `feat/f022-identidad-producto-catalogo` (unida con `main` `4e82cbd` por merge, en worktree `.cache/wt-feat-f022-identidad-producto-catalogo`) · **Último PR integrado en `main`:** PR #28 (`4e82cbd`, higiene pre-F09).
+**Fecha:** 2026-11-29 · **Rama de trabajo:** `feat/f090-base-datos-produccion` (desde `main` `49e7e29`, en worktree `.cache/wt-feat-f090-base-datos-produccion`) · **Último PR integrado en `main`:** PR #29 (`49e7e29`, spec 020 F02.2 catálogo).
 
 ## Resumen actual (2026-11-28)
 - **Aceptados e integrados en `main` (PR #4 a #27):** F02.1 (#4), F01.1 (#5, #14), F04.1 (#6), F08.1 (#7), F01.2 (#8), Revisión integrada TEST/DEMO (#9), CI GitHub Actions (#10), enmienda F02.1/T046 (#11), burbuja asistente F06.1 (#12), F025-FR-029 (#13), F07.1 (#15), F03.1 (#16), F03.2 (#17), F07.2 (#18), F06.2 (#19), Sprint 2 validación (#21, #22), fix CI F08.1 (#23), F08.2 (#24), F01.3 (#25, #26) y **F08.3 (#27)**.
 - **F02.5:** **ACEPTADO CON OBSERVACIONES** (PR #20, `b0557d5`, alcance TEST/DEMO). T046, T057 y T063 marcadas. Siguen pendientes las 2806 filas excluidas de importación (pasan a la spec 020) y **F025-RF23** (aplazada al paso 3 del plan hacia el despliegue).
 - **Sin aceptar:** **F06.1** (T030 y T044 pendientes, sin fuente clínica con revisor). **F08 (spec 011)** quedó cerrada como **SUPERSEDIDA por F08.1 (#7), F08.2 (#24) y F08.3 (#27)** (aprobado por Andre el 2026-11-28).
 - **Spec 020 (paso 2 del plan, ACEPTADA CON OBSERVACIONES el 2026-11-29):** `feat/f022-identidad-producto-catalogo` al día con `main` `4e82cbd`. Plan, T001–T025, 4 SQL y D-13/D-14/D-15 = A aprobados el 2026-11-29. Observaciones O-1 y O-2 corregidas (`dd01afe`) y hallazgo E2E del asistente resuelto (`4001a64`, `ab6c946`, Opción A + caso mixto + seguro contra bucles, 152/152 unitarias). Pruebas: RLS F01 149/149, F02/F02.2 33/33, F03 9/9, F04 37/37, F07 9/9, F03.2 35/35, F07.2 15/15, frontend 335/335, contratos 80/80, `check` 358 archivos, E2E **21/21** (`a11y` 4/4, `f081-experience` 8/8, `f022-catalog` 3/3, `f011-identity` 6/6). Aceptación registrada en `acceptance.md` (T023); listo para PR hacia `main` y preparación T005 de la DEMO (T007 queda pendiente de autorización aparte).
-- **Siguiente número libre de spec:** **029** (`028` = F08.3).
+- **Siguiente número libre de spec:** **030** (`029` = F09.0 base de datos para producción, en revisión).
+- **Spec 029 (paso 3 del plan — Base de datos para uso real, en revisión el 2026-11-29):** `feat/f090-base-datos-produccion` desde `main` `49e7e29`. Solo revisión, especificación (`spec.md`, `plan.md`, `tasks.md`) y 6 SQL propuestos en `specs/029-f090-base-datos-produccion/sql/` (nada aplicado en `backend/migrations`, ni DEMO ni `farmafind_f01_test`). Revisión Gate 6 completa (62 funciones `SECURITY DEFINER` activas: 10 OK, 17 OBSERVACIÓN, 35 RIESGO resueltos en propuestas), clasificación `(a)`/`(b)` de `f025`, diseño de migrador único + BOOT/GLO + backup/restore, y especificación + SQL de `F025-RF23`. Pruebas reales en bases efímeras: simulación producción PG 18.6 `NOSUPERUSER` 8/8 OK (Gate 6 = 0/64 violaciones), RLS F01 149/149, F02/F02.1/F02.2 21/21, F03 9/9, F04 32/32, F07 9/9 (con 6 SQL propuestos), F025 `verify-rls` 46/46 + `verify-application-commands` 51/51 + `verify-private-profile` 12/12 (con 6 SQL propuestos), F05 RLS 4/4 escenarios OK (`p95=19.5 ms`, `p99=24.3 ms`, 100 eventos 2 publicadores `28.0 ms`; la corrida sin modificar de `notifications.rls.test.ts` falló en línea 5 por exigir `/farmafind_f01_test`, registrada como decisión D-08). **Detenido esperando aprobación de Andre (`spec.md`, `plan.md`, `tasks.md`, `D-01`–`D-08` y los 6 SQL).**
 - **Excepción de seguridad `SEC-EXC-DEV-2026-001`:** **RESUELTA** (aprobado por Andre el 2026-11-28; aviso `GHSA-fc5q-39xc-vjpf` retirado oficialmente el `2026-11-18T15:38:56Z`; `npm audit` en 0 vulnerabilidades en todo el proyecto y workspaces; evidencia en `docs/evidencias/integration/ghsa-fc5q-39xc-vjpf-2026-11-28.json`).
 - **Decisiones de Andre para el despliegue:** Andre decidió usar **APIs reales de IA (Gemini), mapas y correo (SES) al menor costo**, con interruptor, límite de gasto y respaldo simulado, y **comprar un dominio**. Hasta llegar a cada puerta de gasto y aprobación, sigue vigente el límite de US$0 y no se crea ningún recurso de pago ni de AWS.
 
@@ -41,6 +42,7 @@
 | 026 F08.2 Interfaz gral. | ✔ 2026-11-28 | ✔ D-01/02=A, D-03=B | ✔ | ✔ 22/22 | ✔ | ✔ | — | ✔ ACEPTO 2026-11-28 (#24) |
 | 027 F01.3 Quitar avatar | ✔ 2026-11-28 | ✔ D-01=400 | ✔ | ✔ 14/14 | ✔ | ✔ | — | ✔ ACEPTO 2026-11-28 (#25, #26) |
 | 028 F08.3 Formularios dir. | ✔ 2026-11-28 | ✔ D-01..05 | ✔ | ✔ 20/20 | ✔ | ✔ | — | ✔ ACEPTO 2026-11-28 (#27) |
+| 029 F09.0 BD producción | Borrador 2026-11-29 | D-01..08 pendientes | Borrador + 6 SQL propuestos | Borrador 13 tareas | — | Pendiente de aprobación | — | — |
 
 ## Estado de las funcionalidades
 | Fase | Estado |
