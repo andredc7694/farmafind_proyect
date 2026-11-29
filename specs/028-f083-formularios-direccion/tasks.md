@@ -29,5 +29,5 @@ Casilla marcada solo con evidencia real en `evidence.md`. Commit local (y push a
 ## Fase 4 — Cierre
 - [X] T017 Revisión visual en la copia 3001/5174 (127.0.0.1): tema claro, oscuro y 360 px de las tres pantallas; capturas en `evidence.md` (FR-018, SC-007).
 - [X] T018 Regresión: `vitest run frontend/tests`, build del frontend, `npm run check`, contratos y recorrido vivo en 3001/5174; resultados reales en `evidence.md` (E2E heredados `a11y`/`f011`/`f081` quedan para el cierre tras revisión visual).
-- [ ] T019 Converge contra la spec, `docs/seguimiento/ESTADO.md` al día, push de la rama y apagado/limpieza de la copia temporal (la copia 3001/5174 queda encendida para revisión de Andre).
-- [ ] T020 **Aceptación de Andre** (ACEPTO / ACEPTO CON OBSERVACIONES / RECHAZO) en `acceptance.md`. **Solo la marca Andre.**
+- [X] T019 Converge contra la spec, `docs/seguimiento/ESTADO.md` al día, push de la rama y apagado/limpieza de la copia temporal (copia 3001/5174 apagada; Redis `farmafind-f083-redis` en 6391 eliminado; borradas solo la base `farmafind_f01_test_d5f9239e200f` y sus roles `ff_f083c_*`).
+- [X] T020 **Aceptación de Andre:** «ACEPTO — Andre, 2026-11-28, tras revisión visual en la copia 3001/5174 con las cuentas de dueño, cliente y revisor» (ver `acceptance.md`).

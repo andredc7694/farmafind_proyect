@@ -33,3 +33,16 @@
   - Mi farmacia: precarga `Av. Los Incas 719` y `Huamanga`; mapa `1080×544 px` con `zoom 16` centrado en Huamanga; 0 desbordes en 360 px.
   - Registrar mi farmacia: listas dependientes (25/11/16), borrador en mayúsculas y borrador fuera de lista, explicación en lenguaje sencillo en «Mis solicitudes»; 0 desbordes en 360 px.
   - Mi perfil: botón `✓ Guardado` desactivado y aviso `✓ Tu nombre se actualizó.`; 0 desbordes en 360 px.
+
+## E2E heredados (2026-11-28, contra 5174/3001 con Redis propio 127.0.0.1:6391)
+- `frontend/e2e/f011-identity.spec.js` → **6/6 en verde** (54.4 s; base efímera `farmafind_f01_test_394e75895b08` creada y borrada por el arnés).
+- `frontend/e2e/f081-experience.spec.js` → **8/8 en verde** (base efímera `farmafind_f01_test_985ca62fd4de` creada y borrada por el arnés; Redis propio `127.0.0.1:6391` con `DBSIZE = 6`).
+- `frontend/e2e/a11y.spec.js` → **4/4 en verde** (0 violaciones axe en las 30 pantallas en tema claro y oscuro, incluida `panel · Mi farmacia`).
+- Expectativas viejas actualizadas sin quitar comprobaciones (dejadas atrás por el commit `4469ab8` que reemplazó «Datos guardados.» y «Clave cambiada. Las demás sesiones se cerraron.» por avisos específicos):
+  - `frontend/e2e/f011-identity.spec.js` (líneas 187 y 194): `/Tu nombre se actualizó\./` y `/Tu contraseña se cambió y se cerraron las demás sesiones\./`.
+  - `frontend/e2e/f081-experience.spec.js` (línea 169): `/Tu nombre se actualizó\./`.
+
+## Limpieza (T019)
+- Copia 3001/5174 apagada (procesos detenidos).
+- Contenedor Redis de pruebas `farmafind-f083-redis` (puerto 6391) detenido y eliminado.
+- Borradas solo la base `farmafind_f01_test_d5f9239e200f` y los roles `ff_f083c_auth_d5f9239e200f` y `ff_f083c_runtime_d5f9239e200f`; intactas `farmafind_f01_test_d0570879cf41` (DEMO) y `farmafind_f01_test_0e5a2f669e60` (técnica).

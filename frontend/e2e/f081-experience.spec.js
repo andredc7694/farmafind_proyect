@@ -166,7 +166,7 @@ test('cliente: ve su cuenta y sus reservas, nunca paneles de farmacia, y su tema
   await second.page.goto('/mi-perfil');
   await second.page.getByLabel('Nombre', { exact: true }).fill('Cliente ficticio F08.2');
   await second.page.getByRole('button', { name: 'Guardar datos' }).click();
-  await expect(second.page.getByText('Datos guardados.')).toBeVisible();
+  await expect(second.page.getByText(/Tu nombre se actualizó\./)).toBeVisible();
   expect(await second.page.evaluate(async () => (await (await fetch('/api/v1/me/profile', { credentials: 'same-origin' })).json()).theme)).toBe('OSCURO');
   expect(await theme(second.page)).toBe('dark');
   expect(await status(second.page, `/api/v1/farmacias/${alfaId}/reservas/resumen`)).toBe(403);

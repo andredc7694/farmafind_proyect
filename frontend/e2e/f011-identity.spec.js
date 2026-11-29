@@ -184,13 +184,13 @@ test('perfil: editar datos, cambiar la clave y ver las sesiones propias', async 
   await page.getByLabel('Nombre', { exact: true }).fill('Cliente ficticio');
   await expect(page.getByRole('main').getByLabel('Tema')).toHaveCount(0);
   await page.getByRole('button', { name: 'Guardar datos' }).click();
-  await expect(page.getByText('Datos guardados.')).toBeVisible();
+  await expect(page.getByText(/Tu nombre se actualizó\./)).toBeVisible();
   await expect(page.getByText(/rol|permiso/i)).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'Mis sesiones' }).getByRole('list').getByText('Esta sesión —')).toBeVisible();
   await page.getByLabel('Clave actual', { exact: true }).fill(newClientPassword);
   await page.getByLabel('Clave nueva (mínimo 12 caracteres)').fill('Clave-Perfil-Cliente-3');
   await page.getByLabel('Repite la clave nueva').fill('Clave-Perfil-Cliente-3');
   await page.getByRole('button', { name: 'Cambiar clave' }).click();
-  await expect(page.getByText('Clave cambiada. Las demás sesiones se cerraron.')).toBeVisible();
+  await expect(page.getByText(/Tu contraseña se cambió y se cerraron las demás sesiones\./)).toBeVisible();
   await expect(page.getByText('Clave-Perfil-Cliente-3')).toHaveCount(0);
 });
