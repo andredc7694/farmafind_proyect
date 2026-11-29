@@ -8,13 +8,13 @@ const contracts=[
   ['specs/001-f00-bootstrap-proyecto/contracts/bootstrap.openapi.yaml',''],
   ['specs/002-f01-identidad-multitenant/contracts/identity.openapi.yaml','/api/v1'],
   ['specs/003-f02-catalogo-inventario/contracts/inventory.openapi.yaml','/api/v1'],
-  // F03.1 (spec 022): versión enmendada del contrato F03 (la carpeta 004 aprobada no se edita).
-  ['specs/023-f032-busqueda-texto-completo/contracts/public-search.openapi.yaml','/api/v1'],
+  // F02.2 (spec 020): contrato F03 0.4.0 con laboratorio, marca y formaFarmaceutica.
+  ['specs/020-f022-identidad-producto-catalogo/contracts/public-search.openapi.yaml','/api/v1'],
   ['specs/005-f04-reservas/contracts/reservations.openapi.yaml',''],
   ['specs/006-f05-notificaciones/contracts/notifications.openapi.yaml',''],
   ['specs/007-f06-asistente-ia/contracts/assistant.openapi.yaml',''],
-  // F06.2 (spec 025): contrato de conversación 2.0.0 (la carpeta 009 aprobada no se edita).
-  ['specs/025-f062-asistente-mejorado/contracts/conversation.openapi.yaml',''],
+  // F02.2 (spec 020): contrato de conversación 2.1.0 con laboratorio, marca y formaFarmaceutica.
+  ['specs/020-f022-identidad-producto-catalogo/contracts/conversation.openapi.yaml',''],
 ];
 const routeFiles=[
   ['backend/src/bootstrap/health.ts',''],
@@ -24,6 +24,7 @@ const routeFiles=[
   ['backend/src/modules/usuarios/presentation/admin-memberships-router.ts','/api/v1'],
   ['backend/src/modules/usuarios/presentation/platform-authorization-router.ts','/api/v1'],
   ['backend/src/modules/medicamentos/presentation/catalog-router.ts','/api/v1'],
+  ['backend/src/modules/medicamentos/presentation/catalog-proposals-router.ts','/api/v1'],
   ['backend/src/modules/inventario/presentation/inventory-router.ts','/api/v1'],
   ['backend/src/modules/inventario/presentation/import-router.ts','/api/v1'],
   ['backend/src/modules/busqueda/presentation/public-search-router.ts','/api/v1'],
@@ -81,7 +82,19 @@ function implementedOperations(file,prefix){
   return operations;
 }
 
-if (process.argv.includes('--f081-contract') || process.argv.includes('--f081-routes')) {
+if (process.argv.includes('--f022-contract') || process.argv.includes('--f022-routes')) {
+  // F02.2 (specs/020): 7 operaciones de propuestas de catálogo, revisión por lotes y acceso del revisor.
+  const file='specs/020-f022-identidad-producto-catalogo/contracts/catalog.openapi.yaml';
+  const operations=contractOperations(file,'/api/v1');
+  assert.equal(operations.length,7,'El inventario propuesto F02.2 cambió; revisar contrato');
+  assert.equal(new Set(operations).size,operations.length,'Operación F02.2 duplicada');
+  if(process.argv.includes('--f022-routes')){
+    const implemented=new Set(implementedOperations('backend/src/modules/medicamentos/presentation/catalog-proposals-router.ts','/api/v1'));
+    const missing=operations.filter(operation=>!implemented.has(operation));
+    assert.deepEqual(missing,[],`F02.2: rutas pendientes: ${missing.join(', ')}`);
+    console.log(`Contrato F02.2: ${operations.length} operaciones documentadas con ruta Express.`);
+  } else console.log(`Contrato F02.2: ${operations.length} operaciones documentadas; implementación pendiente.`);
+} else if (process.argv.includes('--f081-contract') || process.argv.includes('--f081-routes')) {
   // F08.1 (specs/016): tres lecturas nuevas; las rutas se exigen con --f081-routes.
   const file='specs/016-f081-experiencia-integrada/contracts/experience.openapi.yaml';
   const operations=contractOperations(file,'/api/v1');

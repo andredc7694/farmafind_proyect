@@ -27,6 +27,9 @@ import { createPlatformAuthorizationRouter } from './modules/usuarios/presentati
 import { ListCatalog } from './modules/medicamentos/application/list-catalog.js';
 import { createCatalogRouter } from './modules/medicamentos/presentation/catalog-router.js';
 import { AuthorizedCatalogReader } from './modules/medicamentos/infrastructure/authorized-catalog.js';
+import { ManageCatalogProposals } from './modules/medicamentos/application/catalog-proposals.js';
+import { PgCatalogProposalsRepository } from './modules/medicamentos/infrastructure/catalog-proposals-repository.js';
+import { createCatalogProposalsRouter } from './modules/medicamentos/presentation/catalog-proposals-router.js';
 import { PgInventoryTenantRunner } from './modules/inventario/infrastructure/tenant-unit-of-work.js';
 import { ManualInventory } from './modules/inventario/application/manual-review.js';
 import { createInventoryRouter } from './modules/inventario/presentation/inventory-router.js';
@@ -210,6 +213,8 @@ export async function createLocalIdentityApp(config: LocalIdentityRuntimeConfig,
     }
     app.use('/api/v1', createPlatformAuthorizationRouter(identity, platformManagement, http));
     app.use('/api/v1', createCatalogRouter(new ListCatalog(new AuthorizedCatalogReader(tenantTransactions)), http));
+    app.use('/api/v1', createCatalogProposalsRouter(
+      new ManageCatalogProposals(new PgCatalogProposalsRepository(tenantTransactions)), http));
     const inventoryTransactions = new PgInventoryTenantRunner(tenantTransactions);
     if (config.search) {
       redisClient = createClient({ url: config.search.redisUrl, socket: { connectTimeout: config.search.cacheTimeoutMs,
