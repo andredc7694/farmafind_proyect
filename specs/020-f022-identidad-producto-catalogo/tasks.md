@@ -1,6 +1,6 @@
 # Tasks: F02.2 (casilla solo con evidencia real en evidence.md)
 
-**Estado**: **aprobadas por Andre el 2026-11-29** (junto con `plan.md`, los 4 SQL y D-13..D-15 = A; ver `approval.md`). Implementación principal completada y probada en bases efímeras; pendientes solo pasos de DEMO/E2E Playwright y aceptación humana de Andre (T005, T007 ejecución DEMO, T020, T023).
+**Estado**: **ACEPTO CON OBSERVACIONES** por Andre el 2026-11-29 (ver `acceptance.md`). Observaciones O-1 y O-2 corregidas, hallazgo del asistente en E2E resuelto (Opción A + caso mixto + seguro contra bucles), E2E completos (21/21) en copia 3001/5174 con Redis de pruebas 6391. Pendientes solo T005 (aplicación en DEMO tras permiso de apagado) y T007 (ejecución de `grant-catalog-reviewer.mjs` en DEMO con autorización aparte).
 **Orden**: preparación → datos y seguridad → identidad → reimportación → proponer → revisar → mostrar → cierre. Un commit por lote probado.
 
 ## Preparación
@@ -41,7 +41,7 @@
 - [X] T025 Validación fila por fila al proponer: pantalla y respuesta con `excluidas` y motivo por fila (incluido un lote con todas las filas excluidas) (FR-012).
 
 ## Cierre
-- [ ] T020 E2E Playwright en la copia temporal 3001/5174 (copia ya encendida y probada por HTTP; falta corrida Playwright + axe si Andre la pide antes del PR) (SC-001, SC-004, SC-005).
-- [X] T021 Regresión completa con resultados reales (`check`, build, contratos, F01–F04 y F07 RLS, F02.2, F03.2, F07.2, frontend 334/334) (FR-013).
+- [X] T020 E2E Playwright en la copia temporal 3001/5174 con Redis propio de pruebas 6391: `a11y.spec.js` 4/4 (0 violaciones en 30 escaneos), `f081-experience.spec.js` 8/8, `f022-catalog.spec.js` 3/3 (incl. axe en `/admin/catalogo/propuestas`), `f011-identity.spec.js` 6/6 (total **21/21**; ver `evidence.md`) (SC-001, SC-004, SC-005).
+- [X] T021 Regresión completa con resultados reales (`check`, build, contratos, F01–F04 y F07 RLS, F02.2, F03.2, F07.2, asistente 152/152, frontend 335/335) (FR-013).
 - [X] T022 Revisión de seguridad de las migraciones y del reemplazo; `evidence.md` y `ESTADO.md` actualizados (FR-010, FR-014).
-- [ ] T023 Aceptación de Andre en `acceptance.md` (**solo Andre decide**). Después: PR y merge; DEMO con copia de seguridad previa, reinicio por Andre, foto en solo lectura y, con su aprobación aparte, permiso de revisor de catálogo.
+- [X] T023 Aceptación de Andre registrada en `acceptance.md` el 2026-11-29 (`ACEPTO CON OBSERVACIONES`, O-1 y O-2 corregidas antes del merge). Después: PR y merge; DEMO con copia de seguridad previa, reinicio por Andre, foto en solo lectura y, con su aprobación aparte, permiso de revisor de catálogo (T007).

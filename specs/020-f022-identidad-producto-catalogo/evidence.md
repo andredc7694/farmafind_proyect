@@ -41,3 +41,16 @@ Aprobación registrada en `approval.md` el 2026-11-29 (plan, T001–T025, 4 SQL 
 | Frontend completo (`vitest run frontend/tests/ --exclude **/*.spec.js --maxWorkers=2`) | **334/334** (63 archivos) |
 | `backend/tests/geolocation/migrations.test.ts` | Estáticas locales **3/3** (2 de PostgreSQL omitidas porque apuntan fijas a `farmafind_f01_test`). **Confirmación CI:** hoy `.github/workflows/ci.yml` NO ejecuta `geolocation/migrations.test.ts` ni en `static-unit` (`f07 unit` no la incluye) ni en `postgres-rls` (solo corre F01, F02 y F03). |
 | Copia temporal 3001/5174 (`http://127.0.0.1:5174/`, DB efímera `farmafind_f01_test_bbc504ed131c` con respaldo DEMO restaurado + migraciones + datos ficticios F02.2) | Encendida y comprobada: `/health` 200, web 200, búsqueda por marca `panadol` 2 exactas (`Panadol · Laboratorio Bago · tableta`), `paracetamol bago` 2 exactas, `aciclovir` 32 (datos restaurados DEMO), asistente `alternativa mas barata de amoxal 500 mg` (`caja x 30`) devuelve 2 tarjetas v2.1 (`Genfar`), `/plataforma/catalogo/acceso` sin MFA devuelve `FALTA_SEGUNDO_FACTOR`. |
+
+
+## Cierre tras revisión de Andre (2026-11-29): O-1, O-2, hallazgo E2E del asistente y T020/T023
+
+| Verificación | Resultado real |
+|---|---|
+| O-1 y O-2 en `ProposePending.jsx` + `f022-catalog-ui.test.jsx` (`dd01afe`) | Frontend completo **63/63 archivos · 335/335 pruebas**, `npm run check` verde |
+| Hallazgo en E2E (`f081-experience.spec.js`): bucle en aclaración del asistente al convivir ofertas antiguas sin forma y nuevas con forma (`tableta`). Aprobada Opción A + caso mixto («Ver todas», sin botón para «sin forma») + seguro contra bucles (`4001a64`, `ab6c946`, solo TypeScript, sin tocar SQL) | Suite unitaria del asistente (F06.1, F06.2, F02.2 con casos obligatorios a, b, c, d, e): **18/18 archivos · 152/152 pruebas**, `npm run check` **358 archivos JS** |
+| E2E `a11y.spec.js` contra `http://127.0.0.1:5174` (Redis de pruebas `6391`, nunca el de la DEMO) | **4/4 pasaron** (0 violaciones en 30 escaneos claro/oscuro) |
+| E2E `f081-experience.spec.js` contra `http://127.0.0.1:5174` (Redis `6391`) | **8/8 pasaron**. Expectativas actualizadas sin quitar comprobaciones para convivir con la copia restaurada de la DEMO: (1) prefijo de autocompletado `para` → `paracetamol fic` porque la DEMO ya contiene `paracetamol` antes que `paracetamol ficticio`; (2) expresión de precio del asistente `S/ 9.90` → `S/ \d+\.\d{2}…Reservar` porque la DEMO tiene farmacias reales más baratas (`S/ 3.60`) que el `S/ 9.90` ficticio. |
+| E2E `f022-catalog.spec.js` contra `http://127.0.0.1:5174` (Redis `6391`) | **3/3 pasaron** (subida CSV con `Vial`→`Inyectable`, O-1/O-2, proponer pendientes, aviso 2FA y alta 2FA en Mi perfil → Seguridad, axe sin violaciones en `/admin/catalogo/propuestas`, revisión de muestra y aprobación por lote, reimportación, búsqueda por marca y laboratorio con mayúscula inicial D-14) |
+| E2E `f011-identity.spec.js` contra `http://127.0.0.1:5174` (Redis `6391`) | **6/6 pasaron** (45,2 s) |
+| Aceptación T023 (`acceptance.md`) | `ACEPTO CON OBSERVACIONES — Andre, 2026-11-29` |
