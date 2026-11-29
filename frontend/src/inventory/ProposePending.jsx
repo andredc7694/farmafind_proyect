@@ -58,6 +58,7 @@ export function ProposePending({ pharmacyId, importacionId, rows, client = defau
 
   const merged = initialGroups.map(g => ({ ...g, ...(edits[g.key] ?? {}) }));
   const missingIngredient = merged.filter(g => String(g.principioActivo ?? '').trim().length < 2).length;
+  const missingFormCount = merged.filter(g => !g.formaFarmaceutica).length;
   const pages = Math.max(1, Math.ceil(merged.length / PAGE_SIZE));
   const currentPage = Math.min(page, pages - 1);
   const visible = merged.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE);
@@ -103,17 +104,19 @@ export function ProposePending({ pharmacyId, importacionId, rows, client = defau
   }
 
   return <section className="surface-card propose-pending" aria-labelledby="propose-pending-title">
-    <h4 id="propose-pending-title">Proponer los pendientes al catálogo ({initialGroups.length} productos distintos)</h4>
-    <p>Estos productos aún no existen en el catálogo. Al proponerlos, el revisor de plataforma los valida y luego podrás volver a importar tu archivo sin duplicarlos.</p>
+    <h4 id="propose-pending-title">Proponer los pendientes al catálogo ({initialGroups.length} {initialGroups.length === 1 ? 'producto distinto' : 'productos distintos'})</h4>
+    <p>{initialGroups.length === 1
+      ? 'Este producto todavía no existe en FarmaFind. Si lo propones y el administrador de la plataforma lo aprueba, podrás volver a importar tu archivo y se agregará a tu inventario. Si lo excluyes, no aparecerá en tu farmacia.'
+      : `Estos ${initialGroups.length} productos todavía no existen en FarmaFind. Si los propones y el administrador de la plataforma los aprueba, podrás volver a importar tu archivo y se agregarán a tu inventario. Si los excluyes, no aparecerán en tu farmacia.`}</p>
     {!open && <button type="button" onClick={() => setOpen(true)}>Proponer los pendientes ({initialGroups.length})</button>}
     {open && <>
-      <div className="proposal-bulk-bar">
+      {missingFormCount > 0 && <div className="proposal-bulk-bar">
         <label htmlFor="bulk-form-select">Asignar forma a los «Sin forma»:</label>
         <select id="bulk-form-select" value={bulkForm} onChange={e => setBulkForm(e.target.value)}>
           {DOSAGE_FORM_OPTIONS.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
         </select>
         <button type="button" className="secondary-button" disabled={!bulkForm} onClick={applyBulkFormToEmpty}>Aplicar a vacíos</button>
-      </div>
+      </div>}
       {missingIngredient > 0 && <p role="status">Completa el principio activo en {missingIngredient} {missingIngredient === 1 ? 'producto' : 'productos'} (sin él no aparecen en la búsqueda pública).</p>}
       <div className="table-scroll"><table className="data-table">
         <caption>Productos pendientes de catálogo para proponer</caption>

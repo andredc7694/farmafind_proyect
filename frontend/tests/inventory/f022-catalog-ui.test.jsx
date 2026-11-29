@@ -25,7 +25,13 @@ describe('F02.2 · pantallas de propuestas, revisión por lotes, segundo factor 
       },
     ];
     render(<ProposePending pharmacyId="ph-1" importacionId="imp-1" rows={rows} client={{ submitChunked }} />);
+    // O-2: texto explicativo claro arriba
+    expect(screen.getByText(/todavía no existe en FarmaFind/i)).toBeTruthy();
+    expect(screen.getByText(/Si lo excluyes, no aparecerá en tu farmacia/i)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Proponer los pendientes/i }));
+    // O-1: como la fila no tiene forma, sí aparece el atajo «Asignar forma a los "Sin forma"»
+    expect(screen.getByLabelText(/Asignar forma a los/i)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Aplicar a vacíos/i })).toBeTruthy();
     const sendBtn = screen.getByRole('button', { name: /Enviar 1 propuesta/i });
     expect(sendBtn.disabled).toBe(true); // falta principio activo
     expect(screen.getByText(/Sierra Farma/i)).toBeTruthy();
@@ -36,6 +42,19 @@ describe('F02.2 · pantallas de propuestas, revisión por lotes, segundo factor 
 
     await waitFor(() => expect(screen.getByText(/1 excluidas/i)).toBeTruthy());
     expect(screen.getByText(/Forma farmacéutica no reconocida/i)).toBeTruthy();
+  });
+
+  it('O-1 / O-2 · si todas las filas tienen forma farmacéutica, oculta «Asignar forma a los "Sin forma"» y muestra el texto plural', () => {
+    const rows = [
+      { line: 2, errorCode: 'REFERENCIA_NO_CONCILIADA', producto: { nombre: 'Naproxeno', concentracion: '550 mg', presentacion: 'Caja x 20', clasificacion: 'Venta libre', formaFarmaceutica: 'tableta', laboratorio: 'Bayer', marca: 'Apronax', principioActivo: 'naproxeno' } },
+      { line: 3, errorCode: 'REFERENCIA_NO_CONCILIADA', producto: { nombre: 'Azitromicina', concentracion: '500 mg', presentacion: 'Caja x 3', clasificacion: 'Venta con receta', formaFarmaceutica: 'tableta', laboratorio: 'Pfizer', marca: 'Zitromax', principioActivo: 'azitromicina' } },
+    ];
+    render(<ProposePending pharmacyId="ph-1" importacionId="imp-2" rows={rows} client={{ submitChunked: vi.fn() }} />);
+    expect(screen.getByText(/Estos 2 productos todavía no existen en FarmaFind/i)).toBeTruthy();
+    expect(screen.getByText(/Si los excluyes, no aparecerán en tu farmacia/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Proponer los pendientes/i }));
+    expect(screen.queryByLabelText(/Asignar forma a los/i)).toBeNull();
+    expect(screen.queryByRole('button', { name: /Aplicar a vacíos/i })).toBeNull();
   });
 
   it('T014 · MyProposals muestra conteos, laboratorio, marca y vínculo automático D-09', async () => {
