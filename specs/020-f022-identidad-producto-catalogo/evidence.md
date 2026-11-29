@@ -21,3 +21,23 @@ Rama `feat/f022-identidad-producto-catalogo` unida con `main` `4e82cbd` (merge `
 
 Hashes SHA-256 (sobre LF): f02_007 `E3887FDC…BCD3` (igual que `7f2d974`), f02_008 `44A92814B8B2EFCEE56B1C701165EA416A45F0466E8430D33825BCE1EC0ED698` (antes `9551A52F…063E`), f03_004 `3EDF5C02…8B45` (igual), f07_011 `9AFE1884…8E58` (igual).
 Nota: el rol de clúster `f022_catalog` (NOLOGIN, sin privilegios fuera de las bases efímeras) quedó creado en el clúster de pruebas, como los demás roles `f0*` de migraciones; no da acceso a ninguna base de la DEMO.
+
+## Implementación y pruebas tras aprobación de Andre (2026-11-29)
+Aprobación registrada en `approval.md` el 2026-11-29 (plan, T001–T025, 4 SQL literales con SHA-256 verificados, D-13 = A, D-14 = A, D-15 = A). Trabajado únicamente en `.cache/wt-feat-f022-identidad-producto-catalogo`, solo bases efímeras (DEMO y `farmafind_f01_test` intactas; `load-demo-catalog.mjs` y `grant-catalog-reviewer.mjs` no ejecutados).
+
+| Verificación | Resultado real |
+|---|---|
+| Copia literal + SHA-256 de los 4 SQL en `backend/migrations` + listas cerradas (`F02_APPROVED`, `F03_APPROVED`, `F07_APPROVED`) | `f022-migrations.test.ts` **2/2**, `f071-migrations.test.ts` **4/4** |
+| `npm run check` | correcto (**357 archivos JS**, TypeScript estricto y límites modulares) |
+| `npm run build` | correcto (backend `tsc` + frontend Vite `dist/` en 2,48 s) |
+| Contratos OpenAPI | `verify:contracts` **41/41** (búsqueda 0.4.0, conversación 2.1.0), `verify:contracts:f011` **26/26**, `verify:contracts:f041` **3/3**, `verify:contracts:f081` **3/3**, `verify:contracts:f022` **7/7** |
+| Pruebas de identidad F02.2 (unitarias, HTTP, búsqueda, asistente) | `f022-identity.test.ts` **5/5**, `f022-proposals.http.test.ts` **4/4**, `f022-search-identity.test.ts` **3/3**, `f022-assistant-identity.test.ts` **1/1**, `f021-detector.test.ts` **8/8**, `f022-catalog-ui.test.jsx` **5/5** |
+| RLS F01 (base efímera) | **149/149** (22 archivos) |
+| RLS F02 + F02.1 + F02.2 + D-08 (base efímera) | **33/33** (6 archivos: `rls-foundation`, `f021-*`, `f022-rls` 3/3, `f022-d08-reimport` 3/3) |
+| RLS F03 (base efímera) | **9/9** (2 archivos) |
+| RLS F04 (base efímera) | **37/37** (5 archivos) |
+| RLS F07 (base efímera) | **9/9** (1 archivo) |
+| Verificadores PostgreSQL reales (bases efímeras, borradas) | `verify-f032-search.mjs` **35/35**, `verify-f072.mjs` **15/15** |
+| Frontend completo (`vitest run frontend/tests/ --exclude **/*.spec.js --maxWorkers=2`) | **334/334** (63 archivos) |
+| `backend/tests/geolocation/migrations.test.ts` | Estáticas locales **3/3** (2 de PostgreSQL omitidas porque apuntan fijas a `farmafind_f01_test`). **Confirmación CI:** hoy `.github/workflows/ci.yml` NO ejecuta `geolocation/migrations.test.ts` ni en `static-unit` (`f07 unit` no la incluye) ni en `postgres-rls` (solo corre F01, F02 y F03). |
+| Copia temporal 3001/5174 (`http://127.0.0.1:5174/`, DB efímera `farmafind_f01_test_bbc504ed131c` con respaldo DEMO restaurado + migraciones + datos ficticios F02.2) | Encendida y comprobada: `/health` 200, web 200, búsqueda por marca `panadol` 2 exactas (`Panadol · Laboratorio Bago · tableta`), `paracetamol bago` 2 exactas, `aciclovir` 32 (datos restaurados DEMO), asistente `alternativa mas barata de amoxal 500 mg` (`caja x 30`) devuelve 2 tarjetas v2.1 (`Genfar`), `/plataforma/catalogo/acceso` sin MFA devuelve `FALTA_SEGUNDO_FACTOR`. |
