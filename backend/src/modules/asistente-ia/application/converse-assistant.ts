@@ -158,10 +158,10 @@ export class ConverseAssistant {
         const opciones = buildVariantChoices(term, resolved.groups, suffix, resolved.includeAllButton, resolved.allStrength);
         const question = `Hay varias presentaciones de «${capital(term)}». ¿Cuál buscas?`;
         const fp = clarificationFingerprint(question, opciones);
-        if (context.ultimaAclaracion !== fp) {
+        if (opciones.length > 1 && context.ultimaAclaracion !== fp) {
           return reply('ACLARACION', question, { ...named2, ultimaAclaracion: fp }, { opciones, verTodas: seeAll });
         }
-        // Seguro contra bucles: nunca repetir la misma aclaración dos veces seguidas.
+        // Seguro contra bucles o aclaración degenerada (≤ 1 botón): mostrar resultados directamente.
         group = combineOfferGroups(groups, ask.strength);
       } else {
         group = resolved.group;

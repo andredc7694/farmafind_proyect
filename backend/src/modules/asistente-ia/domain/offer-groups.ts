@@ -84,10 +84,11 @@ export function resolveOfferGroups(groups: readonly OfferGroup[], askStrength: s
   if (byStrength.size === 1) {
     const real = groups.filter(g => g.form !== null);
     const unknown = groups.filter(g => g.form === null);
-    if (unknown.length > 0 && real.length <= 1) {
+    const distinctRealForms = new Set(real.map(g => g.form)).size;
+    if (distinctRealForms <= 1) {
       return { kind: 'single', group: combineOfferGroups(groups, askStrength) };
     }
-    if (unknown.length > 0 && real.length >= 2) {
+    if (unknown.length > 0 && distinctRealForms >= 2) {
       return { kind: 'ask', groups: real, includeAllButton: true, allStrength: askStrength ?? groups[0].strength };
     }
     return { kind: 'ask', groups: real, includeAllButton: false, allStrength: null };
@@ -96,9 +97,10 @@ export function resolveOfferGroups(groups: readonly OfferGroup[], askStrength: s
   for (const bucket of byStrength.values()) {
     const real = bucket.filter(g => g.form !== null);
     const unknown = bucket.filter(g => g.form === null);
-    if (unknown.length > 0 && real.length === 1) {
+    const distinctRealForms = new Set(real.map(g => g.form)).size;
+    if (unknown.length > 0 && distinctRealForms <= 1) {
       flattened.push(combineOfferGroups(bucket));
-    } else if (unknown.length > 0 && real.length >= 2) {
+    } else if (unknown.length > 0 && distinctRealForms >= 2) {
       flattened.push(...real);
     } else {
       flattened.push(...bucket);
