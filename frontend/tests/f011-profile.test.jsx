@@ -53,7 +53,7 @@ describe('F01.1 US5: pantalla «Mi perfil»', () => {
     expect(document.body.textContent).not.toMatch(/rol|permiso|membres/i);
     fireEvent.change(screen.getByLabelText('Teléfono (opcional)'), { target: { value: '+51 999 111 222' } });
     fireEvent.submit(screen.getByText('Guardar datos').closest('form'));
-    await screen.findByText('Datos guardados.');
+    await screen.findByText(/Tu teléfono se actualizó\./);
     expect(api.update).toHaveBeenCalledWith({ displayName: 'Ana', phone: '+51 999 111 222' });
   });
 
@@ -64,7 +64,7 @@ describe('F01.1 US5: pantalla «Mi perfil»', () => {
     expect(screen.queryByLabelText(/avatar/i)).toBeNull();
     expect(document.body.textContent).not.toMatch(/avatar/i);
     fireEvent.submit(screen.getByText('Guardar datos').closest('form'));
-    await screen.findByText('Datos guardados.');
+    await screen.findByText(/Tus datos personales están al día\./);
     expect(JSON.stringify(api.update.mock.calls)).not.toMatch(/avatar/i);
   });
 
@@ -76,7 +76,7 @@ describe('F01.1 US5: pantalla «Mi perfil»', () => {
     expect(box.closest('label').firstElementChild).toBe(box);
     fireEvent.click(box);
     fireEvent.submit(screen.getByText('Guardar avisos').closest('form'));
-    await screen.findByText('Avisos guardados.');
+    await screen.findByText(/Desactivaste los avisos de reservas\./);
     expect(api.update).toHaveBeenCalledWith({ notifyReservations: false, notifySecurity: true });
   });
 
@@ -88,7 +88,7 @@ describe('F01.1 US5: pantalla «Mi perfil»', () => {
     render(<Profile api={api} />);
     fireEvent.change(await screen.findByLabelText('Nombre'), { target: { value: 'Ana María' } });
     fireEvent.submit(screen.getByText('Guardar datos').closest('form'));
-    await screen.findByText('Datos guardados.');
+    await screen.findByText(/Tu nombre se actualizó\./);
     const patch = api.update.mock.calls[0][0];
     expect(patch).not.toHaveProperty('theme');
     expect(patch.displayName).toBe('Ana María');
@@ -138,7 +138,7 @@ describe('F01.1 US5: pantalla «Mi perfil»', () => {
     fill('actual-123456', 'clave-nueva-123456', 'clave-nueva-123456');
     await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('La clave actual no es correcta.'));
     fill('actual-123456', 'clave-nueva-123456', 'clave-nueva-123456');
-    await screen.findByText('Clave cambiada. Las demás sesiones se cerraron.');
+    await screen.findByText(/Tu contraseña se cambió y se cerraron las demás sesiones\./);
     expect(document.body.textContent).not.toContain('clave-nueva-123456');
   });
 

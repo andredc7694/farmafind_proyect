@@ -46,13 +46,14 @@ export function PointPicker({ value = null, onChange, getPosition = devicePositi
       if (disposed || !container.current) return;
       const L = module.default ?? module; leafletRef.current = L;
       const start = point ?? (valid(focus) ? focus : center);
-      const map = L.map(container.current, { zoomControl: true, keyboard: true }).setView([start.latitude, start.longitude], point ? 17 : (focus?.zoom ?? 13));
+      const map = L.map(container.current, { zoomControl: true, keyboard: true }).setView([start.latitude, start.longitude], point ? 17 : (valid(focus) ? (focus.zoom ?? 16) : 13));
       mapRef.current = map;
       const tiles = L.tileLayer(F07_MAP_SOURCE.tiles, { maxZoom: F07_MAP_SOURCE.maxZoom,
         attribution: `<a href="${F07_MAP_SOURCE.copyright}">${F07_MAP_SOURCE.attribution}</a>`, referrerPolicy: 'strict-origin-when-cross-origin' });
       tiles.on('tileerror', () => { if (!disposed) setStatus('failed'); });
       tiles.addTo(map);
       map.on('click', event => onChangeRef.current(clamp({ latitude: event.latlng.lat, longitude: event.latlng.lng }), 'map'));
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => { if (!disposed) map.invalidateSize?.(); });
       if (!disposed) setStatus('ready');
     }).catch(() => { if (!disposed) setStatus('failed'); });
     return () => { disposed = true; if (mapRef.current) mapRef.current.remove(); mapRef.current = null; markerRef.current = null; };
@@ -78,7 +79,7 @@ export function PointPicker({ value = null, onChange, getPosition = devicePositi
   useEffect(() => { // recentra sin fijar el punto (ciudad elegida o dirección encontrada)
     const map = mapRef.current;
     if (!map || !valid(focus)) return;
-    map.setView([focus.latitude, focus.longitude], focus.zoom ?? 14);
+    map.setView([focus.latitude, focus.longitude], focus.zoom ?? 16);
   }, [focus?.latitude, focus?.longitude, focus?.zoom, status]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function keyDown(event) {

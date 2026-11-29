@@ -2,18 +2,18 @@ import React,{useEffect,useState} from 'react';
 import {createPharmacyApplicationClient} from './application-client.js';
 
 const client=createPharmacyApplicationClient();
-export function PrivatePharmacyProfile({pharmacyId,capabilities=[]}){
+export function PrivatePharmacyProfile({pharmacyId,capabilities=[],onLoaded}){
   const [profile,setProfile]=useState(null),[contact,setContact]=useState('');
   const [status,setStatus]=useState('loading'),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
   const canRead=capabilities.includes('pharmacy.profile.read');
   const canWrite=capabilities.includes('pharmacy.profile.write');
   useEffect(()=>{
-    if(!pharmacyId||!canRead){setProfile(null);setStatus('denied');return;}
+    if(!pharmacyId||!canRead){setProfile(null);setStatus('denied');onLoaded?.(null);return;}
     let current=true;setStatus('loading');setMessage('');
-    client.profile(pharmacyId).then(value=>{if(current){setProfile(value);setContact(value.contacto);setStatus('ready');}})
-      .catch(()=>{if(current){setProfile(null);setStatus('error');}});
+    client.profile(pharmacyId).then(value=>{if(current){setProfile(value);setContact(value.contacto);setStatus('ready');onLoaded?.(value);}})
+      .catch(()=>{if(current){setProfile(null);setStatus('error');onLoaded?.(null);}});
     return()=>{current=false;};
-  },[pharmacyId,canRead]);
+  },[pharmacyId,canRead,onLoaded]);
   if(!canRead)return null;
   async function save(event){
     event.preventDefault();if(!canWrite||!profile||busy)return;
