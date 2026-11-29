@@ -10,14 +10,15 @@ const directory = fileURLToPath(new URL('../../../../migrations/f03/', import.me
 const f07Directory = fileURLToPath(new URL('../../../../migrations/f07/', import.meta.url));
 
 /** Lista cerrada de migraciones F03. 001–002 (F03) sin hash histórico; 003 (F03.2, v2) aprobada por Andre el
- *  2026-11-27 con su SHA-256 sobre el texto normalizado a LF (v1 reemplazada: nunca llegó a main ni a la DEMO). */
+ *  2026-11-27; 004 (F02.2) aprobada por Andre el 2026-11-29 con su SHA-256 sobre el texto normalizado a LF. */
 const F03_APPROVED: ReadonlyArray<readonly [string, string | null]> = [
   ['001_public_search.sql', null], ['002_public_projection.sql', null],
   ['003_search_terms.sql', 'FDCBBD7F0A7381D7C9A8700406C3A0D4C4CF84384E85B50C10AC4736E003E5BB'],
+  ['004_public_search_identity.sql', '3EDF5C02F3A781F8F4E9D2560B6CA4C53E76FA53116BB93863CF8E3428988B45'],
 ];
 
-/** Lista cerrada de migraciones F07 aprobadas. 001–006 (F07) sin hash histórico; 007–008 (F07.1)
- *  aprobadas por Andre el 2026-11-26 con su SHA-256 sobre el texto normalizado a LF. */
+/** Lista cerrada de migraciones F07 aprobadas. 001–006 (F07) sin hash histórico; 007–009 (F07.1),
+ *  010 (F03.2) y 011 (F02.2, aprobada el 2026-11-29) con su SHA-256 sobre el texto normalizado a LF. */
 const F07_APPROVED: ReadonlyArray<readonly [string, string | null]> = [
   ['001_location.sql', null], ['002_location_rls.sql', null], ['003_public_projection.sql', null],
   ['004_public_proximity.sql', null], ['005_review_publication.sql', null], ['006_review_audit.sql', null],
@@ -25,6 +26,7 @@ const F07_APPROVED: ReadonlyArray<readonly [string, string | null]> = [
   ['008_opening_hours.sql', '0A6EB089740950D3AD1B31FB9FAC8E3FAB4CF58D76AB6CC1EC0C3D2FC26D2EBF'],
   ['009_platform_location_history.sql', '21B8A3F6445C9DDA1DDD756663D5AE27631E11827DF859749A849297555845BF'],
   ['010_search_terms_location.sql', '005D52E14820CEA02DC431AE9B8CFD1240B5BB8305D753B39A43CF5F5E1A3F6D'],
+  ['011_search_identity_location.sql', '9AFE188400AFF77F65A4AEB2B34C9377D6958FBF22E94B35E0297BE7739B8E58'],
 ];
 
 /** Apply only F03 migrations to an isolated F01/F02-shaped local TEST database. */
