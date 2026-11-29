@@ -14,3 +14,10 @@
 | Seguridad y regresión | FR-019/020 junto con FR-015/016 | SC-003/007/008 | Suite base 437 pruebas + 5 integraciones F06.1, omisiones propias declaradas; F07 API/RLS, F02 E2E, F03 Redis, F04 RLS y E2E real TEST; 72/72 componentes frontend finales, build, check, 42 operaciones OpenAPI F00–F07 y `npm audit` 0. | Revisión humana final de privacidad, alcance y criterios todavía parciales. |
 
 **Estado:** 32 tareas técnicas completas según [tasks.md](tasks.md); aceptación humana pendiente. SC-001–008 tienen evidencia parcial o técnica, sin aprobación integral automática. F07 conserva el límite TEST/DEMO; GLO-01/BOOT-01 no se amplían; Gemini real y contenido farmacológico no validado siguen desactivados.
+
+---
+
+## Nota de cierre (2026-11-28)
+- **Estado:** **SUPERSEDIDA por F08.1 (#7), F08.2 (#24) y F08.3 (#27)**.
+- **Aprobación:** aprobada por Andre el **2026-11-28**.
+- **Alcance:** la spec `011-f08-frontend-profesional` no se declara aceptada por separado; queda cerrada como antecedente técnico cuyo alcance de interfaz fue reemplazado y aceptado en F08.1 (`specs/016-f081-experiencia-integrada/`, PR #7), F08.2 (`specs/026-f082-interfaz-general/`, PR #24) y F08.3 (`specs/028-f083-formularios-direccion/`, PR #27).

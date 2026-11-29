@@ -5,7 +5,7 @@
 ## Resumen actual (2026-11-28)
 - **Aceptados e integrados en `main` (PR #4 a #27):** F02.1 (#4), F01.1 (#5, #14), F04.1 (#6), F08.1 (#7), F01.2 (#8), Revisión integrada TEST/DEMO (#9), CI GitHub Actions (#10), enmienda F02.1/T046 (#11), burbuja asistente F06.1 (#12), F025-FR-029 (#13), F07.1 (#15), F03.1 (#16), F03.2 (#17), F07.2 (#18), F06.2 (#19), Sprint 2 validación (#21, #22), fix CI F08.1 (#23), F08.2 (#24), F01.3 (#25, #26) y **F08.3 (#27)**.
 - **F02.5:** **ACEPTADO CON OBSERVACIONES** (PR #20, `b0557d5`, alcance TEST/DEMO). T046, T057 y T063 marcadas. Siguen pendientes las 2806 filas excluidas de importación (pasan a la spec 020) y **F025-RF23** (aplazada al paso 3 del plan hacia el despliegue).
-- **Sin aceptar:** **F08 (spec 011)** — nota de cierre propuesta como «SUPERSEDIDA por F08.1 (#7), F08.2 (#24) y F08.3 (#27)», pendiente de aprobación de Andre — y **F06.1** (T030 y T044 pendientes, sin fuente clínica con revisor).
+- **Sin aceptar:** **F06.1** (T030 y T044 pendientes, sin fuente clínica con revisor). **F08 (spec 011)** quedó cerrada como **SUPERSEDIDA por F08.1 (#7), F08.2 (#24) y F08.3 (#27)** (aprobado por Andre el 2026-11-28).
 - **Spec 020 (prioritaria, en pausa):** `feat/f022-identidad-producto-catalogo` (plan y SQL del commit `7f2d974` sin aprobar; atrasada respecto a `main` y con números de migración a actualizar antes de programar).
 - **Siguiente número libre de spec:** **029** (`028` = F08.3).
 - **Decisiones de Andre para el despliegue:** Andre decidió usar **APIs reales de IA (Gemini), mapas y correo (SES) al menor costo**, con interruptor, límite de gasto y respaldo simulado, y **comprar un dominio**. Hasta llegar a cada puerta de gasto y aprobación, sigue vigente el límite de US$0 y no se crea ningún recurso de pago ni de AWS.
@@ -46,7 +46,7 @@
 |---|---|
 | F00–F05, F06, F07 | Tareas técnicas completas; F07 con aceptación humana registrada (2026-11-18). |
 | F06.1 | 45/47 (T030, T044 pendientes; sin fuente clínica con revisor). **No aceptada.** Burbuja de chat integrada (#12); Gemini apagado (MOCK). |
-| F08 (spec 011) | 32/32 técnicas; **no aceptada**. Nota de cierre propuesta como SUPERSEDIDA por F08.1 (#7), F08.2 (#24) y F08.3 (#27) (pendiente de aprobación de Andre). |
+| F08 (spec 011) | 32/32 técnicas; **SUPERSEDIDA por F08.1 (#7), F08.2 (#24) y F08.3 (#27)** (cierre aprobado por Andre el 2026-11-28; no aceptada por separado). |
 | F02.5 | **ACEPTADO CON OBSERVACIONES** (PR #20, `b0557d5`, alcance TEST/DEMO). T046, T057 y T063 marcadas. F025-RF23 aplazada al paso 3; filas excluidas en importación pasan a la spec 020. |
 | F02.1 | **Aceptada** (PR #4, enmienda PR #11, alcance TEST/DEMO). |
 | F01.1 | **Aceptada** (PR #5; mejora usuario visible PR #14, alcance TEST/DEMO). |

@@ -35,7 +35,7 @@ Responder siempre en español. Fuente de verdad: `.specify/memory/constitution.m
 ## Estado y orden de trabajo (actualizado el 2026-11-28)
 - **Aceptados e integrados en `main`:** F02.1 (#4), F01.1 (#5, #14), F04.1 (#6), F08.1 (#7), F01.2 (#8), revisión integrada TEST/DEMO (#9), CI (#10), F07.1 (#15), F03.1 (#16), F03.2 (#17), F07.2 (#18), F06.2 (#19), Sprint 2 (#21/#22), F08.2 (#24), F01.3 (#25/#26) y **F08.3 (#27)**.
 - F02.5: **ACEPTADO CON OBSERVACIONES** (PR #20, `b0557d5`); T046, T057 y T063 marcadas. F025-RF23 sigue aplazada para la preparación de base de datos real.
-- **Sin aceptar:** F08 (spec 011, nota de cierre como SUPERSEDIDA pendiente de aprobación de Andre) y F06.1 (T030 y T044 pendientes, sin fuente clínica con revisor).
+- **Sin aceptar:** F06.1 (T030 y T044 pendientes, sin fuente clínica con revisor). F08 (spec 011) quedó cerrada como **SUPERSEDIDA por F08.1 (#7), F08.2 (#24) y F08.3 (#27)** (aprobado por Andre el 2026-11-28).
 - **Orden actual:** higiene pre-F09 (paso 1 del plan hacia el despliegue). Siguiente prioridad técnica: spec 020 (`feat/f022-identidad-producto-catalogo`, con plan y SQL del commit `7f2d974` aún sin aprobar y pendiente de actualizar contra `main`). Andre decidió usar APIs reales de IA, mapas y correo al menor costo y comprar un dominio en los pasos 5 y 7 del plan; hasta llegar a esas puertas sigue vigente US$0.
 - El detalle, el plan de 9 pasos hacia el despliegue y los pendientes están en `docs/seguimiento/ESTADO.md`.
 - Al terminar cada bloque, actualizar `docs/seguimiento/ESTADO.md`: fecha, rama, commit, qué se hizo, pruebas ejecutadas con resultado real y pendientes.
@@ -55,14 +55,14 @@ Trabajar de forma continua y autónoma, deteniéndose **solo** en las puertas de
 - No inventar resultados. RLS y contexto tenant transaccional siempre; cero acceso cruzado. US$0 en APIs nuevas; sin Gemini, pagos ni AWS (F09).
 
 **Puertas (únicos momentos para detenerse):**
-1. Aceptación T038 de F02.1: la hace Andre en el navegador. Nunca marcarla. Al responder ACEPTO / ACEPTO CON OBSERVACIONES / RECHAZO: registrar en `acceptance.md`, marcar T038, commit y continuar.
+1. Aceptación final de cada incremento: la hace Andre en el navegador o sobre la DEMO/copia temporal. Nunca marcarla ni autoaprobarla. Al responder ACEPTO / ACEPTO CON OBSERVACIONES / RECHAZO: registrar en `acceptance.md`, marcar la tarea de aceptación, commit y continuar.
 2. Push, PR o merge a `main`: antes, decir el método según las protecciones reales de GitHub y esperar confirmación.
 3. Aprobación de `spec.md`, `plan.md` y `tasks.md` de cada incremento nuevo, uno por uno.
-4. Decisiones de negocio/seguridad de F01.1 (login del personal alias o correo, recuperación, contraseña temporal, TOTP del admin): presentar opciones A/B/C con recomendación.
+4. Decisiones de negocio o seguridad de cualquier incremento sin recomendación resoluble (p. ej. políticas de acceso, autenticación, datos sensibles o comportamiento frente al usuario): presentar opciones A/B/C con recomendación y esperar decisión de Andre.
 5. Cualquier costo nuevo, servicio de pago, AWS, borrado de datos o cambio fuera del alcance autorizado.
 6. Modificación arquitectónica o de seguridad de mayor alcance que el autorizado: presentar impacto y detenerse.
 
-**No hacer:** declarar aceptadas F08 (spec 011) ni F06.1 (dejarlas pendientes en ESTADO.md hasta decisión de Andre). F02.1 ya está aceptada (PR #4) y F02.5 ya está **ACEPTADO CON OBSERVACIONES** (PR #20); las 2806 filas excluidas en sus cinco importaciones quedan para la spec 020.
+**No hacer:** declarar aceptadas F06.1 (dejarla pendiente en ESTADO.md hasta decisión de Andre) ni F08 (spec 011, cerrada como **SUPERSEDIDA** el 2026-11-28, no aceptada por separado). F02.1 ya está aceptada (PR #4) y F02.5 ya está **ACEPTADO CON OBSERVACIONES** (PR #20); las 2806 filas excluidas en sus cinco importaciones quedan para la spec 020.
 
 **Formato de cada parada (máx. 15 líneas):** qué hice · pruebas ejecutadas y resultado real · qué debo aprobar/decidir (con recomendación) · qué haré después.
 

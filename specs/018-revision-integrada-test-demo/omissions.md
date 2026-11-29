@@ -29,7 +29,7 @@ Estado actualizado de los puntos anteriores tras los PR #10 a #27 (la tabla orig
 
 ### Siguen abiertos
 - **#2 MEJ-011 y sugerencias 3/4/11:** Siguen abiertos (destrabados tras PR #20; F08.3 **PR #27** mejoró los formularios de dirección y confirmaciones).
-- **#3 F06.1 T030/T044 y F08 (spec 011):** F06.1 T030/T044 siguen pendientes sin fuente clínica con revisor. Para F08 (spec 011) se preparó una nota de cierre como «SUPERSEDIDA por F08.1 (#7), F08.2 (#24) y F08.3 (#27)», pendiente de aprobación de Andre.
+- **#3 F06.1 T030/T044 y F08 (spec 011):** F06.1 T030/T044 siguen pendientes sin fuente clínica con revisor. F08 (spec 011) quedó cerrada como **SUPERSEDIDA por F08.1 (#7), F08.2 (#24) y F08.3 (#27)** (aprobado por Andre el 2026-11-28).
 - **#4 `f05:rls` y `f061 integration` aislados:** Siguen sin incorporarse al CI (el CI ejecuta RLS de F01/F02/F03).
 - **#5 E2E heredado `f04`:** Sigue abierto (opcional; cubierto por `f041` y `integrated-flow`).
 - **#6 Fixtures TEST persistentes anteriores a F01.1:** Registro informativo/histórico, sin acción pendiente.
