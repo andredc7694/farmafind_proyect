@@ -22,11 +22,15 @@ export class PgInventoryTenantRunner implements InventoryUnitOfWork {
         inspectFile: inspectInventoryFile,
         selectFile: selectInventoryFile,
         lookupReferences: async (names: readonly string[]): Promise<readonly MedicationReference[]> => {
-          const result = await client.query(`SELECT id,nombre,concentracion,presentacion,clasificacion
+          const result = await client.query(`SELECT id,nombre,concentracion,presentacion,clasificacion,
+              forma_farmaceutica,laboratorio,marca
             FROM f02.medicamento WHERE estado='ACTIVO' AND nombre=ANY($1::text[])`, [names]);
           return result.rows.map(row => ({ ...createMedicationReference({
             name: String(row.nombre), concentration: String(row.concentracion),
             presentation: String(row.presentacion), classification: String(row.clasificacion),
+            dosageForm: String(row.forma_farmaceutica ?? '') as MedicationReference['dosageForm'],
+            laboratory: String(row.laboratorio ?? ''),
+            brand: String(row.marca ?? ''),
           }), id: String(row.id) }));
         },
       };
