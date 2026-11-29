@@ -27,10 +27,11 @@ const key = (text: string) => text.normalize('NFC').toLocaleLowerCase('es');
 export function derive(offers: readonly PublicOffer[]): readonly PublicSuggestion[] {
   const names = new Map<string, PublicSuggestion>(); const forms = new Map<string, PublicSuggestion>();
   for (const offer of offers) {
-    const { nombreComercial, principioActivo, concentracion, presentacion } = offer.medicamento;
-    for (const text of [nombreComercial, principioActivo]) if (text && !names.has(key(text))) names.set(key(text), { text, kind: 'NOMBRE' });
-    // F03.2: sin partes vacías (nunca «null»), para que la sugerencia sea una búsqueda exacta.
-    const form = [nombreComercial, concentracion, presentacion].filter(part => typeof part === 'string' && part.trim() !== '').join(' ').trim();
+    const { nombreComercial, principioActivo, concentracion, presentacion, marca } = offer.medicamento;
+    for (const text of [nombreComercial, marca ?? '', principioActivo]) if (text && !names.has(key(text))) names.set(key(text), { text, kind: 'NOMBRE' });
+    // F03.2/F02.2: sin partes vacías (nunca «null»), para que la sugerencia sea una búsqueda exacta.
+    const baseName = marca && marca.trim() !== '' ? marca : nombreComercial;
+    const form = [baseName, concentracion, presentacion].filter(part => typeof part === 'string' && part.trim() !== '').join(' ').trim();
     if (!forms.has(key(form))) forms.set(key(form), { text: form, kind: 'PRESENTACION' });
   }
   const result: PublicSuggestion[] = [...names.values()].slice(0, 5);

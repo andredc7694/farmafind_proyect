@@ -14,7 +14,7 @@ function cacheable(query: CanonicalPublicQuery): Record<string, unknown> {
 
 export function searchCacheKey(generation: string, query: CanonicalPublicQuery): string {
   const digest = createHash('sha256').update(JSON.stringify(cacheable(query))).digest('hex');
-  return `farmafind:f03:v2:g${generation}:search:${digest}`;
+  return `farmafind:f03:v3:g${generation}:search:${digest}`;
 }
 
 /**
@@ -58,7 +58,10 @@ function validCached(value: unknown): value is PublicSearchResponse {
       !exactKeys(candidate.paginacion,['pagina','tamano','total','totalPaginas'])) return false;
   return candidate.ofertas.every(offer => typeof offer === 'object' && offer !== null &&
     exactKeys(offer,['medicamento','farmacia','precioReferencialCentavos','disponibilidadReferencial','ultimaRevision','distanciaKm']) &&
-    exactKeys(offer.medicamento,['id','nombreComercial','principioActivo','concentracion','presentacion','clasificacion']) &&
+    exactKeys(offer.medicamento,['id','nombreComercial','principioActivo','concentracion','presentacion','clasificacion','formaFarmaceutica','laboratorio','marca']) &&
+    typeof offer.medicamento.formaFarmaceutica === 'string' &&
+    typeof offer.medicamento.laboratorio === 'string' &&
+    typeof offer.medicamento.marca === 'string' &&
     exactKeys(offer.farmacia,['id','nombre','direccion','ubicacion']) && validLocation(offer.farmacia.ubicacion) &&
     offer.disponibilidadReferencial === 'DISPONIBLE');
 }

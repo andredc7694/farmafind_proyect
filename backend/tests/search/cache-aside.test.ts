@@ -4,14 +4,15 @@ import { parsePublicQuery } from '../../src/modules/busqueda/domain/public-query
 
 const query = parsePublicQuery({ q: 'paracetamol' });
 const offer = { medicamento: { id: 'm', nombreComercial: 'paracetamol', principioActivo: 'paracetamol',
-  concentracion: '500 mg', presentacion: 'tabletas', clasificacion: 'venta libre' },
-farmacia: { id: 'f', nombre: 'Farmacia Alfa', direccion: 'Dirección ficticia' }, precioReferencialCentavos: 1200,
+  concentracion: '500 mg', presentacion: 'tabletas', clasificacion: 'venta libre',
+  formaFarmaceutica: 'tableta', laboratorio: 'Genfar', marca: '' },
+farmacia: { id: 'f', nombre: 'Farmacia Alfa', direccion: 'Dirección ficticia', ubicacion: null }, precioReferencialCentavos: 1200,
 disponibilidadReferencial: 'DISPONIBLE' as const, ultimaRevision: '2026-11-12T00:00:00.000Z', distanciaKm: null };
 
 describe('Cache-Aside F03', () => {
   it('genera clave opaca estable sin término visible', () => {
     const key = searchCacheKey('4', query);
-    expect(key).toMatch(/^farmafind:f03:v2:g4:search:[a-f0-9]{64}$/);
+    expect(key).toMatch(/^farmafind:f03:v3:g4:search:[a-f0-9]{64}$/);
     expect(key).not.toContain('paracetamol');
   });
   it('usa miss, guarda TTL y luego acepta hit público', async () => {

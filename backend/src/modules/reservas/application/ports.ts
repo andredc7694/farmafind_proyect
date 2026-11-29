@@ -10,6 +10,11 @@ export interface ReservationRow {
   confirmedAt: string | null; pickupExpiresAt: string | null; version: number;
   /** F04.1: orientación opcional del cliente; nunca interviene en vencimientos ni transiciones. */
   pickupPreference: PickupPreference | null;
+  /** F02.2: atributos legibles del producto para mostrar laboratorio, marca y forma. */
+  medication?: string;
+  formaFarmaceutica?: string;
+  laboratorio?: string;
+  marca?: string;
 }
 
 /** F04.1: vistas de lectura de la farmacia (solo lectura; nunca cambian estados ni inventario). */
@@ -17,8 +22,10 @@ export interface AttentionFilters { state?: 'PENDIENTE' | 'CONFIRMADA'; from?: D
 export interface HistoryFilters { state?: 'ENTREGADA' | 'CANCELADA' | 'EXPIRADA'; from?: Date; to?: Date; limit: number;
   cursor?: { createdAt: string; id: string } }
 export interface AttentionItem { id: string; state: 'PENDIENTE' | 'CONFIRMADA'; quantity: number; medication: string;
+  formaFarmaceutica?: string; laboratorio?: string; marca?: string;
   createdAt: string; expiresAt: string; pickupPreference: PickupPreference | null }
 export interface HistoryItem { id: string; code: string; state: 'ENTREGADA' | 'CANCELADA' | 'EXPIRADA'; quantity: number; medication: string;
+  formaFarmaceutica?: string; laboratorio?: string; marca?: string;
   createdAt: string; confirmedAt: string | null; pickupExpiresAt: string | null; closeReason: string | null; pickupPreference: PickupPreference | null }
 
 export interface ReservationSummaryCounts { pending: number; confirmed: number; expiringSoon: number }

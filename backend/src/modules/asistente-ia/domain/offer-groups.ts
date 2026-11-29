@@ -2,7 +2,7 @@ import type { PublicOffer } from '../../busqueda/contracts/public-search.js';
 import { normalizeSearchText } from '../../busqueda/contracts/public-search-text.js';
 import { sameStrength } from './assistant-language.js';
 import type { AssistantCard, AssistantChoice, ConversationCitation } from './conversation-contract.js';
-import { DOSAGE_FORM_LABEL, dosageForm, formsIn, type DosageForm } from './dosage-form.js';
+import { DOSAGE_FORM_LABEL, dosageForm, formsIn, isDosageForm, type DosageForm } from './dosage-form.js';
 
 /** F06.2: agrupa ofertas públicas por principio activo + concentración + forma (FR-007) y arma tarjetas (FR-005). */
 export interface OfferGroup {
@@ -22,15 +22,26 @@ export const strengthOf = (concentracion: string): string | null => {
 export const capital = (text: string) => text.charAt(0).toLocaleUpperCase('es-PE') + text.slice(1);
 export const soles = (cents: number) => `S/ ${(cents / 100).toFixed(2)}`;
 
+/** F02.2 FR-009: forma del catálogo primero; si está vacía, deducción de la presentación (F06.2 D-04). */
+export function offerDosageForm(offer: PublicOffer): DosageForm | null {
+  const catalogForm = offer.medicamento.formaFarmaceutica?.trim().toLowerCase() ?? '';
+  if (catalogForm && isDosageForm(catalogForm)) return catalogForm;
+  return dosageForm(offer.medicamento.presentacion);
+}
+
 export function filterVariant(offers: readonly PublicOffer[], strength: string | null, form: DosageForm | null): PublicOffer[] {
-  return offers.filter(offer => (!strength || sameStrength(offer.medicamento.concentracion, strength))
-    && (!form || formsIn(offer.medicamento.presentacion).includes(form)));
+  return offers.filter(offer => {
+    if (strength && !sameStrength(offer.medicamento.concentracion, strength)) return false;
+    if (!form) return true;
+    const resolved = offerDosageForm(offer);
+    return resolved ? resolved === form : formsIn(offer.medicamento.presentacion).includes(form);
+  });
 }
 
 export function groupOffers(offers: readonly PublicOffer[]): OfferGroup[] {
   const groups = new Map<string, { principio: string; concentracion: string; form: DosageForm | null; offers: PublicOffer[] }>();
   for (const offer of offers) {
-    const form = dosageForm(offer.medicamento.presentacion);
+    const form = offerDosageForm(offer);
     const key = `${normalizeSearchText(offer.medicamento.principioActivo)}|${normalizeSearchText(offer.medicamento.concentracion)}|${form ?? '?'}`;
     const group = groups.get(key) ?? { principio: offer.medicamento.principioActivo, concentracion: offer.medicamento.concentracion, form, offers: [] };
     group.offers.push(offer);
@@ -56,11 +67,17 @@ export const reservationUrl = (offer: PublicOffer) =>
   `/reservations?pharmacyId=${encodeURIComponent(offer.farmacia.id)}&medicationId=${encodeURIComponent(offer.medicamento.id)}`;
 
 export function offerCard(offer: PublicOffer, horarioHoy: string | null, etiqueta?: string): AssistantCard {
+  const { formaFarmaceutica, laboratorio, marca } = offer.medicamento;
   return {
     ...(etiqueta ? { etiqueta } : {}),
     farmacia: { id: offer.farmacia.id, nombre: offer.farmacia.nombre, direccion: offer.farmacia.direccion },
-    producto: { id: offer.medicamento.id, nombre: offer.medicamento.nombreComercial, concentracion: offer.medicamento.concentracion,
-      presentacion: offer.medicamento.presentacion },
+    producto: {
+      id: offer.medicamento.id, nombre: offer.medicamento.nombreComercial,
+      concentracion: offer.medicamento.concentracion, presentacion: offer.medicamento.presentacion,
+      ...(formaFarmaceutica ? { formaFarmaceutica } : {}),
+      ...(laboratorio ? { laboratorio } : {}),
+      ...(marca ? { marca } : {}),
+    },
     precioCentavos: offer.precioReferencialCentavos, distanciaKm: offer.distanciaKm, horarioHoy, reservarUrl: reservationUrl(offer),
   };
 }

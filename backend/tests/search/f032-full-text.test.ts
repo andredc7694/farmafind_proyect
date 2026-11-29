@@ -12,7 +12,8 @@ function offer(nombre: string, concentracion: string | null, presentacion: strin
   principio = nombre): PublicOffer {
   sequence += 1;
   return { medicamento: { id: `m${sequence}`, nombreComercial: nombre, principioActivo: principio,
-    concentracion: concentracion as string, presentacion: presentacion as string, clasificacion: 'venta libre' },
+    concentracion: concentracion as string, presentacion: presentacion as string, clasificacion: 'venta libre',
+    formaFarmaceutica: '', laboratorio: '', marca: '' },
   farmacia: { id: farmacia, nombre: `Farmacia ${farmacia}`, direccion: 'Jr. Ficticio 1', ubicacion: null },
   precioReferencialCentavos: precio, disponibilidadReferencial: 'DISPONIBLE', ultimaRevision: '2026-11-27T00:00:00.000Z', distanciaKm: null };
 }
@@ -166,9 +167,9 @@ describe('F03.2 · caché v2 con «coincidencia» (D-03 A, FR-009)', () => {
   const cacheWith = (value: string | null) => ({ generation: vi.fn().mockResolvedValue('0'), get: vi.fn().mockResolvedValue(value),
     set: vi.fn().mockResolvedValue(undefined) });
 
-  it('la clave es v2 y no muestra el término', () => {
+  it('la clave es v3 y no muestra el término', () => {
     const key = searchCacheKey('3', query);
-    expect(key).toMatch(/^farmafind:f03:v2:g3:search:[a-f0-9]{64}$/); expect(key).not.toContain('paracetamol');
+    expect(key).toMatch(/^farmafind:f03:v3:g3:search:[a-f0-9]{64}$/); expect(key).not.toContain('paracetamol');
   });
   it('una entrada vieja (sin coincidencia) o con un valor desconocido se descarta, se recalcula y se reescribe', async () => {
     for (const extra of [{}, { coincidencia: 'OTRA' }]) {

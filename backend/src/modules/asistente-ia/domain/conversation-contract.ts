@@ -3,8 +3,8 @@ import { isDosageForm, type DosageForm } from './dosage-form.js';
 import type { EmergencyNotice } from './emergency.js';
 import { placeByName } from './places.js';
 
-/** F06.2 · contrato de conversación 2.0 (D-01 A, D-05 A). El servidor no guarda conversaciones. */
-export const CONVERSATION_VERSION = '2.0';
+/** F02.2 / F06.2 · contrato de conversación 2.1 (tarjetas con laboratorio, marca y forma del catálogo). */
+export const CONVERSATION_VERSION = '2.1';
 export type ConversationState = 'INFORMATIVA' | 'BUSQUEDA_PUBLICA' | 'ACLARACION' | 'AYUDA' | 'ABSTENCION' | 'CLINICA_RECHAZADA' | 'URGENCIA';
 
 /**
@@ -37,7 +37,10 @@ export interface ConversationCitation {
 export interface AssistantCard {
   readonly etiqueta?: string;
   readonly farmacia: { readonly id: string; readonly nombre: string; readonly direccion: string };
-  readonly producto: { readonly id: string; readonly nombre: string; readonly concentracion: string; readonly presentacion: string } | null;
+  readonly producto: {
+    readonly id: string; readonly nombre: string; readonly concentracion: string; readonly presentacion: string;
+    readonly formaFarmaceutica?: string; readonly laboratorio?: string; readonly marca?: string;
+  } | null;
   readonly precioCentavos: number | null;
   readonly distanciaKm: number | null;
   readonly horarioHoy: string | null;
