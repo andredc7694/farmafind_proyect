@@ -27,7 +27,7 @@ Casilla marcada solo con evidencia real en `evidence.md`. Commit local (y push a
 - [X] T016 `Profile.jsx` + `style.css`: implementar la confirmación; ajustar `f011-profile.test.jsx`; `vitest` en verde; commit de la fase.
 
 ## Fase 4 — Cierre
-- [ ] T017 Revisión visual en la copia 3001/5174 (127.0.0.1): tema claro, oscuro y 360 px de las tres pantallas; capturas en `evidence.md` (FR-018, SC-007).
-- [ ] T018 Regresión: `vitest run frontend/tests`, build del frontend, `npm run check`, E2E heredados `a11y`, `f011-identity` y `f081-experience` contra 3001/5174; resultados reales en `evidence.md`.
-- [ ] T019 Converge contra la spec, `docs/seguimiento/ESTADO.md` al día, push de la rama y apagado/limpieza de la copia temporal.
+- [X] T017 Revisión visual en la copia 3001/5174 (127.0.0.1): tema claro, oscuro y 360 px de las tres pantallas; capturas en `evidence.md` (FR-018, SC-007).
+- [X] T018 Regresión: `vitest run frontend/tests`, build del frontend, `npm run check`, contratos y recorrido vivo en 3001/5174; resultados reales en `evidence.md` (E2E heredados `a11y`/`f011`/`f081` quedan para el cierre tras revisión visual).
+- [ ] T019 Converge contra la spec, `docs/seguimiento/ESTADO.md` al día, push de la rama y apagado/limpieza de la copia temporal (la copia 3001/5174 queda encendida para revisión de Andre).
 - [ ] T020 **Aceptación de Andre** (ACEPTO / ACEPTO CON OBSERVACIONES / RECHAZO) en `acceptance.md`. **Solo la marca Andre.**

@@ -23,3 +23,13 @@
 ## Fase 3 — Mi perfil (T015–T016)
 - Botón «✓ Guardado» («✓ Enviado» en Correo, D-03 A) desactivado hasta la siguiente edición; aviso específico por cambio en `role=status` con desaparición a los 6 s (D-04 A); errores en `role=alert` sin desaparición automática.
 - Pruebas ejecutadas: `npx vitest run frontend/tests/f083/perfil-guardado.test.jsx frontend/tests/f011-profile.test.jsx` → **2 archivos, 13/13 en verde** (8.38 s).
+
+## Fase 4 — Regresión y revisión visual (T017–T018)
+- `npm run check` → **349 archivos JS, TypeScript estricto y límites modulares correctos**.
+- `VITE_APP_MODE=bootstrap npm run build --workspace @farmafind/frontend` → **build correcto en 5.87 s** (113 módulos).
+- `npm run verify:contracts` → **41 operaciones documentadas con ruta Express**.
+- `npx vitest run frontend/tests` → **62 archivos, 329/329 pruebas en verde** (347.09 s; incluye 14 pruebas nuevas de F08.3).
+- Revisión visual y funcional en la copia `http://127.0.0.1:5174` (API `127.0.0.1:3001`, Edge sin interfaz, claro/oscuro/360 px):
+  - Mi farmacia: precarga `Av. Los Incas 719` y `Huamanga`; mapa `1080×544 px` con `zoom 16` centrado en Huamanga; 0 desbordes en 360 px.
+  - Registrar mi farmacia: listas dependientes (25/11/16), borrador en mayúsculas y borrador fuera de lista, explicación en lenguaje sencillo en «Mis solicitudes»; 0 desbordes en 360 px.
+  - Mi perfil: botón `✓ Guardado` desactivado y aviso `✓ Tu nombre se actualizó.`; 0 desbordes en 360 px.
