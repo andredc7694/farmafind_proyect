@@ -1,0 +1,17 @@
+# Evidencia 028 — F08.3 · Formularios de dirección y confirmaciones
+
+**Rama:** `feat/f083-formularios-direccion` · **Carpeta aparte:** `.cache/wt-feat-f083-formularios-direccion` · **Copia temporal:** API `127.0.0.1:3001` / web `http://127.0.0.1:5174` (base efímera `farmafind_f01_test_d5f9239e200f`, roles `ff_f083c_*`, nunca la DEMO 3000/5173).
+
+## Fase 0 — Comprobación D-01, reproducción T002 y línea base T003
+- **D-01 (B obligatoria):** comprobado en `backend/migrations/f07/004_public_proximity.sql` (`WHERE f.estado='ACTIVA' AND ((p_city IS NOT NULL AND p.ciudad=p_city) ...)`), `backend/src/modules/farmacias/domain/pharmacy-location.ts` (`city.toLocaleLowerCase('es')`) y `frontend/src/geolocation/NearbyPharmacies.jsx`. `p.ciudad = p_city` es igualdad exacta: guardar un distrito en `ciudad` sacaría a la farmacia de «farmacias por ciudad». Además `Huamanga` está en `PERU_PLACES` (`[-13.1588, -74.2239]`), por lo que la búsqueda limitada F07.2 (~30 km) y el aviso de distancia funcionan con `Huamanga`.
+- **T002 (reproducción del mapa en 3001/5174, Edge sin interfaz, cuenta `dueno.f083@example.invalid`):**
+  - Al abrir el mapa sin ciudad precargada: `1080×400 px`, `zoom 13`, centrado en Lima (`tile.openstreetmap.org/13/2342/4371.png`).
+  - Al escribir `Huamanga`: `1080×400 px`, `zoom 14` (`tile.openstreetmap.org/14/4813/8795.png`), vista alejada de toda la ciudad y cerros (no zoom de calle).
+  - Al escribir `JESUS NAZARENO`: `LocationAdmin.changeCity` usa `findPeruPlace` (que no incluye los 16 distritos de Huamanga), así que no recentró el mapa.
+  - `PharmacyMap.jsx` no participa del problema; no se modifica.
+- **T003 (línea base `npx vitest run frontend/tests`):** **59 archivos, 315/315 pruebas en verde** (178.83 s).
+
+## Fase 1 — Mi farmacia (T004–T010)
+- Precarga (D-01 B: provincia), aviso «Tu propuesta está en revisión» con «Ver lo enviado» y «Corregir la propuesta» (D-02 A), y mapa más grande centrado con zoom de calle (16) + `invalidateSize()`.
+- Pruebas ejecutadas: `npx vitest run frontend/tests/f083/mi-farmacia.test.jsx frontend/tests/f071/mi-farmacia.test.jsx frontend/tests/f071/sugerencias.test.jsx frontend/tests/f072/revision-ubicaciones.test.jsx frontend/tests/geolocation/location-admin.test.jsx frontend/tests/f081/point-picker.test.jsx frontend/tests/pharmacies/private-profile.test.jsx` → **7 archivos, 51/51 en verde** (30.86 s).
+- Ajustes a pruebas heredadas: `f071/sugerencias.test.jsx` (nuevo zoom 16 y centro de `findCityCenter`) y `f072/revision-ubicaciones.test.jsx` (tras enviar se oculta el formulario y «Corregir la propuesta» reabre manteniendo la protección contra duplicados).

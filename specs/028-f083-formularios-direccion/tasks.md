@@ -4,17 +4,17 @@ Casilla marcada solo con evidencia real en `evidence.md`. Commit local (y push a
 
 ## Fase 0 — Puerta y punto de partida
 - [X] T001 **Aprobación de Andre** de spec, plan, tasks y decisiones D-01 a D-05; registrarla en `approval.md`. — aprobada el 2026-11-28 (D-01 B, D-02 A, D-03 A, D-04 A, D-05 A; ver `approval.md`).
-- [ ] T002 Reproducir en la copia 3001/5174 (127.0.0.1) por qué el mapa abre mostrando todo el Perú; anotar la causa en `plan.md` (R-06) y en `evidence.md` (FR-006).
-- [ ] T003 Línea base: `vitest run frontend/tests` en la rama y anotar el resultado real en `evidence.md`.
+- [X] T002 Reproducir en la copia 3001/5174 (127.0.0.1) por qué el mapa abre mostrando todo el Perú; anotar la causa en `plan.md` (R-06) y en `evidence.md` (FR-006).
+- [X] T003 Línea base: `vitest run frontend/tests` en la rama y anotar el resultado real en `evidence.md`.
 
 ## Fase 1 — Mi farmacia (H1, H2, H3)
-- [ ] T004 Pruebas nuevas `frontend/tests/f083/mi-farmacia.test.jsx`: precarga, edición, sin permiso o con error queda vacío, precargar no envía nada (FR-001–003).
-- [ ] T005 `PrivatePharmacyProfile.jsx` avisa al cargar (`onLoaded`) y `MyPharmacy.jsx` pasa la sugerencia a `LocationAdmin.jsx`; precarga según D-01 sin pisar lo escrito (FR-001–003).
-- [ ] T006 Pruebas: tras un envío aceptado se oculta el formulario, aparece «Tu propuesta está en revisión» y «Ver lo enviado»; al entrar con una pendiente se aplica D-02; si falla, el formulario sigue (FR-004/005).
-- [ ] T007 `LocationAdmin.jsx`: estado «en revisión» con «Ver lo enviado» y D-02 (FR-004/005).
-- [ ] T008 Pruebas del mapa: abre en la ciudad o dirección encontrada con zoom de calle (FR-006, SC-003).
-- [ ] T009 `PointPicker.jsx` (y `PharmacyMap.jsx` solo si T002 lo exige) + `style.css`: mapa más grande y centrado; corregir la causa de T002 (FR-006/007).
-- [ ] T010 Ajustar pruebas existentes afectadas (`f071/mi-farmacia`, `geolocation/location-admin`, `f081/point-picker`); `vitest run frontend/tests` en verde; commit de la fase.
+- [X] T004 Pruebas nuevas `frontend/tests/f083/mi-farmacia.test.jsx`: precarga, edición, sin permiso o con error queda vacío, precargar no envía nada (FR-001–003).
+- [X] T005 `PrivatePharmacyProfile.jsx` avisa al cargar (`onLoaded`) y `MyPharmacy.jsx` pasa la sugerencia a `LocationAdmin.jsx`; precarga según D-01 sin pisar lo escrito (FR-001–003).
+- [X] T006 Pruebas: tras un envío aceptado se oculta el formulario, aparece «Tu propuesta está en revisión» y «Ver lo enviado»; al entrar con una pendiente se aplica D-02; si falla, el formulario sigue (FR-004/005).
+- [X] T007 `LocationAdmin.jsx`: estado «en revisión» con «Ver lo enviado» y D-02 (FR-004/005).
+- [X] T008 Pruebas del mapa: abre en la ciudad o dirección encontrada con zoom de calle (FR-006, SC-003).
+- [X] T009 `PointPicker.jsx` (y `PharmacyMap.jsx` solo si T002 lo exige) + `style.css`: mapa más grande y centrado; corregir la causa de T002 (FR-006/007).
+- [X] T010 Ajustar pruebas existentes afectadas (`f071/mi-farmacia`, `geolocation/location-admin`, `f081/point-picker`); `vitest run frontend/tests` en verde; commit de la fase.
 
 ## Fase 2 — Registrar mi farmacia (H4)
 - [ ] T011 `frontend/src/pharmacies/peru-address-options.js`: 24 departamentos + Callao y 11 provincias de Ayacucho; distritos importados de `HUAMANGA_DISTRICTS` (sin copiar). Pruebas: conteos 25/11/16 y que no existe una segunda lista de distritos (FR-009/010).

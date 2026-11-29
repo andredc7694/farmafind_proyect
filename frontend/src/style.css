@@ -207,7 +207,10 @@ a { color: var(--emerald-dark); }
 .search-filter-panel summary { cursor: pointer; font-weight: 700; padding: .5rem 0; }
 .point-picker { border: 1px solid var(--line); border-radius: 12px; padding: 1rem; margin: 1rem 0; }
 .point-picker legend { font-weight: 700; padding: 0 .4rem; }
-.point-picker-map { min-height: 280px; }
+.point-picker-map { height: min(65vh, 34rem); min-height: 24rem; width: 100%; }
+.pending-proposal-notice { display: grid; gap: .75rem; border-left: 4px solid var(--emerald-dark); }
+.pending-proposal-notice h3 { margin: 0; }
+.submitted-details summary { cursor: pointer; font-weight: 700; color: var(--emerald-dark); }
 .chat-bubble { position: fixed; right: 1rem; bottom: 1rem; z-index: 50; display: flex; flex-direction: column; align-items: flex-end; max-width: calc(100vw - 2rem); }
 .chat-toggle { display: inline-flex; align-items: center; gap: .5rem; min-height: 48px; padding: .7rem 1.1rem; color: var(--on-accent); background: var(--emerald); border: 0; border-radius: 999px; font-weight: 700; box-shadow: var(--shadow); }
 /* F06.2 · D-06: hoja inferior en celular; panel lateral de 420 px desde 1024 px (desde 1280 px el contenido se corre). */
@@ -421,6 +424,7 @@ main.page-stack h1 { margin: .25rem 0 0; font-size: clamp(1.8rem, 3.6vw, 2.6rem)
 @media (max-width: 700px) {
   main.page-stack:not(.location-review) { width: min(100% - 24px, 1050px); padding: 1.2rem; margin: 1rem auto; }
   :where(.page-stack) .card { padding: 1rem; }
+  .point-picker-map { height: min(58vh, 24rem); min-height: 19rem; }
   .decision-action { grid-template-columns: 1fr; }
   .state-legend dl { grid-template-columns: 1fr; }
 }

@@ -37,7 +37,7 @@ describe('F07.1 · respaldo interno de ciudades (FR-015, sin servicio externo)',
     const suggestionClient = { search: vi.fn(), reverse: vi.fn() };
     setup(suggestionClient);
     fireEvent.change(screen.getByLabelText('Ciudad o distrito'), { target: { value: 'ayacucho' } });
-    expect(picker.focus).toMatchObject({ latitude: -13.1588, longitude: -74.2239, zoom: 14 });
+    expect(picker.focus).toMatchObject({ latitude: -13.1603, longitude: -74.2253, zoom: 16 });
     expect(suggestionClient.search).not.toHaveBeenCalled();
   });
 });
