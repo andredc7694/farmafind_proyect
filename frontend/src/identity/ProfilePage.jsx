@@ -4,20 +4,27 @@ import { Profile } from './Profile.jsx';
 import { MfaEnroll } from './MfaEnroll.jsx';
 import { createPharmacyApplicationClient } from '../pharmacies/application-client.js';
 import { createPlatformLocationClient } from '../geolocation/my-pharmacy-clients.js';
+import { createCatalogProposalsClient } from '../inventory/catalog-proposals-client.js';
 
 const defaultSession = createSessionClient();
 
 /**
- * ¿Es revisor DE LA PLATAFORMA? Mismas comprobaciones que los enlaces «Revisar solicitudes» y «Revisar ubicaciones»
- * (rutas /platform/**). Un permiso delegado de farmacia (p. ej. GEO_LOCATION_REVIEW) no cuenta. Solo decide qué se
- * muestra: el servidor sigue autorizando el alta del segundo factor (F082-FR-015/016, D-01 A).
+ * ¿Es revisor DE LA PLATAFORMA? Mismas comprobaciones que «Revisar solicitudes», «Revisar ubicaciones»
+ * y «Revisar catálogo» (F02.2 D-15 A: catalog_review_access() = LISTO o FALTA_SEGUNDO_FACTOR).
+ * Un permiso delegado de farmacia no cuenta. El servidor sigue autorizando el alta del segundo factor.
  */
 export async function isPlatformReviewer({
   applications = createPharmacyApplicationClient(), locations = createPlatformLocationClient(),
+  catalog = createCatalogProposalsClient(),
 } = {}) {
-  const [review, location] = await Promise.allSettled([
-    Promise.resolve().then(() => applications.canReview()), Promise.resolve().then(() => locations.canReview())]);
-  return review.status === 'fulfilled' || (location.status === 'fulfilled' && location.value === true);
+  const [review, location, catalogAccess] = await Promise.allSettled([
+    Promise.resolve().then(() => applications.canReview()),
+    Promise.resolve().then(() => locations.canReview()),
+    Promise.resolve().then(() => catalog.reviewAccess()),
+  ]);
+  const hasCatalog = catalogAccess.status === 'fulfilled'
+    && (catalogAccess.value?.estado === 'LISTO' || catalogAccess.value?.estado === 'FALTA_SEGUNDO_FACTOR');
+  return review.status === 'fulfilled' || (location.status === 'fulfilled' && location.value === true) || hasCatalog;
 }
 
 /** F071-FR-009 y F08.2: «Mi perfil» único para todas las cuentas; la tarjeta «Seguridad» solo para revisores de la plataforma. */

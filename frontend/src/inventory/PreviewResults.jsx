@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { DOSAGE_FORM_LABELS, formatTitleCase } from './catalog-proposals-client.js';
 
 const pageSize = 50;
 const detailStep = 20;
@@ -60,9 +61,11 @@ export function PreviewResults({ preview }) {
     </div>
     <div className="table-scroll"><table>
       <caption>Productos del archivo</caption>
-      <thead><tr><th>Fila</th><th>Producto</th><th>Concentración</th><th>Presentación</th><th>Precio</th><th>Stock</th><th>Estado</th></tr></thead>
+      <thead><tr><th>Fila</th><th>Producto</th><th>Concentración</th><th>Presentación</th><th>Forma / Lab / Marca</th><th>Precio</th><th>Stock</th><th>Estado</th></tr></thead>
       <tbody>{rows.slice(current * pageSize, (current + 1) * pageSize).map(row => <tr key={row.line}>
         <td>{row.line}</td><td>{row.producto?.nombre ?? '—'}</td><td>{row.producto?.concentracion ?? '—'}</td><td>{row.producto?.presentacion ?? '—'}</td>
+        <td>{[row.producto?.formaFarmaceutica ? (DOSAGE_FORM_LABELS[row.producto.formaFarmaceutica] ?? row.producto.formaFarmaceutica) : '',
+          formatTitleCase(row.producto?.laboratorio), formatTitleCase(row.producto?.marca)].filter(Boolean).join(' · ') || '—'}</td>
         <td>{row.priceCents === null || row.priceCents === undefined ? '—' : `S/ ${(row.priceCents / 100).toFixed(2)}`}</td>
         <td>{row.physicalQuantity ?? '—'}</td>
         <td>{row.errorCode === null ? 'Listo' : rowStatus(row) === 'pendiente' ? 'Pendiente de catálogo'

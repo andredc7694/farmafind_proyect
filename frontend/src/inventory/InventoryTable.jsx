@@ -1,6 +1,7 @@
 import React, { Fragment, useState } from 'react';
 import { ManualReview } from './ManualReview.jsx';
 import { Pager, dateTime, productName } from './format.jsx';
+import { DOSAGE_FORM_LABELS } from './catalog-proposals-client.js';
 
 const pageSize = 25;
 /** «Stock bajo»: quedan entre 1 y 5 unidades disponibles (física menos comprometida). */
@@ -21,7 +22,10 @@ export function InventoryTable({ items, client, busy, canWrite, onSave }) {
   const [detail, setDetail] = useState(null);
   const [review, setReview] = useState(null); // null: cerrado; { product }: abierto
 
-  const matches = items.filter(item => plain(item.nombre).includes(plain(query.trim())) && filters[filter].match(item));
+  const matches = items.filter(item => {
+    const hay = plain(`${item.nombre} ${item.laboratorio ?? ''} ${item.marca ?? ''}`);
+    return hay.includes(plain(query.trim())) && filters[filter].match(item);
+  });
   const pages = Math.max(1, Math.ceil(matches.length / pageSize));
   const current = Math.min(page, pages - 1);
 
@@ -40,7 +44,10 @@ export function InventoryTable({ items, client, busy, canWrite, onSave }) {
           <th>Comprometido</th><th>Disponible</th><th>Última revisión</th><th>Detalle</th></tr></thead>
         <tbody>{matches.slice(current * pageSize, (current + 1) * pageSize).map(item => <Fragment key={item.id}>
           <tr>
-            <td>{productName(item.nombre)}</td><td>{item.concentracion}</td><td>{item.presentacion}</td>
+            <td>
+              {productName(item.nombre)}
+              {(item.marca || item.laboratorio) && <><br /><small>{[item.marca, item.laboratorio].filter(Boolean).join(' · ')}</small></>}
+            </td><td>{item.concentracion}</td><td>{item.presentacion}</td>
             <td>S/ {Number(item.precioReferencial).toFixed(2)}</td><td>{item.cantidadFisica}</td>
             <td>{item.cantidadComprometida}</td><td>{available(item)}</td><td>{dateTime(item.ultimaRevision)}</td>
             <td><button type="button" aria-expanded={detail === item.id} aria-label={`Ver ${productName(item.nombre)} ${item.concentracion}`}
@@ -49,6 +56,9 @@ export function InventoryTable({ items, client, busy, canWrite, onSave }) {
           {detail === item.id && <tr><td colSpan={9}>
             <dl>
               <dt>Producto</dt><dd>{productName(item.nombre)}, {item.concentracion}, {item.presentacion}</dd>
+              {item.formaFarmaceutica && <><dt>Forma farmacéutica</dt><dd>{DOSAGE_FORM_LABELS[item.formaFarmaceutica] ?? item.formaFarmaceutica}</dd></>}
+              {item.laboratorio && <><dt>Laboratorio</dt><dd>{item.laboratorio}</dd></>}
+              {item.marca && <><dt>Marca</dt><dd>{item.marca}</dd></>}
               <dt>Condición de venta</dt><dd>{item.clasificacion}</dd>
               <dt>Disponible para reservar</dt><dd>{available(item)} ({item.cantidadFisica} físicas menos {item.cantidadComprometida} comprometidas)</dd>
               <dt>Última revisión</dt><dd>{dateTime(item.ultimaRevision)}</dd>
