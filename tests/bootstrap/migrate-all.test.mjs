@@ -1,4 +1,4 @@
-﻿import assert from 'node:assert/strict';
+import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ALWAYS_FORBIDDEN_DATABASES,
   F025_PRODUCTION_EXCLUDED,
+  MIGRATION_ADVISORY_LOCK_KEY,
   MIGRATION_MANIFEST,
   SCHEMA_ORDER,
   assertTargetAllowed,
@@ -13,6 +14,7 @@ import {
   parseArgs,
   parseRoleSpecs,
   resolveConnectionConfig,
+  runMigrations,
   verifyManifest,
 } from '../../scripts/db/migrate-all.mjs';
 
@@ -200,5 +202,48 @@ describe('scripts/db/migrate-all.mjs (Spec 029 — Migrador único)', () => {
       /mínimo 32/
     );
     expect(() => parseRoleSpecs({})).toThrow(/Faltan variables de rol/);
+  });
+
+  it('impide dos ejecuciones concurrentes mediante pg_try_advisory_lock y libera el bloqueo en finally', async () => {
+    const queries = [];
+    const mockClient = {
+      async query(sql, values) {
+        queries.push({ sql: String(sql).trim(), values });
+        if (sql.includes('server_version_num')) {
+          return {
+            rows: [{
+              database: 'farmafind_prod',
+              role: 'ff_migrator',
+              version_num: 180006,
+              createrole_self_grant: 'set, inherit',
+              rolsuper: false,
+              rolbypassrls: false,
+              rolcreaterole: true,
+              comment: null,
+            }],
+          };
+        }
+        if (sql.includes('pg_try_advisory_lock')) {
+          return { rows: [{ locked: false }] };
+        }
+        return { rows: [] };
+      },
+      async end() {},
+    };
+
+    await expect(
+      runMigrations({
+        args: { dryRun: false, provisionRoles: false, env: 'production' },
+        env: { DATABASE_MIGRATE_URL: 'postgresql://ff_migrator:secret@db.internal:5432/farmafind_prod' },
+        protectedRoots: [],
+        connect: async () => mockClient,
+        log: () => {},
+      })
+    ).rejects.toThrow(/otra ejecución concurrente/i);
+
+    const lockCall = queries.find(q => q.sql.includes('pg_try_advisory_lock'));
+    expect(lockCall?.values).toEqual([MIGRATION_ADVISORY_LOCK_KEY]);
+    expect(queries.some(q => q.sql === 'BEGIN')).toBe(false);
+    expect(queries.some(q => q.sql.includes('pg_advisory_unlock'))).toBe(false);
   });
 });

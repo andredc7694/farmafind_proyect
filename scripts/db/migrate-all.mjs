@@ -18,6 +18,7 @@ export const REPO_ROOT = path.resolve(__dirname, '../..');
 export const MIGRATIONS_ROOT = path.join(REPO_ROOT, 'backend/migrations');
 
 export const SCHEMA_ORDER = Object.freeze(['f01', 'f02', 'f03', 'f04', 'f05', 'f07', 'f025']);
+export const MIGRATION_ADVISORY_LOCK_KEY = 290902026;
 
 export const F025_PRODUCTION_EXCLUDED = Object.freeze(new Set([
   '010_documents_test.sql',
@@ -446,6 +447,7 @@ export async function runMigrations({
   const verifiedManifest = verifyManifest(migrationsRoot);
 
   const client = await connect(conn.pgConfig);
+  let lockAcquired = false;
   try {
     // 2) Fase f00: identidad, versión PG >= 16 y guardias fail-closed.
     const meta = (await client.query(`
@@ -478,6 +480,17 @@ export async function runMigrations({
       env: args.env,
       protectedDatabases,
     });
+
+    if (!args.dryRun) {
+      const lockRow = (await client.query(
+        'SELECT pg_try_advisory_lock($1::bigint) AS locked',
+        [MIGRATION_ADVISORY_LOCK_KEY]
+      )).rows[0];
+      if (!lockRow?.locked) {
+        throw new Error('f00: otra ejecución concurrente de db:migrate mantiene el bloqueo (pg_try_advisory_lock)');
+      }
+      lockAcquired = true;
+    }
 
     log(
       `[f00] OK · base=${meta.database} · usuario=${meta.role} · ` +
@@ -607,6 +620,9 @@ export async function runMigrations({
     );
     return summary;
   } finally {
+    if (lockAcquired) {
+      await client.query('SELECT pg_advisory_unlock($1::bigint)', [MIGRATION_ADVISORY_LOCK_KEY]).catch(() => undefined);
+    }
     await client.end();
   }
 }
