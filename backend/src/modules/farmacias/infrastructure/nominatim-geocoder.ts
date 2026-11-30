@@ -15,14 +15,29 @@ function first<T>(...values:unknown[]):T|null {
  * Adaptador de Nominatim (OSM): Perú, un resultado, español, tiempo máximo. No escribe registros
  * con la dirección ni el punto consultados.
  */
+export function buildNominatimUserAgent(contactEmail?: string | null): string {
+  const clean = contactEmail?.trim();
+  if (clean && /^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(clean)) {
+    return `FarmaFind/1.0 (${clean})`;
+  }
+  return NOMINATIM_USER_AGENT;
+}
+
 export class NominatimGeocoder implements GeocoderPort {
-  constructor(private readonly fetchImpl:FetchLike=fetch as unknown as FetchLike,private readonly timeoutMs=4000) {}
+  private readonly userAgent: string;
+  constructor(
+    private readonly fetchImpl: FetchLike = fetch as unknown as FetchLike,
+    private readonly timeoutMs = 4000,
+    contactEmail?: string | null
+  ) {
+    this.userAgent = buildNominatimUserAgent(contactEmail);
+  }
 
   private async get(path:string,params:Record<string,string>):Promise<unknown> {
     const url=new URL(path,BASE);
     for (const [key,value] of Object.entries({...params,format:'jsonv2',countrycodes:'pe','accept-language':'es'}))
       url.searchParams.set(key,value);
-    const response=await this.fetchImpl(url.toString(),{headers:{'User-Agent':NOMINATIM_USER_AGENT,Accept:'application/json'},
+    const response=await this.fetchImpl(url.toString(),{headers:{'User-Agent':this.userAgent,Accept:'application/json'},
       signal:AbortSignal.timeout(this.timeoutMs)});
     if (!response.ok) return null;
     return response.json();
