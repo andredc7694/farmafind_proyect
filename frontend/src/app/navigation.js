@@ -3,9 +3,9 @@ import { pharmacyNavigation, publicNavigation, reservationsLink } from './routes
 const closedApplications = ['APROBADA', 'RECHAZADA', 'CANCELADA'];
 
 /** F08.1/F02.2: modelo de navegación por actor. Es solo presentación: cada acción privada la revalida el servidor. */
-export function actorKind({ session = null, memberships = [], canReview = false, canReviewLocations = false, canReviewCatalog = false, applications = [] } = {}) {
+export function actorKind({ session = null, memberships = [], canReview = false, canManagePharmacies = false, canReviewLocations = false, canReviewCatalog = false, applications = [] } = {}) {
   if (!session) return 'visitante';
-  if (canReview || canReviewLocations || canReviewCatalog) return 'revisor';
+  if (canReview || canManagePharmacies || canReviewLocations || canReviewCatalog) return 'revisor';
   if (memberships.some(item => ['DUENO', 'ADMINISTRADOR'].includes(item.roleCode))) return 'propietario';
   if (memberships.flatMap(item => item.delegationCodes ?? []).includes('GEO_LOCATION_REVIEW')) return 'revisor';
   if (memberships.length > 0) return 'trabajador';
@@ -14,8 +14,8 @@ export function actorKind({ session = null, memberships = [], canReview = false,
 }
 
 /** Enlaces del menú principal según el actor, sin duplicados. */
-export function navigationFor({ session = null, memberships = [], canReview = false, canReviewLocations = false, canReviewCatalog = false, applications = [] } = {}) {
-  const kind = actorKind({ session, memberships, canReview, canReviewLocations, canReviewCatalog, applications });
+export function navigationFor({ session = null, memberships = [], canReview = false, canManagePharmacies = false, canReviewLocations = false, canReviewCatalog = false, applications = [] } = {}) {
+  const kind = actorKind({ session, memberships, canReview, canManagePharmacies, canReviewLocations, canReviewCatalog, applications });
   const pharmacy = pharmacyNavigation(memberships);
   // El trabajador solo ve su panel (con las secciones que le delegaron).
   if (kind === 'trabajador') {
@@ -29,6 +29,7 @@ export function navigationFor({ session = null, memberships = [], canReview = fa
     ...(kind === 'cliente' || kind === 'solicitante' ? [reservationsLink] : []),
     ...pharmacy,
     ...(session && canReview ? [{ href: '/admin/farmacias/solicitudes', label: 'Revisar solicitudes' }] : []),
+    ...(session && canManagePharmacies ? [{ href: '/admin/farmacias/estado', label: 'Gestionar farmacias' }] : []),
     ...(session && canReviewLocations ? [{ href: '/admin/farmacias/ubicaciones', label: 'Revisar ubicaciones' }] : []),
     ...(session && canReviewCatalog ? [{ href: '/admin/catalogo/propuestas', label: 'Revisar catálogo' }] : [])];
   const seen = new Set();

@@ -6,6 +6,7 @@ import { InventoryView } from '../inventory/InventoryView.jsx';
 import { StaffAdmin } from '../identity/StaffAdmin.jsx';
 import { MyPharmacy } from './MyPharmacy.jsx';
 import { PharmacySummary } from './PharmacySummary.jsx';
+import { createPharmacySuspensionClient } from './suspension-client.js';
 import { panelSections } from '../app/navigation.js';
 
 const importCapabilities = ['inventory.import.preview', 'inventory.import.confirm'];
@@ -59,23 +60,35 @@ function PharmacyHistory({ client, pharmacyId, capabilities }) {
  * Panel de farmacia (F08.1): secciones por capacidad, en el orden de la spec, compuestas con los componentes existentes.
  * Es presentación: cada petición la autoriza el servidor y, si una capacidad se revoca, la siguiente lectura falla.
  */
-export function PharmacyPanel({ sessionClient: injectedSession, reservationsClient: injectedReservations }) {
+export function PharmacyPanel({
+  sessionClient: injectedSession,
+  reservationsClient: injectedReservations,
+  suspensionClient: injectedSuspension,
+}) {
   const sessionClient = useMemo(() => injectedSession ?? createSessionClient(), [injectedSession]);
   const reservationsClient = useMemo(() => injectedReservations ?? createReservationsClient(), [injectedReservations]);
+  const suspensionClient = useMemo(() => injectedSuspension ?? createPharmacySuspensionClient(), [injectedSuspension]);
   const [status, setStatus] = useState('loading');
   const [memberships, setMemberships] = useState([]);
   const [pharmacyId, setPharmacyId] = useState(null);
   const [sectionId, setSectionId] = useState(null);
+  const [pharmacyStatus, setPharmacyStatus] = useState(null);
+  const [suspendedPharmacies, setSuspendedPharmacies] = useState([]);
 
   const refresh = useCallback(async () => {
     try {
       const session = await sessionClient.session();
-      if (!session) { setMemberships([]); setStatus('anonymous'); return; }
+      if (!session) { setMemberships([]); setSuspendedPharmacies([]); setStatus('anonymous'); return; }
       const own = (await sessionClient.memberships()).filter(item => panelSections(item.delegationCodes ?? []).length > 0);
-      setMemberships(own); setStatus(own.length ? 'ready' : 'none');
+      const suspended = typeof suspensionClient.ownerSuspended === 'function'
+        ? await suspensionClient.ownerSuspended()
+        : [];
+      setMemberships(own);
+      setSuspendedPharmacies(suspended);
+      setStatus(own.length || suspended.length ? 'ready' : 'none');
       setPharmacyId(current => own.some(item => item.pharmacyId === current) ? current : own[0]?.pharmacyId ?? null);
     } catch { setStatus('error'); }
-  }, [sessionClient]);
+  }, [sessionClient, suspensionClient]);
 
   useEffect(() => {
     void refresh();
@@ -89,10 +102,55 @@ export function PharmacyPanel({ sessionClient: injectedSession, reservationsClie
   const sections = panelSections(codes);
   const activeSection = sections.some(item => item.id === sectionId) ? sectionId : sections[0]?.id ?? null;
   useEffect(() => { setSectionId(null); }, [pharmacyId]);
+  useEffect(() => {
+    if (!pharmacyId) { setPharmacyStatus(null); return undefined; }
+    let active = true;
+    suspensionClient.ownerStatus(pharmacyId)
+      .then(value => { if (active) setPharmacyStatus(value); })
+      .catch(() => { if (active) setPharmacyStatus(null); });
+    return () => { active = false; };
+  }, [pharmacyId, suspensionClient]);
 
   if (status === 'loading') return <p role="status">Cargando tu panel…</p>;
   if (status === 'anonymous') return <p role="status">Inicia sesión para ver el panel de tu farmacia. <a href="/identity">Ir a Mi cuenta</a></p>;
   if (status === 'error') return <p role="alert">No se pudo cargar el panel. Inténtalo de nuevo.</p>;
+
+  const suspendedOnly = pharmacyStatus?.estado === 'INACTIVA'
+    ? pharmacyStatus
+    : (!current && suspendedPharmacies.length > 0 ? suspendedPharmacies[0] : null);
+
+  if (suspendedOnly) {
+    return (
+      <div className="page-stack pharmacy-panel">
+        <header>
+          <h1>Panel de farmacia</h1>
+          <p>{suspendedOnly.nombrePublico || current?.pharmacyName}</p>
+        </header>
+        <section className="card" aria-labelledby="pharmacy-suspended-title">
+          <h2 id="pharmacy-suspended-title">Farmacia suspendida</h2>
+          <p role="alert">
+            Esta farmacia se encuentra suspendida. No aparece en búsquedas ni en el mapa, no recibe reservas nuevas y la
+            operación privada está bloqueada hasta su reactivación por un administrador de plataforma.
+          </p>
+          <h3>Historial de auditoría</h3>
+          {suspendedOnly.historial?.length ? (
+            <ul>
+              {suspendedOnly.historial.map(entry => (
+                <li key={entry.id}>
+                  <strong>{entry.accion === 'SUSPENDER' ? 'Suspendida' : 'Reactivada'}</strong> — {entry.motivo}
+                  {entry.accion === 'SUSPENDER' ? ` (reservas canceladas: ${entry.reservasCanceladas})` : ''} ·{' '}
+                  <time dateTime={entry.ocurridoEn}>{new Date(entry.ocurridoEn).toLocaleString('es-PE')}</time>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>Sin eventos de auditoría registrados.</p>
+          )}
+        </section>
+      </div>
+    );
+  }
+
   if (status === 'none' || !current) return <p role="status">Tu cuenta no tiene tareas asignadas en ninguna farmacia.</p>;
 
   return <div className="page-stack pharmacy-panel">
