@@ -1,7 +1,7 @@
 # Especificación: F09.1 — Conexión con servicios reales (Correo SES, Mapas y Gemini)
 
 **Rama:** `feat/f091-servicios-externos` | **Fecha:** 2026-11-30 | **Spec:** `030` (Paso 5 del plan hacia el despliegue)
-**Estado:** Borrador para revisión y aprobación de Andre. **Sin implementación todavía; costo actual US\$0; cero claves reales en el repositorio.**
+**Estado:** **Aprobada por Andre el 2026-11-30** (`D-01 = A`, `D-02 = A`, `D-03 = A`, `D-04 = A`). Implementación en modo simulado (`mock` por defecto, costo US\$0, sin claves reales en el repositorio).
 
 ---
 
@@ -53,11 +53,11 @@ Preparar el código de FarmaFind para conectarse de forma segura y controlada a 
 
 ---
 
-## 5. Decisiones pendientes de Andre
+## 5. Decisiones aprobadas por Andre (2026-11-30)
 
-| ID | Tema | Opciones | Recomendación |
+| ID | Tema | Decisión aprobada | Condiciones operativas obligatorias |
 |---|---|---|---|
-| **D-01** | **Regla de F06.1 (alcance de Gemini)** | **A:** La IA solo informa datos públicos de FarmaFind (precios, farmacias, disponibilidad, presentaciones, horarios) y nunca da consejos médicos ni dosis (bloqueo local previo a Gemini).<br>**B:** Permitir también información clínica desde fuentes revisadas (requiere licencia y revisor farmacéutico pendiente en F06.1). | **Opción A** |
-| **D-02** | **Proveedor de mapas/geocodificación y costo** | **A:** OpenStreetMap + Nominatim con caché de 24 h y cuota compartida (**US\$0/mes**, sin tarjeta; adaptador listo para cambiar por variable de entorno).<br>**B:** LocationIQ / Mapbox (capa gratuita 5 000 req/día en LocationIQ o 50 000 cargas/mes en Mapbox; US\$0 inicial, requiere cuenta/tarjeta).<br>**C:** Google Maps Platform (crédito US\$200/mes, requiere facturación activa y mayor riesgo de sobrecosto). | **Opción A** |
-| **D-03** | **Límites diarios por servicio** | **A:** SES sandbox `200` correos/día (tope oficial sandbox, US\$0); Mapas `500` consultas/día; Gemini `250` llamadas/día y `100 000` tokens/día (~US\$0 en capa gratuita / < US\$0,05/día). Al tope cae a simulado.<br>**B:** Tope piloto más bajo (`50` correos, `100` mapas, `100` llamadas Gemini/día).<br>**C:** Tope alto (`1 000` correos, `2 000` mapas, `1 000` llamadas Gemini/día; requiere salir de sandbox SES y presupuesto en paso 8). | **Opción A** |
-| **D-04** | **Almacén compartido de contadores diarios (multi-instancia)** | **A:** **Redis** (`INCR`/`INCRBY` atómico con vencimiento al final del día UTC; ya está en la arquitectura, < 2 ms; si Redis falla cae a simulado).<br>**B:** **PostgreSQL** (tabla de cuotas diarias; sobrevive reinicio de Redis pero añade escrituras a la BD principal). | **Opción A** |
+| **D-01** | **Regla de F06.1 (alcance de Gemini)** | **Opción A** | La IA solo informa datos públicos de FarmaFind (precios, farmacias, disponibilidad, presentaciones, horarios) y nunca da consejos médicos ni dosis (bloqueo local previo). **Capa gratuita Gemini:** prohibido enviar datos personales (correos, teléfonos, nombres privados o historiales); solo se envía la pregunta filtrada y datos públicos. |
+| **D-02** | **Proveedor de mapas/geocodificación y costo** | **Opción A** (OpenStreetMap + Nominatim, US\$0/mes) | Máximo **1 petición por segundo compartida** entre instancias (Redis), `User-Agent` con correo de contacto leído por variable de entorno (`FARMAFIND_NOMINATIM_CONTACT_EMAIL`), atribución visible «© OpenStreetMap», y **sin autocompletado letra por letra** (confirmado en `LocationAdmin.jsx` L109/L229: solo busca al pulsar «Buscar en el mapa»). |
+| **D-03** | **Límites diarios por servicio** | **Opción A** (`200` correos/día SES sandbox; `500` consultas/día Mapas; `250` llamadas y `100 000` tokens/día Gemini) | **SES sandbox (piloto cerrado):** mientras la cuenta AWS permanezca en sandbox, SES solo entrega correos a direcciones de destinatario previamente verificadas en la consola AWS. Al alcanzar el límite diario, cualquier servicio cae automáticamente a modo simulado. |
+| **D-04** | **Almacén compartido de contadores diarios (multi-instancia)** | **Opción A** (Redis atómico con expiración al cierre del día UTC) | Fail-closed: si Redis no responde o vence el timeout, el guardia deniega la llamada externa y cae automáticamente al modo simulado (gasto US\$0). |
