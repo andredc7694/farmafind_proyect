@@ -100,6 +100,9 @@ import { createTestDocumentRouter } from './modules/farmacias/presentation/test-
 import { PharmacyPublicationInvalidator } from './modules/farmacias/infrastructure/publication-invalidator.js';
 import { ManagePharmacyProfile } from './modules/farmacias/application/manage-pharmacy-profile.js';
 import { createPharmacyProfileRouter } from './modules/farmacias/presentation/pharmacy-profile-router.js';
+import { ManagePharmacySuspension } from './modules/farmacias/application/manage-pharmacy-suspension.js';
+import { PgPharmacySuspensionRepository } from './modules/farmacias/infrastructure/pg-pharmacy-suspension-repository.js';
+import { createPharmacySuspensionRouter } from './modules/farmacias/presentation/pharmacy-suspension-router.js';
 
 export interface LocalIdentityRuntimeConfig {
   authDatabaseUrl: string;
@@ -199,6 +202,9 @@ export async function createLocalIdentityApp(config: LocalIdentityRuntimeConfig,
         new ReviewApplications(pharmacyWork,new PharmacyPublicationInvalidator(()=>invalidator)),http));
       app.use('/api/v1',createTestDocumentRouter(new TestDocumentService(pharmacyWork),http));
       app.use('/api/v1',createPharmacyProfileRouter(new ManagePharmacyProfile(tenantTransactions),http));
+      app.use('/api/v1',createPharmacySuspensionRouter(identity,
+        new ManagePharmacySuspension(new PgPharmacySuspensionRepository(tenantTransactions),
+          new PharmacyPublicationInvalidator(()=>invalidator)),http));
     }
     app.use('/api/v1', createAdminMembershipRouter(identity, management, http));
     const staffTransactions = new PgStaffUnitOfWork(tenantTransactions);

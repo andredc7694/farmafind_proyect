@@ -27,6 +27,7 @@ const F07_APPROVED: ReadonlyArray<readonly [string, string | null]> = [
   ['009_platform_location_history.sql', '21B8A3F6445C9DDA1DDD756663D5AE27631E11827DF859749A849297555845BF'],
   ['010_search_terms_location.sql', '005D52E14820CEA02DC431AE9B8CFD1240B5BB8305D753B39A43CF5F5E1A3F6D'],
   ['011_search_identity_location.sql', '9AFE188400AFF77F65A4AEB2B34C9377D6958FBF22E94B35E0297BE7739B8E58'],
+  ['012_gate6_policy_owner.sql', 'E5AEDAE75B0949531FCF47B7D4439D7752D737FE244BB47B6F92091685C201B3'],
 ];
 
 /** Apply only F03 migrations to an isolated F01/F02-shaped local TEST database. */

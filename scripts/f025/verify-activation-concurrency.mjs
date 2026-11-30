@@ -30,9 +30,9 @@ try {
       [email, 'ACTIVO']);
     assert.equal(result.rows.length, 1);
     const fingerprint = randomBytes(32).toString('hex');
-    await admin.query(`INSERT INTO f01.sesion(usuario_id,token_fingerprint,idle_expires_at,absolute_expires_at)
-      VALUES($1,decode($2,'hex'),now()+interval '5 minutes',now()+interval '5 minutes')`,
-    [result.rows[0].id, fingerprint]);
+    await admin.query(`INSERT INTO f01.sesion(usuario_id,token_fingerprint,idle_expires_at,absolute_expires_at,mfa_verificada_at)
+      VALUES($1,decode($2,'hex'),now()+interval '5 minutes',now()+interval '5 minutes',$3)`,
+    [result.rows[0].id, fingerprint, email === reviewer.email ? new Date() : null]);
     identities.push({ id: result.rows[0].id, fingerprint });
   }
   const [applicant, platform] = identities;

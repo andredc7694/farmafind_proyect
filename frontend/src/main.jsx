@@ -8,6 +8,7 @@ import { AppShell } from './app/AppShell.jsx';
 import { Home } from './app/Home.jsx';
 import { PharmacyApplication } from './pharmacies/PharmacyApplication.jsx';
 import { PlatformApplications } from './pharmacies/PlatformApplications.jsx';
+import { PlatformPharmacies } from './pharmacies/PlatformPharmacies.jsx';
 import { PharmacyDashboard } from './pharmacies/PharmacyDashboard.jsx';
 import { LocationReview } from './geolocation/LocationReview.jsx';
 import { CatalogReview } from './inventory/CatalogReview.jsx';
@@ -29,6 +30,7 @@ const screen = window.location.pathname === '/identity' ? <IdentityApp />
   : window.location.pathname === '/search/mapa' ? <NearbyPharmacies />
   : window.location.pathname === '/farmacias/solicitar' ? <PharmacyApplication />
   : window.location.pathname === '/admin/farmacias/solicitudes' ? <PlatformApplications />
+  : window.location.pathname === '/admin/farmacias/estado' ? <PlatformPharmacies />
   : window.location.pathname === '/admin/farmacias/ubicaciones' ? <LocationReview />
   : window.location.pathname === '/admin/catalogo/propuestas' ? <CatalogReview />
   : window.location.pathname === '/mi-perfil' ? <ProfilePage />

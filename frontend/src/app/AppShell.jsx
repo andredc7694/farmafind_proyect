@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { createSessionClient } from '../identity/session-client.js';
 import { createPharmacyApplicationClient } from '../pharmacies/application-client.js';
+import { createPharmacySuspensionClient } from '../pharmacies/suspension-client.js';
 import { createPlatformLocationClient } from '../geolocation/my-pharmacy-clients.js';
 import { createCatalogProposalsClient } from '../inventory/catalog-proposals-client.js';
 import { createProfileClient } from '../identity/profile-client.js';
@@ -11,6 +12,7 @@ import { ChatBubble } from '../assistant/ChatBubble.jsx';
 
 const client = createSessionClient();
 const applications = createPharmacyApplicationClient();
+const suspension = createPharmacySuspensionClient();
 const profile = createProfileClient();
 const platformLocations = createPlatformLocationClient();
 const catalogProposals = createCatalogProposalsClient();
@@ -19,6 +21,7 @@ export function AppShell({ children, path = window.location.pathname }) {
   const [session, setSession] = useState(null);
   const [memberships, setMemberships] = useState([]);
   const [canReviewApplications, setCanReviewApplications] = useState(false);
+  const [canManagePharmacies, setCanManagePharmacies] = useState(false);
   const [canReviewLocations, setCanReviewLocations] = useState(false);
   const [canReviewCatalog, setCanReviewCatalog] = useState(false);
   const [ownApplications, setOwnApplications] = useState([]);
@@ -34,26 +37,27 @@ export function AppShell({ children, path = window.location.pathname }) {
         const value = await client.session();
         if (!active) return;
         setSession(value);
-        if (!value) { setMemberships([]); setCanReviewApplications(false); setCanReviewLocations(false); setCanReviewCatalog(false); setOwnApplications([]); return; }
-        const [own, review, requests, locations, catalog] = await Promise.allSettled([
+        if (!value) { setMemberships([]); setCanReviewApplications(false); setCanManagePharmacies(false); setCanReviewLocations(false); setCanReviewCatalog(false); setOwnApplications([]); return; }
+        const [own, review, requests, locations, catalog, managePharm] = await Promise.allSettled([
           client.memberships(), applications.canReview(), Promise.resolve().then(() => applications.own()),
-          platformLocations.canReview(), catalogProposals.reviewAccess(),
+          platformLocations.canReview(), catalogProposals.reviewAccess(), suspension.canManagePharmacies(),
         ]);
         if (!active) return;
         setMemberships(own.status === 'fulfilled' ? own.value : []);
         setCanReviewApplications(review.status === 'fulfilled');
+        setCanManagePharmacies(managePharm.status === 'fulfilled' && managePharm.value === true);
         setCanReviewLocations(locations.status === 'fulfilled' && locations.value === true);
         setCanReviewCatalog(catalog.status === 'fulfilled'
           && (catalog.value?.estado === 'LISTO' || catalog.value?.estado === 'FALTA_SEGUNDO_FACTOR'));
         setOwnApplications(requests.status === 'fulfilled' && Array.isArray(requests.value) ? requests.value : []);
-      } catch { if (active) { setSession(null); setMemberships([]); setCanReviewApplications(false); setCanReviewLocations(false); setCanReviewCatalog(false); setOwnApplications([]); } }
+      } catch { if (active) { setSession(null); setMemberships([]); setCanReviewApplications(false); setCanManagePharmacies(false); setCanReviewLocations(false); setCanReviewCatalog(false); setOwnApplications([]); } }
     }
     void refresh();
     window.addEventListener('farmafind:session-changed', refresh);
     return () => { active = false; window.removeEventListener('farmafind:session-changed', refresh); };
   }, [sessionAware]);
 
-  const actor = { session, memberships, canReview: canReviewApplications, canReviewLocations, canReviewCatalog, applications: ownApplications };
+  const actor = { session, memberships, canReview: canReviewApplications, canManagePharmacies, canReviewLocations, canReviewCatalog, applications: ownApplications };
   const links = navigationFor(actor);
   async function logout() { await client.logout(); window.location.assign('/'); }
 
