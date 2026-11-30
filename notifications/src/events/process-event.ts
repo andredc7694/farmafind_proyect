@@ -15,7 +15,7 @@ export class ProcessEvent {
 
   async execute(event: NotificationEvent, hash: string): Promise<Acceptance> {
     const result = await this.repository.accept(event, hash, this.clock.now());
-    if (result === 'accepted' && this.dispatch) {
+    if (result === 'NEW' && this.dispatch) {
       await this.dispatch.notifyAccepted(event).catch(() => undefined);
     }
     return result;

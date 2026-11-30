@@ -71,7 +71,11 @@ import { QueryAssistant } from './modules/asistente-ia/application/query-assista
 import { createAssistantRouter } from './modules/asistente-ia/presentation/assistant-router.js';
 import { F03PublicAssistantGateway } from './modules/busqueda/infrastructure/public-assistant-gateway.js';
 import { ConverseAssistant } from './modules/asistente-ia/application/converse-assistant.js';
-import { selectDemoConversationProvider } from './modules/asistente-ia/infrastructure/demo-conversation-provider.js';
+import { selectConversationProvider } from './modules/asistente-ia/infrastructure/select-conversation-provider.js';
+import { selectEmailDelivery } from './modules/usuarios/infrastructure/ses-email-delivery.js';
+import { selectGeocoder } from './modules/farmacias/infrastructure/configurable-geocoder.js';
+import { loadExternalServicesConfig } from './shared/external-services/config.js';
+import { RedisDailyQuotaStore, type RedisLikeClient } from './shared/external-services/daily-quota.js';
 import { InMemoryReviewedSourceCatalog } from './modules/asistente-ia/infrastructure/reviewed-source-catalog.js';
 import { createConversationRouter } from './modules/asistente-ia/presentation/conversation-router.js';
 import { F03ConversationPublicTools } from './modules/asistente-ia/infrastructure/conversation-public-tools.js';
@@ -178,10 +182,14 @@ export async function createLocalIdentityApp(config: LocalIdentityRuntimeConfig,
       new InMemoryPublicRateLimit(resolvePublicRateLimit(standard, config.loadTestRateLimitPerMinute, isolatedTest));
     const geoRepository=config.geolocationTest ? new PgPublicOfferRepository(tenantPool) : null;
     const geoRouter=geoRepository ? createGeolocationRouter(new ListNearbyPharmacies(geoRepository), publicLimit(60)) : undefined;
+    const externalMailCfg = loadExternalServicesConfig(process.env).mail;
+    const mailDelivery = config.accountMessages
+      ? selectEmailDelivery(externalMailCfg, new RedisDailyQuotaStore(null), config.accountMessages)
+      : null;
     // F01.1: la guardia de sesión restringida se monta antes que cualquier ruta de negocio.
     const restrictedGuard = createRestrictedSessionGuard({ ...http, prefix: '/api/v1', restrictionOf: secret => identity.restrictionOf(secret) });
     const app = createApp(createIdentityRouter(identity, http, new AccountRecovery(new PgAuthUnitOfWork(authPool, config.abuseKey), hasher,
-      { now: () => new Date() }, config.accountMessages ?? null)), createMembershipRouter(identity, memberships, http),geoRouter,restrictedGuard);
+      { now: () => new Date() }, mailDelivery)), createMembershipRouter(identity, memberships, http),geoRouter,restrictedGuard);
     let invalidator: RedisSearchInvalidator | undefined;
     if(config.pharmaciesTest){
       const authUrl=new URL(config.authDatabaseUrl),tenantUrl=new URL(config.tenantDatabaseUrl);
@@ -239,13 +247,20 @@ export async function createLocalIdentityApp(config: LocalIdentityRuntimeConfig,
       const publicTools = new F03PublicKnowledgeTools(publicGateway);
       const assistant = new QueryAssistant(new MockAIProvider(), publicTools, new InMemoryAssistantMetrics());
       app.use('/api/v1', createAssistantRouter(assistant));
-      // Real pharmacological content is deliberately unavailable until licensed and reviewed.
-      const selectedConversation = selectDemoConversationProvider(process.env.FARMAFIND_AI_PROVIDER);
-      if (selectedConversation.externalSelectionRejected) {
-        // Reject an external selection locally; keep F03 and the deterministic assistant available.
-        console.warn('F06.1: proveedor externo deshabilitado; modo DEMO determinista activo');
+      // Spec 030 (F09.1): en TEST/DEMO el proveedor externo queda bloqueado (US$0) salvo FARMAFIND_EXTERNAL_SERVICES_ENABLED=true.
+      const externalCfg = loadExternalServicesConfig(process.env);
+      const sharedQuota = new RedisDailyQuotaStore(redisClient as unknown as RedisLikeClient);
+      const allowExternal = process.env.FARMAFIND_EXTERNAL_SERVICES_ENABLED === 'true';
+      let conversationProvider;
+      if (allowExternal) {
+        conversationProvider = selectConversationProvider(externalCfg.ai, sharedQuota).provider;
+      } else {
+        if (externalCfg.ai.provider !== 'mock') {
+          console.warn('F06.1: proveedor externo deshabilitado; modo DEMO determinista activo');
+        }
+        conversationProvider = selectConversationProvider({ ...externalCfg.ai, provider: 'mock' }, sharedQuota).provider;
       }
-      app.use('/api/v1', createConversationRouter(new ConverseAssistant(selectedConversation.provider,
+      app.use('/api/v1', createConversationRouter(new ConverseAssistant(conversationProvider,
         new InMemoryReviewedSourceCatalog([]), new F03ConversationPublicTools(publicGateway,
           // F06.2: lugar (F07) y horario público (F07.1) solo con F07 activo; siempre lectura pública.
           geoRepository ? new ListNearbyPharmacies(geoRepository) : undefined,
@@ -253,9 +268,14 @@ export async function createLocalIdentityApp(config: LocalIdentityRuntimeConfig,
     }
     if (config.geolocationTest) {
       const locationManagement = new ManagePharmacyLocation(new PgLocationUnitOfWork(tenantTransactions), invalidator);
+      const externalCfg = loadExternalServicesConfig(process.env);
+      const sharedQuota = new RedisDailyQuotaStore(redisClient as unknown as RedisLikeClient | null);
+      const geocoder = config.addressSuggestions === 'nominatim'
+        ? (redisClient ? selectGeocoder({ ...externalCfg.maps, provider: process.env.FARMAFIND_MAPS_PROVIDER ? externalCfg.maps.provider : 'osm' }, sharedQuota) : new NominatimGeocoder(undefined, externalCfg.maps.timeoutMs, externalCfg.maps.contactEmail))
+        : (process.env.FARMAFIND_MAPS_PROVIDER ? selectGeocoder(externalCfg.maps, sharedQuota) : null);
       // F071-FR-013/016: la sugerencia se monta antes que el router F07 (que analiza JSON en todas sus rutas).
       app.use('/api/v1', createAddressSuggestionsRouter(identity, locationManagement,
-        new AddressSuggestions(config.addressSuggestions === 'nominatim' ? new NominatimGeocoder() : null), http));
+        new AddressSuggestions(geocoder), http));
       app.use('/api/v1', createLocationRouter(identity, locationManagement, http));
       // F07.1: revisión de plataforma (solo datos públicos) y horario de atención.
       app.use('/api/v1', createPlatformLocationsRouter(identity,
