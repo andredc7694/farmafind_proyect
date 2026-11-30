@@ -386,6 +386,33 @@ AS $function$
 $function$;
 ALTER FUNCTION f025.authenticated_actor() OWNER TO f025_policy;
 
+-- 3a-bis) has_capability (D-01 A): exige segundo factor verificado (mfa_verificada_at IS NOT NULL)
+-- y sesión no restringida, igual que f01.has_platform_permission y f02.can_review_catalog.
+CREATE OR REPLACE FUNCTION f025.has_capability(required_code text) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, f01, f025
+AS $function$
+  SELECT required_code IN (
+    'F025_APPLICATION_READ', 'F025_APPLICATION_REVIEW', 'F025_DOCUMENT_READ',
+    'F025_APPLICATION_DECIDE', 'F025_PHARMACY_ACTIVATE'
+  ) AND EXISTS (
+    SELECT 1
+    FROM f01.sesion s
+    JOIN f01.usuario u ON u.id = s.usuario_id
+    JOIN f01.platform_role_assignment a ON a.usuario_id = u.id
+    JOIN f025.platform_capability_grant g ON g.actor_id = a.usuario_id
+    WHERE s.token_fingerprint = decode(NULLIF(current_setting('app.session_fingerprint', true), ''), 'hex')
+      AND s.usuario_id = NULLIF(current_setting('app.actor_user_id', true), '')::uuid
+      AND s.estado = 'VIGENTE' AND s.idle_expires_at > now() AND s.absolute_expires_at > now()
+      AND s.mfa_verificada_at IS NOT NULL AND s.restringida_motivo IS NULL
+      AND u.estado = 'ACTIVO'
+      AND a.role_code = 'ADMINISTRADOR_PLATAFORMA' AND a.estado = 'ACTIVA'
+      AND g.capability_code = required_code AND g.estado = 'ACTIVA'
+  );
+$function$;
+REVOKE ALL ON FUNCTION f025.has_capability(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION f025.has_capability(text) TO f01_runtime, f025_activation_executor;
+ALTER FUNCTION f025.has_capability(text) OWNER TO f025_policy;
+
 -- 3b) activate_application (004).
 CREATE OR REPLACE FUNCTION f025.activate_application(application_id uuid, expected_version integer,
   idempotency_key text, decision_reason text, correlation uuid)

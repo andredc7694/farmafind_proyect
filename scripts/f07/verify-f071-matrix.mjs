@@ -34,16 +34,16 @@ try {
   await assertF025ConnectedTarget(client, database);
   await client.query('BEGIN');
   const migrator = () => client.query('SET LOCAL ROLE f01_migrator');
-  const user = async key => {
+  const user = async (key, mfa = false) => {
     const id = (await q(`INSERT INTO f01.usuario(email_canonico,password_hash) VALUES($1,'$argon2id$matriz-sintetica') RETURNING id`,
       [`m071-${key}-${randomBytes(4).toString('hex')}@example.invalid`]))[0].id;
     const fingerprint = randomBytes(32).toString('hex');
-    await q(`INSERT INTO f01.sesion(usuario_id,token_fingerprint,idle_expires_at,absolute_expires_at)
-      VALUES($1,decode($2,'hex'),now()+interval '10 minutes',now()+interval '10 minutes')`, [id, fingerprint]);
+    await q(`INSERT INTO f01.sesion(usuario_id,token_fingerprint,idle_expires_at,absolute_expires_at,mfa_verificada_at)
+      VALUES($1,decode($2,'hex'),now()+interval '10 minutes',now()+interval '10 minutes',$3)`, [id, fingerprint, mfa ? new Date() : null]);
     return { id, fingerprint, key };
   };
   const admin = async (key, grant) => {
-    const u = await user(key); const approval = randomUUID();
+    const u = await user(key, true); const approval = randomUUID();
     await q(`INSERT INTO f01.privileged_approval(id,operation,target_usuario_id,role_code,reason,expires_at,integrity_hash)
       VALUES($1,'INITIAL_PLATFORM_ADMIN',$2,'ADMINISTRADOR_PLATAFORMA','Matriz F07.1 TEST',now()+interval '1 hour',$3)`, [approval, u.id, 'a'.repeat(64)]);
     await q(`INSERT INTO f01.platform_role_assignment(usuario_id,role_code,approval_id) VALUES($1,'ADMINISTRADOR_PLATAFORMA',$2)`, [u.id, approval]);

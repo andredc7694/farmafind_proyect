@@ -1,7 +1,7 @@
 # Tasks: F09.0 — Preparación de la base de datos para uso real (Paso 3)
 
 **Branch**: `feat/f090-base-datos-produccion` | **Spec**: [spec.md](spec.md) | **Plan**: [plan.md](plan.md)
-**Estado**: **Borrador pendiente de aprobación de Andre.** Ninguna tarea de implementación se ejecuta hasta que Andre apruebe `spec.md`, `plan.md`, `tasks.md`, las decisiones `D-01`–`D-08` y los 6 archivos SQL propuestos en `specs/029-f090-base-datos-produccion/sql/`.
+**Estado**: **Decisiones `D-01`..`D-08` registradas el 2026-11-29 (`D-01..D-05, D-07, D-08 = A`; `D-06 = B`).** Ajustes `D-01` en `f07_012` y `f025_018`, fixtures 2FA de F02.5/F07 y corrección `D-08` en `notifications.rls.test.ts` verificados en bases efímeras. **Pendiente aprobación final de Andre sobre los 6 SQL ajustados antes de copiar nada a `backend/migrations/` ni construir el migrador único.**
 Formato: `T000: descripción (requisitos)`. Una casilla se marca solo con evidencia real en `evidence.md`.
 
 ---

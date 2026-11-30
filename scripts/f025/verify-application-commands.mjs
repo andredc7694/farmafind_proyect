@@ -27,8 +27,8 @@ try{
       VALUES($1,'$argon2id$synthetic-fixture-only') RETURNING id`,
       [`f025-workflow-${marker}-${key}@example.invalid`])).rows[0].id;
     const fingerprint=randomBytes(32).toString('hex');
-    await client.query(`INSERT INTO f01.sesion(usuario_id,token_fingerprint,idle_expires_at,absolute_expires_at)
-      VALUES($1,decode($2,'hex'),now()+interval '1 hour',now()+interval '1 day')`,[id,fingerprint]);
+    await client.query(`INSERT INTO f01.sesion(usuario_id,token_fingerprint,idle_expires_at,absolute_expires_at,mfa_verificada_at)
+      VALUES($1,decode($2,'hex'),now()+interval '1 hour',now()+interval '1 day',$3)`,[id,fingerprint,key==='admin'?new Date():null]);
     users.push({id,fingerprint});
   }
   await client.query('SET LOCAL ROLE f01_runtime');

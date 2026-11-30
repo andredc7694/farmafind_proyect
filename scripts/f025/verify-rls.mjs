@@ -51,9 +51,9 @@ try {
     users[key] = (await client.query(`INSERT INTO f01.usuario(email_canonico,password_hash)
       VALUES($1,'$argon2id$synthetic-fixture-only') RETURNING id`, [`f025-${marker}-${key}@example.invalid`])).rows[0].id;
     users[`${key}Fingerprint`] = fingerprint();
-    await client.query(`INSERT INTO f01.sesion(usuario_id,token_fingerprint,idle_expires_at,absolute_expires_at)
-      VALUES($1,decode($2,'hex'),now()+interval '1 hour',now()+interval '1 day')`,
-    [users[key], users[`${key}Fingerprint`]]);
+    await client.query(`INSERT INTO f01.sesion(usuario_id,token_fingerprint,idle_expires_at,absolute_expires_at,mfa_verificada_at)
+      VALUES($1,decode($2,'hex'),now()+interval '1 hour',now()+interval '1 day',$3)`,
+    [users[key], users[`${key}Fingerprint`], key === 'admin' ? new Date() : null]);
   }
   const pharmacies = {};
   for (const key of ['alfa', 'beta']) {

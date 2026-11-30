@@ -94,39 +94,22 @@ Como administrador de plataforma con segundo factor quiero suspender una farmaci
 
 ---
 
-## Decisiones abiertas para Andre (recomendación en **negrita**)
+## Decisiones de Andre (registradas el 2026-11-29)
 
-- **D-01 · Segundo factor (2FA) en capacidades de plataforma ya existentes (`f025.has_capability` y `f07.can_platform_location_review`):**
-  - Hoy `f01.has_platform_permission` y `f02.can_review_catalog` (y la nueva `F025-RF23`) exigen `mfa_verificada_at IS NOT NULL`, pero `f025.has_capability` (revisar/aprobar farmacias) y `f07.can_platform_location_review` (revisar ubicaciones) no lo exigen en BD.
-  - **A) Exigirlo en producción también en `f025.has_capability` y `f07.can_platform_location_review`** (actualizando en la etapa de implementación los fixtures TEST de F02.5/F07 para que creen sesiones con 2FA, igual que F01.1 y F02.2). Coherencia total de seguridad para todo administrador de plataforma.
-  - B) Mantenerlo sin cambios en `f025.has_capability` y `f07.can_platform_location_review`, y exigirlo solo en F01, F02.2 y `F025-RF23`.
-
-- **D-02 · Separación de capacidades en `F025-RF23` (suspender vs reactivar):**
-  - **A) Dos capacidades distintas (`F025_PHARMACY_SUSPEND` y `F025_PHARMACY_REACTIVATE`)** en `f025.platform_capability_grant`, permitiendo principio de mínimo privilegio (un operador puede tener ambas si así se autoriza offline, o solo una). *Implementado en la propuesta `f025_019`.*
-  - B) Una sola capacidad `F025_PHARMACY_STATUS_MANAGE` que habilita suspender y reactivar.
-
-- **D-03 · Quién puede suspender una farmacia (`F025-RF23`):**
-  - **A) Administrador de plataforma activo con 2FA verificado en sesión, capacidad explícita y nunca miembro (en ningún estado) de esa farmacia.** *Implementado en la propuesta `f025_019`.*
-  - B) Lo mismo pero exigiendo además un expediente offline (como `grant_platform_role` en F01). Más lento para responder ante un incidente urgente (p. ej. cierre sanitario o fraude).
-
-- **D-04 · Qué pasa con las reservas abiertas al suspender una farmacia (`F025-RF23`):**
-  - **A) Cancelar atómicamente todas las `PENDIENTE` y también las `CONFIRMADA` abiertas**, liberando `cantidad_comprometida` una sola vez (sin tocar `cantidad_fisica`), registrando transición (`origen='PLATAFORMA'`, `motivo='FARMACIA_SUSPENDIDA'`) y avisando a cada cliente vía `f04.outbox_evento` (`RESERVA_CANCELADA`). Evita dejar `CONFIRMADA` «colgadas» porque con `estado='INACTIVA'` la farmacia ya no puede entregarlas en el sistema. *Implementado en la propuesta `f025_019`.*
-  - B) Cancelar solo las `PENDIENTE` y abrir una ventana de gracia en `f04.can_reservation_action(..., 'reservation.deliver')` para que la farmacia suspendida pueda únicamente entregar las `CONFIRMADA` vigentes hasta su vencimiento (y el cliente pueda cancelarlas).
-  - C) No cancelar ninguna automáticamente; dejar que los clientes las cancelen o que `f04_expiration_worker` las expire en su plazo (20 min / 1–8 h).
-
-- **D-05 · Qué pueden hacer los miembros de una farmacia suspendida (`F025-RF23`):**
-  - **A) Bloqueo operativo completo de edición y consultas privadas de operación (inventario, reservas, personal, ubicación, horario, perfil), conservando solo la visibilidad del estado suspendido y su registro de auditoría (motivo y fecha, sin exponer al actor de plataforma) para el dueño**, aprovechando las políticas `f.estado='ACTIVA'` ya existentes sin debilitar RLS. *Implementado en la propuesta `f025_019`.*
-  - B) Solo lectura del historial (inventario, movimientos y reservas pasadas) sin permitir ediciones. Requiere abrir políticas SELECT excepcionales para `f.estado='INACTIVA'`.
-  - C) Bloqueo operativo completo más revocación inmediata de las sesiones de los miembros que no tengan otra farmacia activa.
-
-- **D-06 · Aprobación del paquete de 6 SQL propuestos en `specs/029-f090-base-datos-produccion/sql/`:**
-  - **A) Aprobar los 6 archivos SQL tal como están probados (con sus SHA-256 sobre LF)** para pasar a copiarlos a `backend/migrations/` y construir el migrador único en la siguiente fase.
-  - B) Ajustar primero según tus elecciones en D-01..D-05 y volver a verificar los SHA-256 antes de aprobar.
-
-- **D-07 · Objetivos iniciales de copia de seguridad y restauración (Constitution XI):**
-  - **A) Backup lógico diario cifrado (`RPO ≤ 24 h`, `RTO ≤ 60 min`), retención 7 diarios + 4 semanales + 3 mensuales, y simulacro de restauración mensual en base efímera.**
-  - B) Backup cada 6 horas (`RPO ≤ 6 h`, `RTO ≤ 30 min`) con mayor uso de disco/almacenamiento.
-
-- **D-08 · Corrección de la guardia de `backend/tests/notifications/notifications.rls.test.ts` (`f05:rls`):**
-  - **A) Actualizar su línea 5 para aceptar `/^\/farmafind_f01_test_[a-f0-9]{12}$/`** (igual que F01, F02, F03 y F04) e incorporar `f05:rls` a `review-all.ps1` y al CI en la fase de implementación.
-  - B) Dejar `notifications.rls.test.ts` sin cambios (seguirá sin poder correr contra el clúster F02.5 efímero).
+- **D-01 = A (2026-11-29) · Segundo factor (2FA) en capacidades de plataforma ya existentes (`f025.has_capability` y `f07.can_platform_location_review`):**
+  - Exigir `mfa_verificada_at IS NOT NULL` (y `restringida_motivo IS NULL`) también en `f025.has_capability` (`f025_018`) y `f07.can_platform_location_review` (`f07_012`), junto con `restringida_motivo IS NULL` en `f07.location_actor`. Actualizar los fixtures de TEST de F02.5 y F07 para que emitan sesiones con segundo factor verificado.
+- **D-02 = A (2026-11-29) · Separación de capacidades en `F025-RF23`:**
+  - Dos capacidades distintas (`F025_PHARMACY_SUSPEND` y `F025_PHARMACY_REACTIVATE`) en `f025.platform_capability_grant`.
+- **D-03 = A (2026-11-29) · Quién puede suspender una farmacia (`F025-RF23`):**
+  - Administrador de plataforma activo con 2FA verificado en sesión, capacidad explícita y nunca miembro (en ningún estado) de esa farmacia.
+- **D-04 = A (2026-11-29) · Reservas abiertas al suspender una farmacia (`F025-RF23`):**
+  - Cancelar atómicamente todas las `PENDIENTE` y `CONFIRMADA` abiertas, liberando `cantidad_comprometida` una sola vez (sin tocar `cantidad_fisica`), registrando transición (`origen='PLATAFORMA'`, `motivo='FARMACIA_SUSPENDIDA'`) y avisando vía `f04.outbox_evento` (`RESERVA_CANCELADA`).
+- **D-05 = A (2026-11-29) · Miembros de una farmacia suspendida (`F025-RF23`):**
+  - Bloqueo operativo completo de edición y consultas privadas de operación, conservando solo la visibilidad del estado suspendido y su registro de auditoría (motivo y fecha, sin exponer al actor de plataforma) para el dueño.
+- **D-06 = B (2026-11-29) · Aprobación del paquete de 6 SQL propuestos:**
+  - Ajustados `f07_012_gate6_policy_owner.sql` y `f025_018_production_readiness.sql` según `D-01 = A` y recalculados los SHA-256 sobre LF. **Pendiente aprobación final de Andre sobre los 6 SQL ajustados antes de copiar nada a `backend/migrations/` ni construir el migrador único.**
+- **D-07 = A (2026-11-29) · Objetivos iniciales de copia de seguridad y restauración (Constitution XI):**
+  - Backup lógico diario cifrado (`RPO ≤ 24 h`, `RTO ≤ 60 min`), retención 7 diarios + 4 semanales + 3 mensuales, y simulacro de restauración mensual en base efímera.
+  - **Nota de costo:** guardar las copias fuera del servidor (por ejemplo, en S3) tiene un costo que se decide en el **paso 8** (AWS manual con autorización por recurso); hasta entonces rige el límite de US\$0.
+- **D-08 = A (2026-11-29) · Corrección de `backend/tests/notifications/notifications.rls.test.ts` (`f05:rls`):**
+  - Actualizada su línea 5 para aceptar `/^\/farmafind_f01_test(_[a-f0-9]{12})?$/` (igual que F01–F04) y verificada en base efímera; se incorporará a `review-all.ps1` y al CI en la fase de implementación.
