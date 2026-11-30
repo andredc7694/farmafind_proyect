@@ -15,6 +15,7 @@ const F02_APPROVED: ReadonlyArray<readonly [string, string | null]> = [
   ['004_imports.sql', null], ['005_smart_import.sql', null], ['006_worker_delegation.sql', null],
   ['007_product_identity.sql', 'E3887FDC855514CEB9C9173441BDAB2DD42F1E340B0BE46CC3BEC7B8C196BCD3'],
   ['008_catalog_proposals.sql', '44A92814B8B2EFCEE56B1C701165EA416A45F0466E8430D33825BCE1EC0ED698'],
+  ['009_gate6_policy_owner.sql', '16B918A05BC57D22B18173A2EFBCC40154E2829484F69ED92E5D75DDE041F665'],
 ];
 
 /** F02 migrations only on a new F01-shaped local TEST database. */

@@ -1,27 +1,27 @@
 # Tasks: F09.0 — Preparación de la base de datos para uso real (Paso 3)
 
 **Branch**: `feat/f090-base-datos-produccion` | **Spec**: [spec.md](spec.md) | **Plan**: [plan.md](plan.md)
-**Estado**: **Decisiones `D-01`..`D-08` registradas el 2026-11-29 (`D-01..D-05, D-07, D-08 = A`; `D-06 = B`).** Ajustes `D-01` en `f07_012` y `f025_018`, fixtures 2FA de F02.5/F07 y corrección `D-08` en `notifications.rls.test.ts` verificados en bases efímeras. **Pendiente aprobación final de Andre sobre los 6 SQL ajustados antes de copiar nada a `backend/migrations/` ni construir el migrador único.**
-Formato: `T000: descripción (requisitos)`. Una casilla se marca solo con evidencia real en `evidence.md`.
+**Estado**: **Etapa 2A ejecutada el 2026-11-29.** Andre aprobó los 6 SQL del commit `9cef22e` (ver [approval.md](approval.md)). T001–T004 completadas y verificadas en bases efímeras; T005–T013 (bootstrap del primer admin, backup/restore, backend/pantallas F025-RF23 y cierre) quedan pendientes de autorización posterior.
+Formato: `T000: descripción (requisitos)`. Una casilla se marca solo con evidencia real.
 
 ---
 
 ## Fase 1 · Aprobación e incorporación de migraciones nuevas (tras visto bueno de Andre)
 
-- [ ] T001: Registrar aprobación humana de `spec.md`, `plan.md`, `tasks.md`, decisiones `D-01`–`D-08` y hashes SHA-256 en `approval.md`. Si alguna decisión (`D-01`–`D-05`) pide ajustes a los SQL propuestos, actualizar primero `specs/029-f090-base-datos-produccion/sql/`, reejecutar las pruebas efímeras y confirmar los nuevos SHA-256 antes de copiar nada. (F090-FR-001..009)
-- [ ] T002: Copiar **literalmente** (verificando igualdad exacta de SHA-256 sobre LF) las 6 propuestas SQL aprobadas a `backend/migrations/`:
-  - `f01/018_gate6_definer_hardening.sql`
-  - `f02/009_gate6_policy_owner.sql`
-  - `f04/010_gate6_policy_owner.sql`
-  - `f07/012_gate6_policy_owner.sql`
-  - `f025/018_production_readiness.sql`
-  - `f025/019_pharmacy_suspension.sql`
+- [x] T001: Registrar aprobación humana de `spec.md`, `plan.md`, `tasks.md`, decisiones `D-01`–`D-08` y hashes SHA-256 en `approval.md` (aprobado por Andre el `2026-11-29`, commit `9cef22e`). (F090-FR-001..009)
+- [x] T002: Copiar **literalmente** (verificando igualdad exacta de SHA-256 sobre LF) las 6 propuestas SQL aprobadas a `backend/migrations/`:
+  - `f01/018_gate6_definer_hardening.sql` (`071A148C…815212`)
+  - `f02/009_gate6_policy_owner.sql` (`16B918A0…E1F665`)
+  - `f04/010_gate6_policy_owner.sql` (`8056F6DE…E23415`)
+  - `f07/012_gate6_policy_owner.sql` (`E5AEDAE7…C201B3`)
+  - `f025/018_production_readiness.sql` (`63F24A96…4C43FB`)
+  - `f025/019_pharmacy_suspension.sql` (`A533F58C…07FA56`)
   Sin editar jamás ninguna de las 69 migraciones históricas aprobadas y sin `DROP ... CASCADE`. (F090-FR-001, FR-002, FR-003, FR-004, FR-008)
-- [ ] T003: Actualizar las listas cerradas de hashes de los migradores existentes (`F02_APPROVED`, `F07_APPROVED`, `reviewed` de `migrate-f025.ts`) solo añadiendo las migraciones nuevas aprobadas y sus SHA-256 (sin alterar ningún hash histórico). (F090-FR-004, FR-005)
+- [x] T003: Actualizar las listas cerradas de hashes de los migradores existentes (`F02_APPROVED`, `F07_APPROVED`, `reviewed` de `migrate-f025.ts`) solo añadiendo las migraciones nuevas aprobadas y sus SHA-256 (sin alterar ningún hash histórico). (F090-FR-004, FR-005)
 
 ## Fase 2 · Migrador único, arranque offline BOOT/GLO y backup/restore
 
-- [ ] T004: Crear el manifiesto cerrado completo (SHA-256 sobre LF de las 69 migraciones históricas + las 6 nuevas, con clasificación `(a)`/`(b)` de `f025`) y el comando único idempotente `scripts/db/migrate-all.mjs` expuesto como `npm run db:migrate`. Debe soportar `--dry-run`, `--env=production|test`, `--provision-roles`, variables de entorno sin `127.0.0.1`/`55431` fijos, bloqueo estricto de bases DEMO y `farmafind_f01_test`, rechazo de `SUPERUSER`/`BYPASSRLS` en producción, manejo de `CREATE ON SCHEMA` temporal en PG 18 revocado antes de `COMMIT`, y post-verificación automática Gate 6. (F090-FR-005, SC-001)
+- [x] T004: Crear el manifiesto cerrado completo (SHA-256 sobre LF de las 69 migraciones históricas + las 6 nuevas, con clasificación `(a)`/`(b)` de `f025`) y el comando único idempotente `scripts/db/migrate-all.mjs` expuesto como `npm run db:migrate`, junto con sus pruebas en `tests/bootstrap/migrate-all.test.mjs`. Soporta `--dry-run`, `--env=production|test`, `--provision-roles`, variables de entorno sin `127.0.0.1`/`55431` fijos, bloqueo estricto de bases DEMO y `farmafind_f01_test`, rechazo de `SUPERUSER`/`BYPASSRLS` en producción, manejo de `CREATE ON SCHEMA` temporal en PG 18 revocado antes de `COMMIT`, y post-verificación automática Gate 6. (F090-FR-005, SC-001)
 - [ ] T005: Crear los scripts offline `scripts/db/bootstrap-platform-admin.mjs` y `scripts/db/grant-platform-capabilities.mjs` (variables de entorno, bloqueo de DEMO/`farmafind_f01_test`, expediente JSON con SHA-256, ejecución bajo `SET LOCAL ROLE f01_bootstrap_executor` sin superusuario) y documentar el runbook operativo de arranque BOOT/GLO + enrolamiento 2FA TOTP. (F090-FR-006)
 - [ ] T006: Crear los scripts/runbook reproducibles de respaldo lógico cifrado y restauración (`scripts/db/backup.sh` / `restore-verify.sh` o equivalente Node multiplataforma, sin credenciales en argumentos ni en Git) y ejecutar una prueba real de backup + restauración sobre una base efímera nueva validando integridad SHA-256, Gate 6 (`0` violaciones), `FORCE RLS` y comportamiento de `f025.entorno_autorizado` ante cambio de nombre de base. (F090-FR-007)
 

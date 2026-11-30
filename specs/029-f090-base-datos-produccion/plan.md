@@ -1,7 +1,7 @@
 # Implementation Plan: F09.0 — Preparación de la base de datos para uso real (Paso 3)
 
 **Branch**: `feat/f090-base-datos-produccion` | **Base**: `main` (`49e7e29`) | **Spec**: [spec.md](spec.md)
-**Status**: **Propuesta técnica para aprobación de Andre (etapa de revisión, especificación y SQL propuesto — nada aplicado en `backend/migrations`, ni en DEMO ni en `farmafind_f01_test`).**
+**Status**: **Aprobado por Andre el 2026-11-29 (Etapa 2A: los 6 SQL del commit `9cef22e` fueron copiados literalmente a `backend/migrations/` y el migrador único `scripts/db/migrate-all.mjs` fue implementado y verificado en bases efímeras; ver `approval.md`).**
 
 ---
 

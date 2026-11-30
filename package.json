@@ -75,6 +75,7 @@
     "verify:contracts:f011": "node scripts/integration/check-openapi-routes.mjs --f011-routes",
     "docs:swagger": "node scripts/swagger/start.mjs",
     "docs:swagger:stop": "node scripts/swagger/start.mjs stop",
+    "db:migrate": "node scripts/db/migrate-all.mjs",
     "migrate:f01:test": "node scripts/f01/migrate.mjs",
     "bootstrap:f01:test": "node scripts/f01/bootstrap.mjs",
     "verify:local": "node scripts/f00/verify-local.mjs",

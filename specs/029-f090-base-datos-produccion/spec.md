@@ -2,7 +2,7 @@
 
 **Feature Branch**: `feat/f090-base-datos-produccion` (creada desde `main` `49e7e29`, trabajada solo en `.cache/wt-feat-f090-base-datos-produccion`)
 **Created**: 2026-11-29
-**Status**: **Borrador para revisión y aprobación de Andre (etapa de revisión, especificación y propuesta SQL — nada aplicado en `backend/migrations` ni en la DEMO).**
+**Status**: **Etapa 2A en ejecución (2026-11-29): Andre aprobó los 6 SQL del commit `9cef22e` (ver `approval.md`); copiados literalmente a `backend/migrations/` y migrador único `scripts/db/migrate-all.mjs` implementado y verificado en bases efímeras. Bootstrap del primer admin, backup/restore y pantallas quedan para etapas posteriores.**
 **Input**: Paso 3 del «Plan hacia el despliegue» (`docs/seguimiento/ESTADO.md`) y pendientes de `specs/018-revision-integrada-test-demo/omissions.md` (#1 F025-RF23, #4 `f05:rls`, #12 Gate 6 `SECURITY DEFINER` sobre `FORCE RLS`).
 **Trazabilidad**: Constitution 2.0.0 (principios VII, VIII, X, XI, XIII, XV, XVIII, XX); F01 (`002-f01-identidad-multitenant`, `014-f011-identidad-personal`), F02 (`003`, `020`), F02.5 (`012-f025-incorporacion-farmacias` / `F025-FR-015`, `F025-FR-026`, `F025-RF23`), F03 (`004`, `023`), F04 (`005`), F05 (`006`), F07 (`010`, `021`).
 
@@ -106,8 +106,8 @@ Como administrador de plataforma con segundo factor quiero suspender una farmaci
   - Cancelar atómicamente todas las `PENDIENTE` y `CONFIRMADA` abiertas, liberando `cantidad_comprometida` una sola vez (sin tocar `cantidad_fisica`), registrando transición (`origen='PLATAFORMA'`, `motivo='FARMACIA_SUSPENDIDA'`) y avisando vía `f04.outbox_evento` (`RESERVA_CANCELADA`).
 - **D-05 = A (2026-11-29) · Miembros de una farmacia suspendida (`F025-RF23`):**
   - Bloqueo operativo completo de edición y consultas privadas de operación, conservando solo la visibilidad del estado suspendido y su registro de auditoría (motivo y fecha, sin exponer al actor de plataforma) para el dueño.
-- **D-06 = B (2026-11-29) · Aprobación del paquete de 6 SQL propuestos:**
-  - Ajustados `f07_012_gate6_policy_owner.sql` y `f025_018_production_readiness.sql` según `D-01 = A` y recalculados los SHA-256 sobre LF. **Pendiente aprobación final de Andre sobre los 6 SQL ajustados antes de copiar nada a `backend/migrations/` ni construir el migrador único.**
+- **D-06 = B → APROBADO (2026-11-29) · Aprobación del paquete de 6 SQL:**
+  - Ajustados `f07_012_gate6_policy_owner.sql` y `f025_018_production_readiness.sql` según `D-01 = A` en el commit `9cef22e`. **Aprobados por Andre el 2026-11-29** (ver [approval.md](approval.md)) con sus SHA-256 sobre LF exactos y copiados sin cambios a `backend/migrations/`.
 - **D-07 = A (2026-11-29) · Objetivos iniciales de copia de seguridad y restauración (Constitution XI):**
   - Backup lógico diario cifrado (`RPO ≤ 24 h`, `RTO ≤ 60 min`), retención 7 diarios + 4 semanales + 3 mensuales, y simulacro de restauración mensual en base efímera.
   - **Nota de costo:** guardar las copias fuera del servidor (por ejemplo, en S3) tiene un costo que se decide en el **paso 8** (AWS manual con autorización por recurso); hasta entonces rige el límite de US\$0.
