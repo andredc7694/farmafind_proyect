@@ -112,10 +112,14 @@ export function PharmacyApplication() {
   const useProvinceSelect = isAyacuchoDepartment(form.departamento);
   const useDistrictSelect = isHuamangaProvince(form.departamento, form.provincia);
 
+  const isProdMode = (() => { try { return import.meta.env?.VITE_APP_MODE === 'production'; } catch { return false; } })();
+
   return <main className="page-stack">
     <header className="page-intro">
       <h1>Registrar mi farmacia</h1>
-      <p>Entorno TEST/DEMO. Usa solo datos ficticios. Guardar o enviar una solicitud no activa la farmacia hasta que FarmaFind la apruebe.</p>
+      <p>{isProdMode
+        ? 'Guardar o enviar una solicitud no activa la farmacia hasta que FarmaFind la revise y apruebe.'
+        : 'Entorno TEST/DEMO. Usa solo datos ficticios. Guardar o enviar una solicitud no activa la farmacia hasta que FarmaFind la apruebe.'}</p>
     </header>
     {message && <p className={messageKind === 'error' ? 'notice-error' : 'notice-ok'} role={messageKind === 'error' ? 'alert' : 'status'}>{message}</p>}
 
