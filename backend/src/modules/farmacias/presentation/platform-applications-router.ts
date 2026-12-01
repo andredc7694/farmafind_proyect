@@ -24,16 +24,21 @@ export function createPlatformApplicationsRouter(identity:LiveSession,review:Rev
   options:AuthHttpOptions):Router{
   const router=Router();const security=authHttpSecurity(options);
   router.use((_request,response,next)=>{response.set('Cache-Control','no-store');next();});
-  router.use(json({limit:'8kb'}));
-  router.use((_error:unknown,_request:Request,response:Response,_next:NextFunction)=>
-    sendIdentityError(response,400,'BAD_REQUEST','Entrada no válida'));
+  const jsonBody = json({limit:'8kb'});
+  const parseError = (_error:unknown,_request:Request,response:Response,_next:NextFunction)=>
+    sendIdentityError(response,400,'BAD_REQUEST','Entrada no válida');
+  const parseBody = (request: Request, response: Response, next: NextFunction) =>
+    jsonBody(request, response, (error) => {
+      if (error) parseError(error, request, response, next);
+      else next();
+    });
   async function secret(request:Request,response:Response){
     const value=readSessionCookie(request,options);
     if(!value){sendIdentityError(response,401,'UNAUTHENTICATED','Sesión no válida');return null;}
     try{await identity.session(value);return value;}
     catch{sendIdentityError(response,401,'UNAUTHENTICATED','Sesión no válida');return null;}
   }
-  router.get('/platform/pharmacy-applications',async(request,response)=>{
+  router.get('/platform/pharmacy-applications', parseBody,async(request,response)=>{
     const value=await secret(request,response);if(!value)return;
     const state=typeof request.query.estado==='string'?request.query.estado:null;
     const limit=request.query.limit===undefined?20:Number(request.query.limit);
@@ -43,12 +48,12 @@ export function createPlatformApplicationsRouter(identity:LiveSession,review:Rev
     try{response.status(200).json(await review.list(value,state,limit));}
     catch(error){failure(error,response);}
   });
-  router.get('/platform/pharmacy-applications/:applicationId',async(request,response)=>{
+  router.get('/platform/pharmacy-applications/:applicationId', parseBody,async(request,response)=>{
     const value=await secret(request,response);if(!value)return;
     try{response.status(200).json(await review.detail(value,String(request.params.applicationId)));}
     catch(error){failure(error,response);}
   });
-  router.post('/platform/pharmacy-applications/:applicationId/decisions',security.requireCsrf,
+  router.post('/platform/pharmacy-applications/:applicationId/decisions', parseBody,security.requireCsrf,
     async(request,response)=>{
       const value=await secret(request,response);if(!value)return;
       const id=String(request.params.applicationId);

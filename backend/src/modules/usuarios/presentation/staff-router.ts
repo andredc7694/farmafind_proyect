@@ -34,10 +34,15 @@ export function createStaffRouter(identity: LiveSession, staff: StaffManagement,
   const router = Router();
   const security = authHttpSecurity(options);
   router.use((_request, response, next) => { response.set('Cache-Control', 'no-store'); next(); });
-  router.use(json({ limit: '8kb' }));
-  router.use((_error: unknown, _request: Request, response: Response, _next: NextFunction) => {
+  const jsonBody = json({ limit: '8kb' });
+  const parseError = (_error: unknown, _request: Request, response: Response, _next: NextFunction) => {
     sendIdentityError(response, 400, 'BAD_REQUEST', 'Entrada no valida');
-  });
+  };
+  const parseBody = (request: Request, response: Response, next: NextFunction) =>
+    jsonBody(request, response, (error) => {
+      if (error) parseError(error, request, response, next);
+      else next();
+    });
 
   async function session(request: Request, response: Response): Promise<string | null> {
     const secret = readSessionCookie(request, options);
@@ -49,7 +54,7 @@ export function createStaffRouter(identity: LiveSession, staff: StaffManagement,
     } catch { sendIdentityError(response, 401, 'UNAUTHENTICATED', 'Sesion no valida'); return null; }
   }
 
-  router.get('/pharmacies/:pharmacyId/staff', async (request, response) => {
+  router.get('/pharmacies/:pharmacyId/staff', parseBody, async (request, response) => {
     const secret = await session(request, response);
     if (!secret) return;
     const pharmacyId = String(request.params.pharmacyId);
@@ -57,7 +62,7 @@ export function createStaffRouter(identity: LiveSession, staff: StaffManagement,
     try { response.status(200).json(await staff.list(secret, pharmacyId)); } catch (error) { sendFailure(error, response); }
   });
 
-  router.post('/pharmacies/:pharmacyId/staff', security.requireCsrf, async (request, response) => {
+  router.post('/pharmacies/:pharmacyId/staff', parseBody, security.requireCsrf, async (request, response) => {
     const secret = await session(request, response);
     if (!secret) return;
     const pharmacyId = String(request.params.pharmacyId);
@@ -75,7 +80,7 @@ export function createStaffRouter(identity: LiveSession, staff: StaffManagement,
         temporaryPassword: created.temporaryPassword, expiresAt: created.expiresAt.toISOString() });
     } catch (error) { sendFailure(error, response); }
   });
-  router.post('/pharmacies/:pharmacyId/staff/:userId/temporary-key', security.requireCsrf, async (request, response) => {
+  router.post('/pharmacies/:pharmacyId/staff/:userId/temporary-key', parseBody, security.requireCsrf, async (request, response) => {
     const secret = await session(request, response);
     if (!secret) return;
     const pharmacyId = String(request.params.pharmacyId);

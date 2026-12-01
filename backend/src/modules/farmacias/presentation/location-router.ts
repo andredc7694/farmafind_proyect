@@ -28,31 +28,36 @@ export function createLocationRouter(identity:LiveSession, management:ManagePhar
   const router=Router();
   const security=authHttpSecurity(options);
   router.use((_request,response,next)=>{response.set('Cache-Control','no-store');next();});
-  router.use(json({limit:'8kb'}));
-  router.use((_error:unknown,_request:Request,response:Response,_next:NextFunction)=>{
+  const jsonBody = json({limit:'8kb'});
+  const parseError = (_error:unknown,_request:Request,response:Response,_next:NextFunction)=>{
     sendIdentityError(response,400,'BAD_REQUEST','Entrada no válida');
-  });
+  };
+  const parseBody = (request: Request, response: Response, next: NextFunction) =>
+    jsonBody(request, response, (error) => {
+      if (error) parseError(error, request, response, next);
+      else next();
+    });
   async function session(request:Request,response:Response):Promise<string|null> {
     const secret=readSessionCookie(request,options);
     if(!secret){sendIdentityError(response,401,'UNAUTHENTICATED','Sesión no válida');return null;}
     try { const view=await identity.session(secret); if(!uuid.test(view.userId)) throw new Error(); return secret; }
     catch {sendIdentityError(response,401,'UNAUTHENTICATED','Sesión no válida');return null;}
   }
-  router.get('/farmacias/:farmaciaId/ubicacion',async(request,response)=>{
+  router.get('/farmacias/:farmaciaId/ubicacion', parseBody,async(request,response)=>{
     const secret=await session(request,response); if(!secret)return;
     const pharmacyId=String(request.params.farmaciaId);
     if(!uuid.test(pharmacyId)){sendIdentityError(response,400,'BAD_REQUEST','Entrada no válida');return;}
     try {response.status(200).json(await management.status(secret,pharmacyId));}
     catch(error){failure(error,response);}
   });
-  router.post('/farmacias/:farmaciaId/ubicacion/propuestas',security.requireCsrf,async(request,response)=>{
+  router.post('/farmacias/:farmaciaId/ubicacion/propuestas', parseBody,security.requireCsrf,async(request,response)=>{
     const secret=await session(request,response); if(!secret)return;
     const pharmacyId=String(request.params.farmaciaId);
     if(!uuid.test(pharmacyId)){sendIdentityError(response,400,'BAD_REQUEST','Entrada no válida');return;}
     try {response.status(201).json(await management.propose(secret,pharmacyId,request.body));}
     catch(error){failure(error,response);}
   });
-  router.post('/farmacias/:farmaciaId/ubicacion/propuestas/:propuestaId/revision',security.requireCsrf,
+  router.post('/farmacias/:farmaciaId/ubicacion/propuestas/:propuestaId/revision', parseBody,security.requireCsrf,
     async(request,response)=>{
       const secret=await session(request,response); if(!secret)return;
       const pharmacyId=String(request.params.farmaciaId);

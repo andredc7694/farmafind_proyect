@@ -45,10 +45,14 @@ export function createPharmacySuspensionRouter(
     response.set('Cache-Control', 'no-store');
     next();
   });
-  router.use(json({ limit: '4kb' }));
-  router.use((_error: unknown, _request: Request, response: Response, _next: NextFunction) =>
-    sendIdentityError(response, 400, 'BAD_REQUEST', 'Entrada no válida')
-  );
+  const jsonBody = json({ limit: '4kb' });
+  const parseError = (_error: unknown, _request: Request, response: Response, _next: NextFunction) =>
+    sendIdentityError(response, 400, 'BAD_REQUEST', 'Entrada no válida');
+  const parseBody = (request: Request, response: Response, next: NextFunction) =>
+    jsonBody(request, response, (error) => {
+      if (error) parseError(error, request, response, next);
+      else next();
+    });
 
   async function requireSession(request: Request, response: Response): Promise<string | null> {
     const value = readSessionCookie(request, options);
@@ -65,7 +69,7 @@ export function createPharmacySuspensionRouter(
     }
   }
 
-  router.get('/platform/pharmacies', async (request, response) => {
+  router.get('/platform/pharmacies', parseBody, async (request, response) => {
     const value = await requireSession(request, response);
     if (!value) return;
     try {
@@ -75,7 +79,7 @@ export function createPharmacySuspensionRouter(
     }
   });
 
-  router.post('/platform/pharmacies/:pharmacyId/suspend', security.requireCsrf, async (request, response) => {
+  router.post('/platform/pharmacies/:pharmacyId/suspend', parseBody, security.requireCsrf, async (request, response) => {
     const value = await requireSession(request, response);
     if (!value) return;
     const pharmacyId = String(request.params.pharmacyId);
@@ -91,7 +95,7 @@ export function createPharmacySuspensionRouter(
     }
   });
 
-  router.post('/platform/pharmacies/:pharmacyId/reactivate', security.requireCsrf, async (request, response) => {
+  router.post('/platform/pharmacies/:pharmacyId/reactivate', parseBody, security.requireCsrf, async (request, response) => {
     const value = await requireSession(request, response);
     if (!value) return;
     const pharmacyId = String(request.params.pharmacyId);
@@ -107,7 +111,7 @@ export function createPharmacySuspensionRouter(
     }
   });
 
-  router.get('/platform/pharmacies/:pharmacyId/status-history', async (request, response) => {
+  router.get('/platform/pharmacies/:pharmacyId/status-history', parseBody, async (request, response) => {
     const value = await requireSession(request, response);
     if (!value) return;
     const pharmacyId = String(request.params.pharmacyId);
@@ -122,7 +126,7 @@ export function createPharmacySuspensionRouter(
     }
   });
 
-  router.get('/farmacias/suspendidas', async (request, response) => {
+  router.get('/farmacias/suspendidas', parseBody, async (request, response) => {
     const value = await requireSession(request, response);
     if (!value) return;
     try {
@@ -132,7 +136,7 @@ export function createPharmacySuspensionRouter(
     }
   });
 
-  router.get('/farmacias/:pharmacyId/estado', async (request, response) => {
+  router.get('/farmacias/:pharmacyId/estado', parseBody, async (request, response) => {
     const value = await requireSession(request, response);
     if (!value) return;
     const pharmacyId = String(request.params.pharmacyId);

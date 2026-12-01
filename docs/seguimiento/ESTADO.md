@@ -1,5 +1,10 @@
 # Estado del proyecto FarmaFind
 
+## Corrección de parsers JSON compartidos · 2026-12-01
+
+- Rama `fix/json-router-scope`: los parsers JSON y sus manejadores de error de 18 routers se acotaron a sus rutas de escritura. Se conservaron los límites y mensajes existentes; no se modificó SQL ni la base de datos.
+- Verificación local: compilación TypeScript del backend correcta; 22 suites HTTP, 188/188 pruebas correctas. La regresión cubre un lote de propuestas de ~60 KB tras un router de 8 KB y el rechazo de cuerpos grandes en la ruta propia de ese router. Pendientes: push, PR, CI y despliegue.
+
 ## Corrección CORS de solicitudes de farmacia · 2026-12-01
 
 - Rama `fix/cors-idempotency-key`: Express permite `Idempotency-Key` en el preflight del origen configurado. Revisión de `frontend/src`: las cabeceras de petición son `Content-Type`, `X-CSRF-Token` e `Idempotency-Key`; las dos primeras ya estaban permitidas. No se cambió nginx, el origen, SQL ni la base de datos.

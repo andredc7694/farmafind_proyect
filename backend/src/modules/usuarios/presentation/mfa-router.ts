@@ -28,9 +28,14 @@ export function createMfaRouter(mfa: MfaEndpoints, options: AuthHttpOptions): Ro
   const router = Router();
   const security = authHttpSecurity(options);
   router.use((_request, response, next) => { response.set('Cache-Control', 'no-store'); next(); });
-  router.use(json({ limit: '1kb' }));
-  router.use((_error: unknown, _request: Request, response: Response, _next: NextFunction) =>
-    sendIdentityError(response, 400, 'BAD_REQUEST', 'Entrada inválida'));
+  const jsonBody = json({ limit: '1kb' });
+  const parseError = (_error: unknown, _request: Request, response: Response, _next: NextFunction) =>
+    sendIdentityError(response, 400, 'BAD_REQUEST', 'Entrada inválida');
+  const parseBody = (request: Request, response: Response, next: NextFunction) =>
+    jsonBody(request, response, (error) => {
+      if (error) parseError(error, request, response, next);
+      else next();
+    });
 
   function sessionSecret(request: Request, response: Response): string | null {
     const secret = readSessionCookie(request, options);
@@ -41,17 +46,17 @@ export function createMfaRouter(mfa: MfaEndpoints, options: AuthHttpOptions): Ro
     body !== null && typeof body === 'object' && !Array.isArray(body) && Object.keys(body).length === 1 &&
     Object.hasOwn(body, 'code') ? { code: (body as Record<string, unknown>).code } : null;
 
-  router.post('/me/mfa/enroll', security.requireCsrf, async (request, response) => {
+  router.post('/me/mfa/enroll', parseBody, security.requireCsrf, async (request, response) => {
     const secret = sessionSecret(request, response); if (!secret) return;
     try { response.status(201).json(await mfa.enroll(secret)); } catch (error) { failure(error, response); }
   });
-  router.post('/me/mfa/activate', security.requireCsrf, async (request, response) => {
+  router.post('/me/mfa/activate', parseBody, security.requireCsrf, async (request, response) => {
     const secret = sessionSecret(request, response); if (!secret) return;
     const body = codeBody(request.body);
     if (!body) { sendIdentityError(response, 400, 'BAD_REQUEST', 'Entrada inválida'); return; }
     try { await mfa.activate(secret, body.code); response.status(204).end(); } catch (error) { failure(error, response); }
   });
-  router.post('/auth/mfa/verify', security.requireCsrf, async (request, response) => {
+  router.post('/auth/mfa/verify', parseBody, security.requireCsrf, async (request, response) => {
     const secret = sessionSecret(request, response); if (!secret) return;
     const body = codeBody(request.body);
     if (!body) { sendIdentityError(response, 400, 'BAD_REQUEST', 'Entrada inválida'); return; }

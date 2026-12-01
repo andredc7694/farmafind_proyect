@@ -17,10 +17,15 @@ export function createInventoryRouter(service: Pick<ManualInventory, 'list' | 'm
   const router = Router();
   const security = authHttpSecurity(options);
   router.use((_request, response, next) => { response.set('Cache-Control', 'no-store'); next(); });
-  router.use(json({ limit: '8kb' }));
-  router.use((_error: unknown, _request: Request, response: Response, _next: NextFunction) => {
+  const jsonBody = json({ limit: '8kb' });
+  const parseError = (_error: unknown, _request: Request, response: Response, _next: NextFunction) => {
     sendIdentityError(response, 400, 'BAD_REQUEST', 'Entrada no válida');
-  });
+  };
+  const parseBody = (request: Request, response: Response, next: NextFunction) =>
+    jsonBody(request, response, (error) => {
+      if (error) parseError(error, request, response, next);
+      else next();
+    });
 
   function secretFor(request: Request, response: Response): string | null {
     const secret = readSessionCookie(request, options);
@@ -30,7 +35,7 @@ export function createInventoryRouter(service: Pick<ManualInventory, 'list' | 'm
 
   if (service.summary) {
     const summary = service.summary.bind(service);
-    router.get('/farmacias/:pharmacyId/inventario/resumen', async (request, response) => {
+    router.get('/farmacias/:pharmacyId/inventario/resumen', parseBody, async (request, response) => {
       const secret = secretFor(request, response);
       if (!secret) return;
       if (typeof request.params.pharmacyId !== 'string' || !uuid.test(request.params.pharmacyId)) {
@@ -41,7 +46,7 @@ export function createInventoryRouter(service: Pick<ManualInventory, 'list' | 'm
     });
   }
 
-  router.get('/farmacias/:pharmacyId/inventario/movimientos', async (request, response) => {
+  router.get('/farmacias/:pharmacyId/inventario/movimientos', parseBody, async (request, response) => {
     const secret = secretFor(request, response);
     if (!secret) return;
     if (typeof request.params.pharmacyId !== 'string' || !uuid.test(request.params.pharmacyId)) {
@@ -51,7 +56,7 @@ export function createInventoryRouter(service: Pick<ManualInventory, 'list' | 'm
     catch { sendIdentityError(response, 404, 'NOT_VISIBLE', 'Recurso no visible'); }
   });
 
-  router.get('/farmacias/:pharmacyId/inventario', async (request, response) => {
+  router.get('/farmacias/:pharmacyId/inventario', parseBody, async (request, response) => {
     const secret = secretFor(request, response);
     if (!secret) return;
     if (typeof request.params.pharmacyId !== 'string' || !uuid.test(request.params.pharmacyId)) {
@@ -61,7 +66,7 @@ export function createInventoryRouter(service: Pick<ManualInventory, 'list' | 'm
     catch { sendIdentityError(response, 404, 'NOT_VISIBLE', 'Recurso no visible'); }
   });
 
-  router.put('/farmacias/:pharmacyId/inventario/:medicationId', security.requireCsrf, async (request, response) => {
+  router.put('/farmacias/:pharmacyId/inventario/:medicationId', parseBody, security.requireCsrf, async (request, response) => {
     const secret = secretFor(request, response);
     if (!secret) return;
     const { pharmacyId, medicationId } = request.params;

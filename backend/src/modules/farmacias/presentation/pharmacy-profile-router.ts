@@ -16,16 +16,21 @@ function failure(error:unknown,response:Response){
 export function createPharmacyProfileRouter(manage:ManagePharmacyProfile,options:AuthHttpOptions):Router{
   const router=Router(),security=authHttpSecurity(options);
   router.use((_request,response,next)=>{response.set('Cache-Control','no-store');next();});
-  router.use(json({limit:'2kb'}));
-  router.use((_error:unknown,_request:Request,response:Response,_next:NextFunction)=>
-    sendIdentityError(response,400,'BAD_REQUEST','Entrada no válida'));
-  router.get('/farmacias/:farmaciaId/perfil',async(request,response)=>{
+  const jsonBody = json({limit:'2kb'});
+  const parseError = (_error:unknown,_request:Request,response:Response,_next:NextFunction)=>
+    sendIdentityError(response,400,'BAD_REQUEST','Entrada no válida');
+  const parseBody = (request: Request, response: Response, next: NextFunction) =>
+    jsonBody(request, response, (error) => {
+      if (error) parseError(error, request, response, next);
+      else next();
+    });
+  router.get('/farmacias/:farmaciaId/perfil', parseBody,async(request,response)=>{
     const secret=readSessionCookie(request,options);
     if(!secret)return sendIdentityError(response,401,'UNAUTHENTICATED','Sesión no válida');
     try{return response.status(200).json(await manage.get(secret,String(request.params.farmaciaId)));}
     catch(error){failure(error,response);}
   });
-  router.patch('/farmacias/:farmaciaId/perfil',security.requireCsrf,async(request,response)=>{
+  router.patch('/farmacias/:farmaciaId/perfil', parseBody,security.requireCsrf,async(request,response)=>{
     const secret=readSessionCookie(request,options);
     if(!secret)return sendIdentityError(response,401,'UNAUTHENTICATED','Sesión no válida');
     const body=request.body as unknown;

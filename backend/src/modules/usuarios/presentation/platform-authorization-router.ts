@@ -21,9 +21,14 @@ export function createPlatformAuthorizationRouter(identity: LiveSession, managem
   options: AuthHttpOptions): Router {
   const router = Router();
   const security = authHttpSecurity(options);
-  router.use(json({ limit: '8kb' }));
-  router.use((_error: unknown, _request: Request, response: Response, _next: NextFunction) =>
-    sendIdentityError(response, 400, 'BAD_REQUEST', 'Entrada no valida'));
+  const jsonBody = json({ limit: '8kb' });
+  const parseError = (_error: unknown, _request: Request, response: Response, _next: NextFunction) =>
+    sendIdentityError(response, 400, 'BAD_REQUEST', 'Entrada no valida');
+  const parseBody = (request: Request, response: Response, next: NextFunction) =>
+    jsonBody(request, response, (error) => {
+      if (error) parseError(error, request, response, next);
+      else next();
+    });
 
   async function actor(request: Request, response: Response) {
     const secret = readSessionCookie(request, options);
@@ -42,11 +47,11 @@ export function createPlatformAuthorizationRouter(identity: LiveSession, managem
     else sendIdentityError(response, 500, 'INTERNAL', 'No se pudo completar la solicitud');
   }
 
-  router.get('/platform/role-assignments', async (request, response) => {
+  router.get('/platform/role-assignments', parseBody, async (request, response) => {
     const current = await actor(request,response); if (!current) return;
     try { response.status(200).json(await management.list(current.secret)); } catch (error) { failure(error,response); }
   });
-  router.post('/platform/role-assignments', security.requireCsrf, async (request,response) => {
+  router.post('/platform/role-assignments', parseBody, security.requireCsrf, async (request,response) => {
     const current = await actor(request,response); if (!current) return;
     if (!exact(request.body,['userId','role','approvalId']) || !uuid.test(String(request.body.userId)) ||
         request.body.role !== 'ADMINISTRADOR_PLATAFORMA' || !uuid.test(String(request.body.approvalId))) {
@@ -58,7 +63,7 @@ export function createPlatformAuthorizationRouter(identity: LiveSession, managem
     try { response.status(201).json(await management.grant(current.secret,current.userId,String(request.body.userId),
       'ADMINISTRADOR_PLATAFORMA',String(request.body.approvalId))); } catch (error) { failure(error,response); }
   });
-  router.patch('/platform/role-assignments/:assignmentId', security.requireCsrf, async (request,response) => {
+  router.patch('/platform/role-assignments/:assignmentId', parseBody, security.requireCsrf, async (request,response) => {
     const current = await actor(request,response); if (!current) return;
     if (!uuid.test(String(request.params.assignmentId)) || !exact(request.body,['status','approvalId']) ||
         request.body.status !== 'REVOCADA' || !uuid.test(String(request.body.approvalId))) {

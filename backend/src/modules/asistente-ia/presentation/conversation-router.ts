@@ -28,8 +28,13 @@ export function createConversationRouter(service: ConversationService,
       'RATE_LIMITED', 'Demasiadas consultas; intenta nuevamente.', randomUUID());
     next();
   });
-  router.use(json({ limit: '4kb', strict: true }));
-  router.post('/asistente/conversaciones', async (request, response) => {
+  const jsonBody = json({ limit: '4kb', strict: true });
+  const parseBody = (request: Request, response: Response, next: NextFunction) =>
+    jsonBody(request, response, (error) => {
+      if (error) parseError(error, request, response, next);
+      else next();
+    });
+  router.post('/asistente/conversaciones', parseBody, async (request, response) => {
     const correlationId = randomUUID();
     try {
       return response.status(200).json(await service.execute(parseConversationRequest(request.body), correlationId));
@@ -39,12 +44,12 @@ export function createConversationRouter(service: ConversationService,
     }
   });
   // Compatibilidad con F06.1: no hay nada que borrar en el servidor.
-  router.post('/asistente/conversaciones/descartar', (_request, response) => response.status(204).end());
-  router.use((error: unknown, _request: Request, response: Response, next: NextFunction) => {
+  router.post('/asistente/conversaciones/descartar', parseBody, (_request, response) => response.status(204).end());
+  const parseError = (error: unknown, _request: Request, response: Response, next: NextFunction) => {
     const candidate = error as { type?: string };
     if (candidate?.type === 'entity.too.large') return fail(response, 413, 'PAYLOAD_TOO_LARGE', 'El cuerpo supera el límite permitido.', randomUUID());
     if (error instanceof SyntaxError) return fail(response, 400, 'INVALID_JSON', 'El cuerpo JSON no es válido.', randomUUID());
     next(error);
-  });
+  };
   return router;
 }

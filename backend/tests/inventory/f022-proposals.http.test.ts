@@ -5,6 +5,7 @@ import request from 'supertest';
 import { ManageCatalogProposals, CatalogProposalConflictError, CatalogProposalForbiddenError,
   CatalogProposalNotVisibleError, prepareProposalPayload } from '../../src/modules/medicamentos/application/catalog-proposals.js';
 import { createCatalogProposalsRouter } from '../../src/modules/medicamentos/presentation/catalog-proposals-router.js';
+import { createAdminMembershipRouter } from '../../src/modules/usuarios/presentation/admin-memberships-router.js';
 import type { CatalogProposalsPort } from '../../src/modules/medicamentos/application/catalog-proposals-ports.js';
 
 const ORIGIN = 'http://127.0.0.1:5174';
@@ -35,6 +36,11 @@ function makeApp(overrides: Partial<CatalogProposalsPort> = {}) {
     ...overrides,
   };
   const app = express();
+  app.use('/api/v1', createAdminMembershipRouter(
+    { session: vi.fn().mockResolvedValue({ userId: PH_ID }) },
+    { list: vi.fn(), grant: vi.fn(), revoke: vi.fn() },
+    { allowedOrigin: ORIGIN, csrfKey: CSRF_KEY, cookieSecure: false },
+  ));
   app.use('/api/v1', createCatalogProposalsRouter(new ManageCatalogProposals(port), {
     allowedOrigin: ORIGIN, csrfKey: CSRF_KEY, cookieSecure: false,
   }));
@@ -42,6 +48,29 @@ function makeApp(overrides: Partial<CatalogProposalsPort> = {}) {
 }
 
 describe('F02.2 · rutas HTTP de propuestas, revisión por lotes y acceso del revisor (T013, T015, T024, T025)', () => {
+  it('acepta un lote de ~60 KB tras un router de 8 KB y conserva su límite propio', async () => {
+    const { app, port } = makeApp();
+    const items = Array.from({ length: 180 }, (_, index) => ({
+      fila: index + 2, nombre: `Producto ${index} ${'x'.repeat(170)}`,
+      principioActivo: 'sustancia', concentracion: '1 mg', presentacion: 'caja x 1',
+      formaFarmaceutica: 'tableta', clasificacion: 'venta libre',
+    }));
+    const size = Buffer.byteLength(JSON.stringify({ items }));
+    expect(size).toBeGreaterThan(55 * 1024);
+    expect(size).toBeLessThan(75 * 1024);
+
+    const proposal = await request(app).post(`/api/v1/farmacias/${PH_ID}/catalogo/propuestas`)
+      .set('Origin', ORIGIN).set('Cookie', COOKIE).set('X-CSRF-Token', CSRF).send({ items });
+    expect(proposal.status).toBe(201);
+    expect(port.submit).toHaveBeenCalledOnce();
+
+    const membership = await request(app).post(`/api/v1/pharmacies/${PH_ID}/memberships`)
+      .set('Origin', ORIGIN).set('Cookie', COOKIE).set('X-CSRF-Token', CSRF)
+      .send({ padding: 'x'.repeat(9 * 1024) });
+    expect(membership.status).toBe(400);
+    expect(membership.body).toMatchObject({ code: 'BAD_REQUEST', message: 'Entrada no valida' });
+  });
+
   it('D-13 A · prepareProposalPayload normaliza Vial a inyectable y deja pasar formas inválidas para exclusión fila por fila', () => {
     const out = prepareProposalPayload([
       { fila: 2, nombre: 'Ceftriaxona', principioActivo: 'ceftriaxona', concentracion: '1 g', presentacion: 'Caja x 1', formaFarmaceutica: 'Vial', clasificacion: 'Venta con receta', laboratorio: 'Portugal', marca: '—' },

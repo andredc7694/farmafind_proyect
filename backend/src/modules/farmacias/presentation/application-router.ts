@@ -27,31 +27,36 @@ export function createPharmacyApplicationRouter(identity:LiveSession,management:
   const router=Router();
   const security=authHttpSecurity(options);
   router.use((_request,response,next)=>{response.set('Cache-Control','no-store');next();});
-  router.use(json({limit:'8kb'}));
-  router.use((_error:unknown,_request:Request,response:Response,_next:NextFunction)=>
-    sendIdentityError(response,400,'BAD_REQUEST','Entrada no válida'));
+  const jsonBody = json({limit:'8kb'});
+  const parseError = (_error:unknown,_request:Request,response:Response,_next:NextFunction)=>
+    sendIdentityError(response,400,'BAD_REQUEST','Entrada no válida');
+  const parseBody = (request: Request, response: Response, next: NextFunction) =>
+    jsonBody(request, response, (error) => {
+      if (error) parseError(error, request, response, next);
+      else next();
+    });
   async function secret(request:Request,response:Response){
     const value=readSessionCookie(request,options);
     if(!value){sendIdentityError(response,401,'UNAUTHENTICATED','Sesión no válida');return null;}
     try{await identity.session(value);return value;}
     catch{sendIdentityError(response,401,'UNAUTHENTICATED','Sesión no válida');return null;}
   }
-  router.post('/pharmacy-applications',security.requireCsrf,async(request,response)=>{
+  router.post('/pharmacy-applications', parseBody,security.requireCsrf,async(request,response)=>{
     const value=await secret(request,response);if(!value)return;
     try{response.status(201).json(await management.create(value,request.body));}
     catch(error){failure(error,response);}
   });
-  router.get('/pharmacy-applications/me',async(request,response)=>{
+  router.get('/pharmacy-applications/me', parseBody,async(request,response)=>{
     const value=await secret(request,response);if(!value)return;
     try{response.status(200).json(await management.list(value));}
     catch(error){failure(error,response);}
   });
-  router.get('/pharmacy-applications/:applicationId',async(request,response)=>{
+  router.get('/pharmacy-applications/:applicationId', parseBody,async(request,response)=>{
     const value=await secret(request,response);if(!value)return;
     try{response.status(200).json(await management.get(value,String(request.params.applicationId)));}
     catch(error){failure(error,response);}
   });
-  router.patch('/pharmacy-applications/:applicationId',security.requireCsrf,async(request,response)=>{
+  router.patch('/pharmacy-applications/:applicationId', parseBody,security.requireCsrf,async(request,response)=>{
     const value=await secret(request,response);if(!value)return;
     const body=request.body as unknown;
     if(!body||typeof body!=='object'||Array.isArray(body)||!('version' in body)||
@@ -63,7 +68,7 @@ export function createPharmacyApplicationRouter(identity:LiveSession,management:
     catch(error){failure(error,response);}
   });
   for(const action of ['submit','cancel'] as const){
-    router.post(`/pharmacy-applications/:applicationId/${action}`,security.requireCsrf,
+    router.post(`/pharmacy-applications/:applicationId/${action}`, parseBody,security.requireCsrf,
       async(request,response)=>{
         const value=await secret(request,response);if(!value)return;
         const id=String(request.params.applicationId);

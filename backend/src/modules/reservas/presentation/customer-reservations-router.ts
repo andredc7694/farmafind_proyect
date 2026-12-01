@@ -13,14 +13,19 @@ function key(request:Request){const value=request.get('Idempotency-Key');return 
 function fail(response:Response,error:unknown){if(error instanceof PickupPreferenceError){sendIdentityError(response,422,'INVALID_PREFERENCE',error.message);return;}const message=error instanceof Error?error.message:'';if(message.includes('disponibilidad')||message.includes('Transicion')||message.includes('vencida')||message.includes('Idempotencia'))sendIdentityError(response,409,'CONFLICT','Operacion en conflicto');else sendIdentityError(response,404,'NOT_VISIBLE','Recurso no visible');}
 
 export function createCustomerReservationsRouter(services:CustomerServices,options:AuthHttpOptions):Router {
-  const router=Router();const security=authHttpSecurity(options);router.use((_q,r,n)=>{r.set('Cache-Control','no-store');n();});router.use(json({limit:'8kb'}));
-  router.use((_e:unknown,_q:Request,r:Response,_n:NextFunction)=>sendIdentityError(r,400,'BAD_REQUEST','Entrada no valida'));
+  const router=Router();const security=authHttpSecurity(options);router.use((_q,r,n)=>{r.set('Cache-Control','no-store');n();});const jsonBody = json({limit:'8kb'});
+  const parseError = (_e:unknown,_q:Request,r:Response,_n:NextFunction)=>sendIdentityError(r,400,'BAD_REQUEST','Entrada no valida');
+  const parseBody = (request: Request, response: Response, next: NextFunction) =>
+    jsonBody(request, response, (error) => {
+      if (error) parseError(error, request, response, next);
+      else next();
+    });
   const secret=(q:Request,r:Response)=>{const value=readSessionCookie(q,options);if(!value)sendIdentityError(r,401,'UNAUTHENTICATED','Sesion no valida');return value;};
-  router.post('/reservas',security.requireCsrf,async(q,r)=>{const session=secret(q,r),idem=key(q);if(!session)return;const body=q.body as Record<string,unknown>;
+  router.post('/reservas', parseBody,security.requireCsrf,async(q,r)=>{const session=secret(q,r),idem=key(q);if(!session)return;const body=q.body as Record<string,unknown>;
     if(!idem||!body||!uuid.test(String(body.pharmacyId))||!uuid.test(String(body.medicationId))||!Number.isInteger(body.quantity)||(body.quantity as number)<1){sendIdentityError(r,422,'INVALID_INPUT','Entrada no valida');return;}
     try{const result=await services.create.execute(session,{pharmacyId:String(body.pharmacyId),medicationId:String(body.medicationId),quantity:body.quantity as number,idempotencyKey:idem,...(body.pickupPreference===undefined?{}:{pickupPreference:body.pickupPreference})});r.status(result.replay?200:201).json(result.reservation);}catch(e){fail(r,e);}});
-  router.get('/reservas',async(q,r)=>{const session=secret(q,r);if(!session)return;try{r.json(await services.own.list(session));}catch(e){fail(r,e);}});
-  router.get('/reservas/:reservationId',async(q,r)=>{const session=secret(q,r);if(!session)return;const id=q.params.reservationId;if(typeof id!=='string'||!uuid.test(id)){fail(r,null);return;}try{const value=await services.own.detail(session,id);if(!value){fail(r,null);return;}r.json(value);}catch(e){fail(r,e);}});
-  router.post('/reservas/:reservationId/cancelar',security.requireCsrf,async(q,r)=>{const session=secret(q,r),idem=key(q),id=q.params.reservationId;if(!session)return;if(!idem||typeof id!=='string'||!uuid.test(id)){sendIdentityError(r,422,'INVALID_INPUT','Entrada no valida');return;}try{r.json(await services.cancel.execute(session,id,idem));}catch(e){fail(r,e);}});
+  router.get('/reservas', parseBody,async(q,r)=>{const session=secret(q,r);if(!session)return;try{r.json(await services.own.list(session));}catch(e){fail(r,e);}});
+  router.get('/reservas/:reservationId', parseBody,async(q,r)=>{const session=secret(q,r);if(!session)return;const id=q.params.reservationId;if(typeof id!=='string'||!uuid.test(id)){fail(r,null);return;}try{const value=await services.own.detail(session,id);if(!value){fail(r,null);return;}r.json(value);}catch(e){fail(r,e);}});
+  router.post('/reservas/:reservationId/cancelar', parseBody,security.requireCsrf,async(q,r)=>{const session=secret(q,r),idem=key(q),id=q.params.reservationId;if(!session)return;if(!idem||typeof id!=='string'||!uuid.test(id)){sendIdentityError(r,422,'INVALID_INPUT','Entrada no valida');return;}try{r.json(await services.cancel.execute(session,id,idem));}catch(e){fail(r,e);}});
   return router;
 }

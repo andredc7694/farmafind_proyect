@@ -60,19 +60,24 @@ export function createIdentityRouter(identity: IdentityEndpoints, options: AuthH
     response.set('Cache-Control', 'no-store');
     next();
   });
-  router.use(json({ limit: '8kb' }));
-  router.use((_error: unknown, _request: Request, response: Response, _next: NextFunction) => {
+  const jsonBody = json({ limit: '8kb' });
+  const parseError = (_error: unknown, _request: Request, response: Response, _next: NextFunction) => {
     sendIdentityError(response, 400, 'BAD_REQUEST', 'Entrada no valida');
-  });
-  router.get('/auth/csrf', security.issueCsrf);
-  router.post('/auth/register', security.requireCsrf, async (request, response) => {
+  };
+  const parseBody = (request: Request, response: Response, next: NextFunction) =>
+    jsonBody(request, response, (error) => {
+      if (error) parseError(error, request, response, next);
+      else next();
+    });
+  router.get('/auth/csrf', parseBody, security.issueCsrf);
+  router.post('/auth/register', parseBody, security.requireCsrf, async (request, response) => {
     try {
       const { email, password } = bodyCredentials(request.body);
       await identity.register(email, password, localClientIp(request));
       response.status(202).end();
     } catch (error) { handleError(error, response); }
   });
-  router.post('/auth/login', security.requireCsrf, async (request, response) => {
+  router.post('/auth/login', parseBody, security.requireCsrf, async (request, response) => {
     try {
       const { email, password } = bodyCredentials(request.body);
       const result = await identity.login(email, password, localClientIp(request));
@@ -80,7 +85,7 @@ export function createIdentityRouter(identity: IdentityEndpoints, options: AuthH
       response.status(200).json(result.view);
     } catch (error) { handleError(error, response); }
   });
-  router.post('/auth/password/change-temporary', security.requireCsrf, async (request, response) => {
+  router.post('/auth/password/change-temporary', parseBody, security.requireCsrf, async (request, response) => {
     const secret = readSessionCookie(request, options);
     if (!secret) { sendIdentityError(response, 401, 'UNAUTHENTICATED', 'Sesión no válida'); return; }
     const body = request.body as unknown;
@@ -95,12 +100,12 @@ export function createIdentityRouter(identity: IdentityEndpoints, options: AuthH
   });
   if (recovery) {
     // Respuesta 202 siempre igual, exista o no la cuenta (F011-FR-010, SC-007).
-    router.post('/auth/password/reset/request', security.requireCsrf, async (request, response) => {
+    router.post('/auth/password/reset/request', parseBody, security.requireCsrf, async (request, response) => {
       if (!exactKeys(request.body, ['email'])) { sendIdentityError(response, 400, 'BAD_REQUEST', 'Entrada inválida'); return; }
       try { await recovery.requestPasswordReset(request.body.email, localClientIp(request)); response.status(202).end(); }
       catch (error) { handleError(error, response); }
     });
-    router.post('/auth/password/reset/confirm', security.requireCsrf, async (request, response) => {
+    router.post('/auth/password/reset/confirm', parseBody, security.requireCsrf, async (request, response) => {
       if (!exactKeys(request.body, ['token', 'newPassword'])) { sendIdentityError(response, 400, 'BAD_REQUEST', 'Entrada inválida'); return; }
       try {
         await recovery.confirmPasswordReset(request.body.token, request.body.newPassword, localClientIp(request));
@@ -108,25 +113,25 @@ export function createIdentityRouter(identity: IdentityEndpoints, options: AuthH
         response.status(204).end();
       } catch (error) { handleError(error, response); }
     });
-    router.post('/auth/email/verify', security.requireCsrf, async (request, response) => {
+    router.post('/auth/email/verify', parseBody, security.requireCsrf, async (request, response) => {
       if (!exactKeys(request.body, ['token'])) { sendIdentityError(response, 400, 'BAD_REQUEST', 'Entrada inválida'); return; }
       try { await recovery.verifyEmail(request.body.token, localClientIp(request)); response.status(204).end(); }
       catch (error) { handleError(error, response); }
     });
-    router.post('/me/email/verification', security.requireCsrf, async (request, response) => {
+    router.post('/me/email/verification', parseBody, security.requireCsrf, async (request, response) => {
       const secret = readSessionCookie(request, options);
       if (!secret) { sendIdentityError(response, 401, 'UNAUTHENTICATED', 'Sesión no válida'); return; }
       try { await recovery.requestEmailVerification(secret); response.status(202).end(); }
       catch (error) { handleError(error, response); }
     });
   }
-  router.get('/auth/session', async (request, response) => {
+  router.get('/auth/session', parseBody, async (request, response) => {
     const secret = readSessionCookie(request, options);
     if (!secret) { sendIdentityError(response, 401, 'UNAUTHENTICATED', 'Sesión no válida'); return; }
     try { response.status(200).json(await identity.session(secret)); }
     catch (error) { handleError(error, response); }
   });
-  router.post('/auth/logout', security.requireCsrf, async (request, response) => {
+  router.post('/auth/logout', parseBody, security.requireCsrf, async (request, response) => {
     const secret = readSessionCookie(request, options);
     if (!secret) { sendIdentityError(response, 401, 'UNAUTHENTICATED', 'Sesión no válida'); return; }
     try {
