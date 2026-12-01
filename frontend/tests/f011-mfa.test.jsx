@@ -48,11 +48,15 @@ describe('F01.1 US4: pantalla de segundo factor', () => {
   });
 
   it('el alta muestra el secreto una sola vez y lo oculta al activar', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     const api = { enrollMfa: vi.fn().mockResolvedValue({ secret: 'JBSWY3DPEHPK3PXP', otpauthUri: 'otpauth://totp/x' }),
       activateMfa: vi.fn().mockResolvedValue(null) };
     render(<MfaEnroll mode="enroll" api={api} />);
     fireEvent.click(screen.getByText('Activar segundo factor'));
-    expect((await screen.findByLabelText('Clave del segundo factor')).textContent).toBe('JBSWY3DPEHPK3PXP');
+    expect((await screen.findByLabelText('Clave del segundo factor')).textContent).toBe('JBSW Y3DP EHPK 3PXP');
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar' }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith('JBSWY3DPEHPK3PXP'));
     fireEvent.change(screen.getByLabelText('Primer código generado'), { target: { value: '123456' } });
     fireEvent.submit(screen.getByText('Activar', { selector: 'button[type=submit]' }).closest('form'));
     await screen.findByText('Segundo factor activo en esta sesión.');
