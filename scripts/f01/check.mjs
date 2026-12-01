@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const testsDir = path.join(root, 'backend/tests/identity');
 const groups = {
-  unit: name => name.endsWith('.unit.test.ts'),
+  unit: name => name.endsWith('.unit.test.ts') || ['mfa-requirement-view.test.ts'].includes(name),
   api: name => name.endsWith('.http.test.ts') || [
     'data-minimization.test.ts',
     'global-authorization.test.ts',

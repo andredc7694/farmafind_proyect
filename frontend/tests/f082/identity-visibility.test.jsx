@@ -27,18 +27,29 @@ describe('F082-FR-015 · segundo factor: alta solo para revisores de la platafor
     expect(await isPlatformReviewer({ applications: { canReview: forbidden }, locations: { canReview: async () => false } })).toBe(false);
   });
 
-  it('revisor de la plataforma: «Mi perfil» muestra la sexta tarjeta «Seguridad» con la activación', async () => {
+  it('revisor de la plataforma: «Mi perfil» muestra la tarjeta «Verificación en dos pasos» con la activación', async () => {
     render(<ProfilePage sessionClient={{ ...api, session: vi.fn().mockResolvedValue(client) }} reviewerCheck={async () => true} />);
-    expect(await screen.findByRole('heading', { name: 'Seguridad' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Verificación en dos pasos' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Activar segundo factor' })).toBeTruthy();
   });
 
-  it('cliente y dueño: «Mi perfil» sin tarjeta «Seguridad»', async () => {
+  it('cuenta con rol de plataforma (mfaRequirement=ENROLL o ACTIVE): «Mi perfil» muestra «Verificación en dos pasos» aunque reviewerCheck sea false', async () => {
+    const check = vi.fn().mockResolvedValue(false);
+    render(<ProfilePage sessionClient={{ ...api, session: vi.fn().mockResolvedValue({ ...client, mfaRequirement: 'ENROLL' }) }} reviewerCheck={check} />);
+    expect(await screen.findByRole('heading', { name: 'Verificación en dos pasos' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Activar segundo factor' })).toBeTruthy();
+    cleanup();
+    render(<ProfilePage sessionClient={{ ...api, session: vi.fn().mockResolvedValue({ ...client, mfaRequirement: 'ACTIVE' }) }} reviewerCheck={check} />);
+    expect(await screen.findByRole('heading', { name: 'Verificación en dos pasos' })).toBeTruthy();
+    expect(screen.getByText(/Segundo factor activo en esta sesión/)).toBeTruthy();
+  });
+
+  it('cliente y dueño: «Mi perfil» sin tarjeta «Verificación en dos pasos»', async () => {
     const check = vi.fn().mockResolvedValue(false);
     render(<ProfilePage sessionClient={{ ...api, session: vi.fn().mockResolvedValue(client) }} reviewerCheck={check} />);
     await screen.findByTestId('profile');
     await waitFor(() => expect(check).toHaveBeenCalled());
-    expect(screen.queryByRole('heading', { name: 'Seguridad' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Verificación en dos pasos' })).toBeNull();
     expect(screen.queryByText('Activar segundo factor')).toBeNull();
   });
 
@@ -49,7 +60,7 @@ describe('F082-FR-015 · segundo factor: alta solo para revisores de la platafor
     render(<ProfilePage sessionClient={{ ...api, session: vi.fn().mockResolvedValue(client) }} reviewerCheck={reviewerCheck} />);
     await screen.findByTestId('profile');
     await new Promise(resolve => setTimeout(resolve, 0));
-    expect(screen.queryByRole('heading', { name: 'Seguridad' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Verificación en dos pasos' })).toBeNull();
     expect(screen.queryByText('Activar segundo factor')).toBeNull();
   });
 });
@@ -99,6 +110,20 @@ describe('F082 · /identity', () => {
     expect(screen.queryByText('Selecciona tu farmacia')).toBeNull();
     window.dispatchEvent(new Event('focus'));
     expect(await screen.findByText('Farmacia Aprobada')).toBeTruthy();
+  });
+
+  it('mfaRequirement=ENROLL: al entrar lleva siempre a la pantalla de activación con QR y campo de 6 dígitos', async () => {
+    api.session.mockResolvedValue({ ...client, mfaRequirement: 'ENROLL' });
+    api.enrollMfa.mockResolvedValue({
+      secret: 'JBSWY3DPEHPK3PXP',
+      otpauthUri: 'otpauth://totp/FarmaFind:revisor%40example.invalid?secret=JBSWY3DPEHPK3PXP&issuer=FarmaFind&digits=6&period=30',
+    });
+    render(<IdentityApp />);
+    expect(await screen.findByRole('heading', { name: 'Verificación en dos pasos' })).toBeTruthy();
+    expect(await screen.findByRole('img', { name: 'Código QR para verificación en dos pasos' })).toBeTruthy();
+    expect(screen.getByLabelText('Primer código generado')).toBeTruthy();
+    expect(api.enrollMfa).toHaveBeenCalledTimes(1);
+    expect(api.memberships).not.toHaveBeenCalled();
   });
 
   it('Inventario sin farmacias muestra un aviso corto en lugar del selector vacío', async () => {
