@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { qrSvgPath } from './qr-svg.js';
 
 const codePattern = /^[0-9]{6}$/;
 
@@ -21,25 +22,50 @@ function CodeForm({ label, button, busy, onSubmit }) {
   </form>;
 }
 
+function QrCode({ value }) {
+  const { size, path } = qrSvgPath(value);
+  const quiet = 4;
+  const viewSize = size + quiet * 2;
+  return <div className="mfa-qr" style={{ background: '#fff', display: 'inline-block', padding: '8px', borderRadius: '8px' }}>
+    <svg role="img" aria-label="Código QR para verificación en dos pasos" width="196" height="196"
+      viewBox={`${-quiet} ${-quiet} ${viewSize} ${viewSize}`} shapeRendering="crispEdges">
+      <rect x={-quiet} y={-quiet} width={viewSize} height={viewSize} fill="#ffffff" />
+      <path d={path} fill="#000000" />
+    </svg>
+  </div>;
+}
+
 /**
- * Segundo factor (TOTP) del administrador general. mode="verify": sesión restringida tras iniciar sesión.
- * mode="enroll": alta; el secreto se muestra una sola vez y no se guarda en el navegador.
+ * Segundo factor (TOTP) de cuentas con rol de plataforma.
+ * mode="verify": sesión restringida tras iniciar sesión (MFA_PENDIENTE / VERIFY).
+ * mode="enroll": activación (QR + clave manual + primer código); autoStart inicia el alta al montar tras el login.
  * La interfaz no decide nada: el servidor autoriza cada paso.
  */
-export function MfaEnroll({ mode, api, onDone, onLogout }) {
+export function MfaEnroll({ mode, api, onDone, onLogout, autoStart = false, alreadyActive = false }) {
   const [enrollment, setEnrollment] = useState(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(null);
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState(alreadyActive);
+  const autoStarted = useRef(false);
 
-  async function begin() {
+  useEffect(() => { if (alreadyActive) setDone(true); }, [alreadyActive]);
+
+  const begin = useCallback(async () => {
     setBusy(true); setMessage(null);
     try { setEnrollment(await api.enrollMfa()); }
     catch (error) {
-      setMessage(error?.status === 403 ? 'Esta cuenta no requiere segundo factor.'
-        : error?.status === 409 ? 'El segundo factor ya está activo.' : 'No se pudo iniciar el alta. Inténtalo de nuevo.');
+      if (error?.status === 409) { setDone(true); setMessage('El segundo factor ya está activo.'); }
+      else setMessage(error?.status === 403 ? 'Esta cuenta no requiere segundo factor.'
+        : 'No se pudo iniciar el alta. Inténtalo de nuevo.');
     } finally { setBusy(false); }
-  }
+  }, [api]);
+
+  useEffect(() => {
+    if (mode === 'enroll' && autoStart && !alreadyActive && !autoStarted.current) {
+      autoStarted.current = true;
+      void begin();
+    }
+  }, [mode, autoStart, alreadyActive, begin]);
 
   async function submit(call, success) {
     setBusy(true); setMessage(null);
@@ -60,19 +86,22 @@ export function MfaEnroll({ mode, api, onDone, onLogout }) {
     </section>;
   }
 
-  // F08.2 (D-03 B): el alta vive en «Mi perfil» como tarjeta «Seguridad», solo para revisores de la plataforma.
-  return <section className="card" aria-labelledby="mfa-enroll-title">
-    <h2 id="mfa-enroll-title">Seguridad</h2>
-    <p className="card-hint">Segundo factor para revisores de la plataforma: además de tu clave, se pedirá un código de 6 dígitos de tu aplicación de autenticación al iniciar sesión.</p>
+  return <section className={autoStart ? 'account-panel' : 'card'} aria-labelledby="mfa-enroll-title">
+    <h2 id="mfa-enroll-title">Verificación en dos pasos</h2>
+    <p className="card-hint">Obligatoria para cuentas con rol de plataforma: escanea el código QR con tu aplicación de autenticación e ingresa el código de 6 dígitos para activar tu acceso.</p>
     {done && <p role="status">Segundo factor activo en esta sesión.</p>}
-    {!done && !enrollment && <button type="button" disabled={busy} onClick={() => void begin()}>Activar segundo factor</button>}
+    {!done && !enrollment && <button type="button" disabled={busy} onClick={() => void begin()}>
+      {busy ? 'Generando código QR…' : 'Activar segundo factor'}
+    </button>}
     {enrollment && <>
-      <p>Agrega esta clave en tu aplicación de autenticación. <strong>Se muestra una sola vez.</strong></p>
+      <QrCode value={enrollment.otpauthUri} />
+      <p>Escanea el QR o agrega esta clave en tu aplicación de autenticación. <strong>Se muestra una sola vez.</strong></p>
       <p><code aria-label="Clave del segundo factor">{enrollment.secret}</code></p>
       <p><a href={enrollment.otpauthUri}>Abrir en la aplicación de autenticación</a></p>
       <CodeForm label="Primer código generado" button="Activar" busy={busy}
         onSubmit={code => void submit(() => api.activateMfa(code), onDone)} />
     </>}
     {message && <p role="alert">{message}</p>}
+    {autoStart && onLogout && <button type="button" onClick={onLogout}>Cerrar sesión</button>}
   </section>;
 }

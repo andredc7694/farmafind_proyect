@@ -17,11 +17,20 @@ export interface SessionView {
   readonly activePharmacyId: null;
   /** Solo presente mientras la sesión debe completar un paso de seguridad. */
   readonly restriction?: 'CAMBIO_CLAVE' | 'MFA_PENDIENTE';
+  /** Solo presente para cuentas con rol de plataforma: ENROLL (alta pendiente), VERIFY (código pendiente) o ACTIVE (ya verificado en esta sesión). */
+  readonly mfaRequirement?: 'ENROLL' | 'VERIFY' | 'ACTIVE';
 }
 
-function viewOf(user: User, restriction: Session['restriction'] = null): SessionView {
+function resolveMfaView(mfa: 'NONE' | 'ENROLL' | 'VERIFY', restriction: Session['restriction']): SessionView['mfaRequirement'] {
+  if (mfa === 'ENROLL') return 'ENROLL';
+  if (mfa === 'VERIFY') return restriction === 'MFA_PENDIENTE' ? 'VERIFY' : 'ACTIVE';
+  return undefined;
+}
+
+function viewOf(user: User, restriction: Session['restriction'] = null, mfaRequirement?: SessionView['mfaRequirement']): SessionView {
   return { userId: user.id, email: user.canonicalEmail, activePharmacyId: null,
-    ...(user.alias ? { alias: user.alias } : {}), ...(restriction ? { restriction } : {}) };
+    ...(user.alias ? { alias: user.alias } : {}), ...(restriction ? { restriction } : {}),
+    ...(mfaRequirement ? { mfaRequirement } : {}) };
 }
 
 async function auditIdentity(audit: AuditWriter, action: 'REGISTER' | 'LOGIN' | 'LOGOUT',
@@ -105,7 +114,7 @@ export class IdentityUseCases {
         return { kind: 'invalid-credentials' as const };
       }
       // F011-FR-012: el administrador general con factor activo entra con sesión restringida hasta verificar su código.
-      const mfa = !temporary && extras ? await extras.mfa.requirement(user.id) : 'NONE';
+      const mfa = !temporary && extras?.mfa ? await extras.mfa.requirement(user.id) : 'NONE';
       const restriction = temporary ? 'CAMBIO_CLAVE' as const : mfa === 'VERIFY' ? 'MFA_PENDIENTE' as const : null;
       const issued = createOpaqueSession(user.id, now, restriction);
       await sessions.save(issued.session);
@@ -114,7 +123,7 @@ export class IdentityUseCases {
         await extras.identityAudit.record({ actorUserId: user.id, targetUserId: user.id, pharmacyId: null,
           action: 'TEMP_KEY_CONSUME', result: 'PERMITIDO', correlationId: randomUUID() }, now);
       }
-      return { kind: 'ok' as const, secret: issued.secret, view: viewOf(user, restriction) };
+      return { kind: 'ok' as const, secret: issued.secret, view: viewOf(user, restriction, resolveMfaView(mfa, restriction)) };
     });
     if (outcome.kind === 'limited') throw new RateLimitedError(outcome.retryAfterSeconds);
     if (outcome.kind === 'invalid-input') throw new Error('Entrada inválida');
@@ -124,14 +133,16 @@ export class IdentityUseCases {
 
   async session(secret: string): Promise<SessionView> {
     const hash = fingerprint(secret);
-    return this.transactions.run(async (users, sessions) => {
+    return this.transactions.run(async (users, sessions, _abuse, _audit, extras) => {
       const current = await sessions.findByFingerprint(hash);
       if (!current) throw new Error('No autorizado');
       const user = await users.findById(current.userId);
       const now = this.clock.now();
       if (!user || !sessionIsAuthorized(current, user.state, now)) throw new Error('No autorizado');
       await sessions.touch(hash, now, new Date(now.getTime() + 30 * 60_000));
-      return viewOf(user, current.restriction ?? null);
+      const restriction = current.restriction ?? null;
+      const mfa = restriction !== 'CAMBIO_CLAVE' && extras?.mfa ? await extras.mfa.requirement(user.id) : 'NONE';
+      return viewOf(user, restriction, resolveMfaView(mfa, restriction));
     });
   }
 
