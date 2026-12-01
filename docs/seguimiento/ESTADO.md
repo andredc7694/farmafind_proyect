@@ -1,5 +1,11 @@
 # Estado del proyecto FarmaFind
 
+## Diagnóstico SES de producción · 2026-12-01
+
+- Rama `fix/ses-diagnostico`: prueba puntual desde `api-1` con el mismo adaptador SESv2 devolvió HTTP 403 (`The security token included in the request is invalid`). La región y el remitente coinciden; la clave ID y la secreta configuradas no tienen la forma esperada y no hay token de sesión. No se mostraron ni modificaron credenciales.
+- Se añadió registro seguro del motivo de caída (`HTTP_<estado>`, `QuotaDenied` o `TransportError`) sin destinatario, código ni secretos. Compilación backend correcta; prueba unitaria SES 5/5.
+- Pendiente: reemplazar credenciales AWS inválidas fuera del repositorio y sin modificar `.env.production` en esta rama; sin ese paso no se puede afirmar entrega SES. PR y despliegue aún no realizados.
+
 ## Corrección de correo SES en producción · 2026-12-01
 
 - Rama `fix/correo-ses-produccion`: la composición de identidad selecciona la entrega de correo aun sin buzón local y comparte el mismo adaptador entre recuperación y perfil. El respaldo sin buzón solo registra la falta de entrega sin destinatarios ni códigos; TEST/DEMO conserva el buzón simulado.

@@ -84,6 +84,14 @@ export interface SesClientConfig {
   readonly timeoutMs: number;
 }
 
+/** Motivo seguro para métricas y logs; nunca incluye respuesta, destinatario ni código. */
+class SesDeliveryFailure extends Error {
+  constructor(readonly safeReason: string) {
+    super('Entrega SES fallida');
+    this.name = 'SesDeliveryFailure';
+  }
+}
+
 /**
  * Adaptador de correo real vía Amazon SES v2 (sandbox en piloto cerrado: solo destinatarios verificados).
  * Valida cuota diaria compartida en Redis antes de enviar y nunca expone claves ni códigos en errores.
@@ -108,7 +116,7 @@ export class SesEmailDelivery implements AccountMessageDelivery {
   async deliver(message: AccountMessage): Promise<void> {
     const decision = await this.quota.consume('mail', 'emails', 1, this.config.dailyLimit);
     if (!decision.allowed) {
-      throw new Error('Cuota diaria de correo agotada');
+      throw new SesDeliveryFailure('QuotaDenied');
     }
     const { subject, text } = buildContent(message);
     const host = `email.${this.config.region}.amazonaws.com`;
@@ -141,10 +149,10 @@ export class SesEmailDelivery implements AccountMessageDelivery {
         signal: AbortSignal.timeout(this.config.timeoutMs),
       });
     } catch {
-      throw new Error('Proveedor de correo no disponible');
+      throw new SesDeliveryFailure('TransportError');
     }
     if (!response.ok) {
-      throw new Error(`Proveedor de correo respondió ${response.status}`);
+      throw new SesDeliveryFailure(`HTTP_${response.status}`);
     }
   }
 }
@@ -161,7 +169,8 @@ export class FallbackEmailDelivery implements AccountMessageDelivery {
     try {
       await this.primary.deliver(message);
     } catch (error) {
-      const safeReason = error instanceof Error ? error.name : 'MailFallback';
+      const safeReason = error instanceof SesDeliveryFailure ? error.safeReason :
+        error instanceof Error && /^[A-Za-z][A-Za-z0-9]{0,40}$/u.test(error.name) ? error.name : 'MailFallback';
       this.onFallback(safeReason);
       await this.fallback.deliver(message);
     }
