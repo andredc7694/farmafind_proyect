@@ -1,6 +1,13 @@
 # Estado del proyecto FarmaFind
 
-**Fecha:** 2026-11-29 · **Rama de trabajo:** `main` (`8a0262b`) · **Último PR integrado en `main`:** PR #30 (`8a0262b`, spec 029 F09.0 base de datos para producción).
+## Despliegue Lightsail · 2026-12-01
+
+- `main` `1ab75a2` clonado en `/opt/farmafind`; entorno privado creado con permisos 600 y secretos generados en la instancia. SQL operativo verificado con SHA-256 `C4BBEF1D2BD61538FA8CA026EF509E76AC426FDA2412DC6D0A051D0CDA64AC18` y aplicado con copia temporal retirada.
+- Certificado Let's Encrypt para raíz, `www` y `api` emitido (vence 2027-03-01); timer de renovación activo. El registro de Certbot indica renovación simulada correcta en el segundo intento, aunque la conexión SSH de esa prueba quedó abierta y se cerró manualmente.
+- Migración de producción: 70 aplicadas, 5 de TEST excluidas. Primer administrador creado con contraseña inicial solo en `/root/farmafind-admin.txt` (600). Seis servicios Docker healthy, incluidas dos API. Desde la PC: web y `/health` 200 por HTTPS, HTTP 301 a HTTPS, certificado válido para los tres nombres, puertos 5432 y 6379 no accesibles.
+- Correcciones operativas de nginx: retirado BOM UTF-8 de `bootstrap-http.conf` y añadido `/healthz` HTTP en `production.conf`; ambas comprobadas en la instancia. El respaldo inicial falló porque el rol de ejecución no puede leer `f01.schema_migrations`; **respaldo periódico aún no programado**. Resolver el acceso de backup sin exponer credenciales administrativas a los procesos de la aplicación y comprobar una copia real antes de programarla.
+
+**Fecha:** 2026-12-01 · **Rama de trabajo:** `fix/lightsail-nginx` desde `main` (`1ab75a2`) · **Último PR integrado en `main`:** PR #38 (`1ab75a2`, paquete de despliegue Lightsail).
 
 ## Incremento vigente — Spec 033 (2026-12-01)
 - **Rama:** `feat/despliegue-lightsail` en `.cache/wt-feat-despliegue-lightsail`. Andre aprobó spec, plan y tareas; después aprobó el cambio a Lightsail en Ohio (`us-east-2`) con nginx sirviendo React y balanceando dos API, y Let's Encrypt para raíz, `www` y `api`.
