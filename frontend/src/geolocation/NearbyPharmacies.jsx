@@ -59,9 +59,10 @@ export function NearbyPharmacies({client=createGeolocationClient(),getPosition=d
     } catch(error) { setStatus('error'); setMessage(error.message); }
   }
 
+  const isProdMode = (() => { try { return import.meta.env?.VITE_APP_MODE === 'production'; } catch { return false; } })();
   return <main className="bootstrap search" aria-labelledby="geo-title">
     <p className="eyebrow">FarmaFind</p><h1 id="geo-title">Farmacias cercanas</h1>
-    <p className="notice" role="status">Función de geolocalización disponible únicamente en el entorno TEST/DEMO.</p>
+    {!isProdMode && <p className="notice" role="status">Función de geolocalización disponible únicamente en el entorno TEST/DEMO.</p>}
     <p>Busca por ciudad o comparte tu ubicación solo para esta consulta. La distancia es lineal estimada, no una ruta.</p>
     <form className="search-form" onSubmit={submit}>
       <label htmlFor="geo-city">Ciudad<input id="geo-city" value={city} onChange={event=>setCity(event.target.value)}

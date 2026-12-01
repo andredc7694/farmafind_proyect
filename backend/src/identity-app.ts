@@ -48,7 +48,8 @@ import { SearchPublicOffers } from './modules/busqueda/application/search-public
 import { SuggestPublicOffers } from './modules/busqueda/application/suggest-public.js';
 import { createPublicSuggestRouter } from './modules/busqueda/presentation/public-suggest-router.js';
 import { createPublicSearchRouter } from './modules/busqueda/presentation/public-search-router.js';
-import { InMemoryPublicRateLimit } from './modules/busqueda/presentation/public-rate-limit.js';
+import { InMemoryPublicRateLimit, RedisPublicRateLimit, type PublicRateLimit, type RedisRateLimitClient } from './modules/busqueda/presentation/public-rate-limit.js';
+import { applyProductionHttpSecurity } from './config/production-runtime.js';
 import { resolvePublicRateLimit } from './config/load-test-limit.js';
 import { createPublicPharmacyRouter } from './modules/busqueda/presentation/public-pharmacy-router.js';
 import { InMemorySearchMetrics } from './modules/busqueda/infrastructure/in-memory-search-metrics.js';
@@ -114,7 +115,7 @@ export interface LocalIdentityRuntimeConfig {
   csrfKey: Buffer;
   abuseKey: Buffer;
   allowedOrigin: string;
-  cookieSecure: false;
+  cookieSecure: boolean;
   /** F01.1: entrega de mensajes de cuenta. En TEST, el simulador local; sin él no se envía nada. */
   accountMessages?: AccountMessageDelivery;
   /** F01.1 US4: clave de cifrado del secreto TOTP (32 bytes). Sin ella no se montan las rutas del segundo factor. */
@@ -127,6 +128,8 @@ export interface LocalIdentityRuntimeConfig {
   addressSuggestions?: 'nominatim';
   /** F02.5 routes are never mounted on persistent or production databases. */
   pharmaciesTest?: true;
+  /** Spec 031 (F09.2): modo producción real (cookieSecure=true, trust proxy=1, CORS estricto, Redis rate limit, sin flags TEST). */
+  productionMode?: boolean;
   /** Sprint 2 (k6): límite público por IP y minuto SOLO para una copia temporal de carga en base TEST aislada.
    *  La DEMO y cualquier otro arranque no lo definen: siguen con 60/min (búsqueda y cercanas) y 120/min (sugerencias). */
   loadTestRateLimitPerMinute?: number;
@@ -170,46 +173,75 @@ export async function createLocalIdentityApp(config: LocalIdentityRuntimeConfig,
     const tenantTransactions = new PgIdentityUnitOfWork(tenantPool);
     const memberships = new ActivePharmacyService(tenantTransactions);
     const management = new ManageMemberships(tenantTransactions);
-    const http = { allowedOrigin: config.allowedOrigin, csrfKey: config.csrfKey, cookieSecure: config.cookieSecure };
-    if (config.geolocationTest && (!config.search ||
+    const isProduction = config.productionMode === true;
+    const http = {
+      allowedOrigin: config.allowedOrigin,
+      csrfKey: config.csrfKey,
+      cookieSecure: isProduction ? true : config.cookieSecure,
+    };
+    const effectiveGeoTest = isProduction ? false : config.geolocationTest === true;
+    const effectivePharmaciesTest = isProduction ? false : config.pharmaciesTest === true;
+    if (effectiveGeoTest && (!config.search ||
         !/^\/farmafind_f01_test_[a-f0-9]{12}$/.test(new URL(config.tenantDatabaseUrl).pathname) ||
         new URL(config.authDatabaseUrl).pathname !== new URL(config.tenantDatabaseUrl).pathname)) {
       throw new Error('F07: solo base TEST aislada con búsqueda pública F03');
     }
-    const isolatedTest = config.geolocationTest === true;
+    const isolatedTest = effectiveGeoTest;
     resolvePublicRateLimit(60, config.loadTestRateLimitPerMinute, isolatedTest); // falla al arrancar si el valor no es válido
-    const publicLimit = (standard: number) =>
-      new InMemoryPublicRateLimit(resolvePublicRateLimit(standard, config.loadTestRateLimitPerMinute, isolatedTest));
-    const geoRepository=config.geolocationTest ? new PgPublicOfferRepository(tenantPool) : null;
-    const geoRouter=geoRepository ? createGeolocationRouter(new ListNearbyPharmacies(geoRepository), publicLimit(60)) : undefined;
+    if (config.search) {
+      redisClient = createClient({ url: config.search.redisUrl, socket: { connectTimeout: config.search.cacheTimeoutMs,
+        reconnectStrategy: false } });
+      redisClient.on('error', () => undefined);
+      if (isProduction) {
+        await redisClient.connect().catch(() => undefined);
+      }
+    }
+    const publicLimit = (standard: number, prefix = 'public'): PublicRateLimit => {
+      const limitValue = resolvePublicRateLimit(standard, config.loadTestRateLimitPerMinute, isolatedTest);
+      return isProduction && redisClient
+        ? new RedisPublicRateLimit(redisClient as unknown as RedisRateLimitClient, prefix, limitValue)
+        : new InMemoryPublicRateLimit(limitValue);
+    };
+    const geoRepository = (effectiveGeoTest || isProduction) ? new PgPublicOfferRepository(tenantPool) : null;
+    const geoRouter = geoRepository ? createGeolocationRouter(new ListNearbyPharmacies(geoRepository), publicLimit(60, 'geo')) : undefined;
     const externalMailCfg = loadExternalServicesConfig(process.env).mail;
     const mailDelivery = config.accountMessages
-      ? selectEmailDelivery(externalMailCfg, new RedisDailyQuotaStore(null), config.accountMessages)
+      ? selectEmailDelivery(externalMailCfg, new RedisDailyQuotaStore(redisClient as unknown as RedisLikeClient | null), config.accountMessages)
       : null;
     // F01.1: la guardia de sesión restringida se monta antes que cualquier ruta de negocio.
     const restrictedGuard = createRestrictedSessionGuard({ ...http, prefix: '/api/v1', restrictionOf: secret => identity.restrictionOf(secret) });
-    const app = createApp(createIdentityRouter(identity, http, new AccountRecovery(new PgAuthUnitOfWork(authPool, config.abuseKey), hasher,
-      { now: () => new Date() }, mailDelivery)), createMembershipRouter(identity, memberships, http),geoRouter,restrictedGuard);
+    const app = createApp(
+      createIdentityRouter(identity, http, new AccountRecovery(new PgAuthUnitOfWork(authPool, config.abuseKey), hasher,
+        { now: () => new Date() }, mailDelivery)),
+      createMembershipRouter(identity, memberships, http),
+      geoRouter,
+      restrictedGuard,
+      isProduction ? target => applyProductionHttpSecurity(target, config.allowedOrigin) : undefined
+    );
     let invalidator: RedisSearchInvalidator | undefined;
-    if(config.pharmaciesTest){
-      const authUrl=new URL(config.authDatabaseUrl),tenantUrl=new URL(config.tenantDatabaseUrl);
-      if(!/^\/farmafind_f01_test_[a-f0-9]{12}$/.test(tenantUrl.pathname)||
-        authUrl.pathname!==tenantUrl.pathname||authUrl.hostname!=='127.0.0.1'||
-        tenantUrl.hostname!=='127.0.0.1'||authUrl.port!=='55431'||tenantUrl.port!=='55431')
-        throw new Error('F02.5: solo base TEST efímera local');
-      const result=await tenantPool.query(`SELECT current_setting('cluster_name') AS cluster,
-        (SELECT description FROM pg_shdescription WHERE objoid=(SELECT oid FROM pg_database
-          WHERE datname=current_database())) AS marker`);
-      if(result.rows[0]?.cluster!=='farmafind-f025-test'||
-        result.rows[0]?.marker!=='FarmaFind F07 TEST efimera')
-        throw new Error('F02.5: clúster TEST no autorizado');
+    if (effectivePharmaciesTest || isProduction) {
+      if (effectivePharmaciesTest) {
+        const authUrl=new URL(config.authDatabaseUrl),tenantUrl=new URL(config.tenantDatabaseUrl);
+        if(!/^\/farmafind_f01_test_[a-f0-9]{12}$/.test(tenantUrl.pathname)||
+          authUrl.pathname!==tenantUrl.pathname||authUrl.hostname!=='127.0.0.1'||
+          tenantUrl.hostname!=='127.0.0.1'||authUrl.port!=='55431'||tenantUrl.port!=='55431')
+          throw new Error('F02.5: solo base TEST efímera local');
+        const result=await tenantPool.query(`SELECT current_setting('cluster_name') AS cluster,
+          (SELECT description FROM pg_shdescription WHERE objoid=(SELECT oid FROM pg_database
+            WHERE datname=current_database())) AS marker`);
+        if(result.rows[0]?.cluster!=='farmafind-f025-test'||
+          result.rows[0]?.marker!=='FarmaFind F07 TEST efimera')
+          throw new Error('F02.5: clúster TEST no autorizado');
+      }
       const pharmacyWork=new PgPharmacyUnitOfWork(tenantTransactions);
       app.use('/api/v1',createPharmacyApplicationRouter(identity,
         new ManageApplications(pharmacyWork),http));
       app.use('/api/v1',createPlatformApplicationsRouter(identity,
         new ReviewApplications(pharmacyWork,new PharmacyPublicationInvalidator(()=>invalidator)),http));
-      app.use('/api/v1',createTestDocumentRouter(new TestDocumentService(pharmacyWork),http));
-      app.use('/api/v1',createPharmacyProfileRouter(new ManagePharmacyProfile(tenantTransactions),http));
+      if (effectivePharmaciesTest) {
+        app.use('/api/v1',createTestDocumentRouter(new TestDocumentService(pharmacyWork),http));
+        app.use('/api/v1',createPharmacyProfileRouter(new ManagePharmacyProfile(tenantTransactions),http));
+      }
       app.use('/api/v1',createPharmacySuspensionRouter(identity,
         new ManagePharmacySuspension(new PgPharmacySuspensionRepository(tenantTransactions),
           new PharmacyPublicationInvalidator(()=>invalidator)),http));
@@ -230,18 +262,15 @@ export async function createLocalIdentityApp(config: LocalIdentityRuntimeConfig,
     app.use('/api/v1', createCatalogProposalsRouter(
       new ManageCatalogProposals(new PgCatalogProposalsRepository(tenantTransactions)), http));
     const inventoryTransactions = new PgInventoryTenantRunner(tenantTransactions);
-    if (config.search) {
-      redisClient = createClient({ url: config.search.redisUrl, socket: { connectTimeout: config.search.cacheTimeoutMs,
-        reconnectStrategy: false } });
-      redisClient.on('error', () => undefined);
-      // F03.1: coordenadas en la búsqueda solo con F07 activo (geolocationTest).
-      const repository = new PgPublicOfferRepository(tenantPool, { exposeVerifiedLocation: config.geolocationTest === true });
+    if (config.search && redisClient) {
+      // F03.1: coordenadas en la búsqueda con F07 activo o en modo producción.
+      const repository = new PgPublicOfferRepository(tenantPool, { exposeVerifiedLocation: effectiveGeoTest || isProduction });
       const cache = new RedisSearchCache(redisClient, config.search.cacheTimeoutMs);
       invalidator = new RedisSearchInvalidator(redisClient);
       const search = new SearchPublicOffers(repository, cache, { ttlSeconds: config.search.cacheTtlSeconds,
         candidateLimit: config.search.candidateLimit }, new InMemorySearchMetrics());
-      app.use('/api/v1', createPublicSearchRouter(search, publicLimit(60)));
-      app.use('/api/v1', createPublicSuggestRouter(new SuggestPublicOffers(repository), publicLimit(120)));
+      app.use('/api/v1', createPublicSearchRouter(search, publicLimit(60, 'search')));
+      app.use('/api/v1', createPublicSuggestRouter(new SuggestPublicOffers(repository), publicLimit(120, 'suggest')));
       app.use('/api/v1', createPublicPharmacyRouter(repository));
       const publicGateway = new F03PublicAssistantGateway(search, repository);
       const publicTools = new F03PublicKnowledgeTools(publicGateway);
@@ -264,9 +293,9 @@ export async function createLocalIdentityApp(config: LocalIdentityRuntimeConfig,
         new InMemoryReviewedSourceCatalog([]), new F03ConversationPublicTools(publicGateway,
           // F06.2: lugar (F07) y horario público (F07.1) solo con F07 activo; siempre lectura pública.
           geoRepository ? new ListNearbyPharmacies(geoRepository) : undefined,
-          config.geolocationTest ? new ReadPublicOpeningHours(new PgPublicOpeningHours(tenantPool), new RedisOpeningHoursCache(redisClient)) : undefined))));
+          (effectiveGeoTest || isProduction) ? new ReadPublicOpeningHours(new PgPublicOpeningHours(tenantPool), new RedisOpeningHoursCache(redisClient)) : undefined))));
     }
-    if (config.geolocationTest) {
+    if (effectiveGeoTest || isProduction) {
       const locationManagement = new ManagePharmacyLocation(new PgLocationUnitOfWork(tenantTransactions), invalidator);
       const externalCfg = loadExternalServicesConfig(process.env);
       const sharedQuota = new RedisDailyQuotaStore(redisClient as unknown as RedisLikeClient | null);

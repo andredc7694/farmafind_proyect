@@ -12,7 +12,7 @@ export function createPublicSuggestRouter(suggest: SuggestPublicOffers, rateLimi
   router.get('/busquedas/sugerencias', async (request, response) => {
     const correlationId = randomUUID();
     response.set('Cache-Control', 'no-store');
-    const limit = rateLimit.allow(request.ip || 'local');
+    const limit = await rateLimit.allow(request.ip || 'local');
     if (!limit.allowed) return response.status(429).set('Retry-After', String(limit.retryAfter))
       .json(body('RATE_LIMITED', 'Demasiadas consultas; intenta nuevamente.', correlationId));
     const keys = Object.keys(request.query);

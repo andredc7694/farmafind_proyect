@@ -170,9 +170,10 @@ export function LocationAdmin({ pharmacyId, delegationCodes = [], suggestedProfi
     }
     setEditingPending(true);
   }
+  const isProdMode = (() => { try { return import.meta.env?.VITE_APP_MODE === 'production'; } catch { return false; } })();
   return <section aria-labelledby="location-admin-title">
     <h2 id="location-admin-title">Dirección y ubicación en el mapa</h2>
-    <p className="notice">Operación disponible únicamente en el entorno TEST/DEMO autorizado.</p>
+    {!isProdMode && <p className="notice">Operación disponible únicamente en el entorno TEST/DEMO autorizado.</p>}
     {view && <div className="surface-card location-status" aria-live="polite">
       <p><strong>Estado: {stateLabel[view.estado] ?? view.estado}</strong></p>
       {view.publicada ? <p>Publicada: {view.publicada.direccion}{view.publicada.ciudad ? `, ${view.publicada.ciudad}` : ''}.</p>
