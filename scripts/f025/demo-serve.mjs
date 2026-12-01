@@ -1,12 +1,14 @@
 /** One integrated local TEST API. No migrations or fixture writes on startup. */
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
 import {Pool} from 'pg';
 import {createLocalIdentityApp} from '../../backend/dist/identity-app.js';
 import {validateLocalIdentityRuntime} from '../../backend/dist/config/identity-runtime.js';
 import {loadReservationConfig} from '../../backend/dist/config/reservations.js';
 import {assertF025EphemeralDatabase,F025_CLUSTER_NAME,F025_TEST_MARKER} from './test-env.mjs';
 import {localStateName} from './demo-slot.mjs';
+import {loadOrCreateStableMfaKey} from './mfa-key.mjs';
 
 const directory=new URL('../../.cache/f025-docker/',import.meta.url);
 const state=JSON.parse(readFileSync(new URL(localStateName('demo.local.json'),directory),'utf8'));
@@ -21,9 +23,10 @@ try{
   assert.equal(rows[0].cluster,F025_CLUSTER_NAME);assert.equal(rows[0].marker,F025_TEST_MARKER);
 }finally{await preflight.end();}
 const origin='http://127.0.0.1:5173';
+const mfaKeyHex=loadOrCreateStableMfaKey(fileURLToPath(new URL('mfa-key.local.txt',directory)));
 const config=validateLocalIdentityRuntime({APP_MODE:'identity',HOST:'127.0.0.1',PORT:'3000',
   F01_AUTH_DATABASE_URL:state.roles.auth,F01_DATABASE_URL:state.roles.runtime,
-  F01_CSRF_KEY_HEX:state.csrfKey,F01_ABUSE_KEY_HEX:state.abuseKey,
+  F01_CSRF_KEY_HEX:state.csrfKey,F01_ABUSE_KEY_HEX:state.abuseKey,F01_MFA_KEY_HEX:mfaKeyHex,
   F01_ALLOWED_ORIGIN:origin,F01_CSRF_TRUSTED_ORIGIN:origin,
   F01_COOKIE_SECURE:'false',F01_ALLOW_HTTP_LOOPBACK:'true'});
 let search;
