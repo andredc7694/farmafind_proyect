@@ -168,6 +168,15 @@ export class FallbackEmailDelivery implements AccountMessageDelivery {
   }
 }
 
+/** Respaldo de producción: registra la falta de entrega sin incluir destinatario ni código. */
+export class LoggedNoopEmailDelivery implements AccountMessageDelivery {
+  constructor(private readonly log: () => void = () => console.warn('Correo de cuenta no entregado: respaldo sin buzón')) {}
+
+  async deliver(_message: AccountMessage): Promise<void> {
+    this.log();
+  }
+}
+
 export function selectEmailDelivery(
   config: MailServiceConfig,
   quota: DailyQuotaStore,

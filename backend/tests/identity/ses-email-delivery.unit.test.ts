@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { AccountMessage, AccountMessageDelivery } from '../../src/modules/usuarios/application/account-messages.js';
-import { selectEmailDelivery } from '../../src/modules/usuarios/infrastructure/ses-email-delivery.js';
+import { LoggedNoopEmailDelivery, selectEmailDelivery } from '../../src/modules/usuarios/infrastructure/ses-email-delivery.js';
 import { loadExternalServicesConfig } from '../../src/shared/external-services/config.js';
 import { InMemoryDailyQuotaStore, RedisDailyQuotaStore } from '../../src/shared/external-services/daily-quota.js';
 
@@ -12,6 +12,35 @@ const sampleMessage: AccountMessage = {
 };
 
 describe('Spec 030 — SesEmailDelivery y caída automática a simulado (T004-T006)', () => {
+  it('con SES y sin buzón envía los mensajes de perfil y recuperación; el respaldo registra sin datos privados', async () => {
+    const logs: string[] = [];
+    const fallback = new LoggedNoopEmailDelivery(() => logs.push('Correo de cuenta no entregado'));
+    const transport = vi.fn()
+      .mockResolvedValueOnce(new Response('{}', { status: 200 }))
+      .mockResolvedValueOnce(new Response('{}', { status: 200 }))
+      .mockResolvedValueOnce(new Response('{}', { status: 500 }));
+    const cfg = loadExternalServicesConfig({
+      FARMAFIND_MAIL_PROVIDER: 'ses', AWS_REGION: 'us-east-1',
+      AWS_ACCESS_KEY_ID: 'AKIAFAKETESTKEY00001',
+      AWS_SECRET_ACCESS_KEY: 'secret-fake-key-never-logged-12345',
+      FARMAFIND_SES_FROM: 'no-reply@farmafind.example',
+    });
+    const delivery = selectEmailDelivery(cfg.mail, new InMemoryDailyQuotaStore(), fallback,
+      transport as unknown as typeof fetch);
+    for (const kind of ['CAMBIO_CORREO', 'RESTABLECER_CLAVE'] as const) {
+      await delivery.deliver({ ...sampleMessage, kind });
+    }
+    expect(transport).toHaveBeenCalledTimes(2);
+    expect(transport.mock.calls.map(([, init]) => JSON.parse(init.body).Destination.ToAddresses[0]))
+      .toEqual([sampleMessage.to, sampleMessage.to]);
+    expect(logs).toHaveLength(0);
+
+    await delivery.deliver({ ...sampleMessage, kind: 'VERIFICAR_CORREO' });
+    expect(logs).toEqual(['Correo de cuenta no entregado']);
+    expect(logs.join(' ')).not.toContain(sampleMessage.to);
+    expect(logs.join(' ')).not.toContain(sampleMessage.code);
+  });
+
   it('en modo mock por defecto usa el buzón simulado con 0 llamadas HTTP', async () => {
     const delivered: AccountMessage[] = [];
     const fallback: AccountMessageDelivery = { deliver: async m => { delivered.push(m); } };

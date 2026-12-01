@@ -73,7 +73,7 @@ import { createAssistantRouter } from './modules/asistente-ia/presentation/assis
 import { F03PublicAssistantGateway } from './modules/busqueda/infrastructure/public-assistant-gateway.js';
 import { ConverseAssistant } from './modules/asistente-ia/application/converse-assistant.js';
 import { selectConversationProvider } from './modules/asistente-ia/infrastructure/select-conversation-provider.js';
-import { selectEmailDelivery } from './modules/usuarios/infrastructure/ses-email-delivery.js';
+import { LoggedNoopEmailDelivery, selectEmailDelivery } from './modules/usuarios/infrastructure/ses-email-delivery.js';
 import { selectGeocoder } from './modules/farmacias/infrastructure/configurable-geocoder.js';
 import { loadExternalServicesConfig } from './shared/external-services/config.js';
 import { RedisDailyQuotaStore, type RedisLikeClient } from './shared/external-services/daily-quota.js';
@@ -205,9 +205,9 @@ export async function createLocalIdentityApp(config: LocalIdentityRuntimeConfig,
     const geoRepository = (effectiveGeoTest || isProduction) ? new PgPublicOfferRepository(tenantPool) : null;
     const geoRouter = geoRepository ? createGeolocationRouter(new ListNearbyPharmacies(geoRepository), publicLimit(60, 'geo')) : undefined;
     const externalMailCfg = loadExternalServicesConfig(process.env).mail;
-    const mailDelivery = config.accountMessages
-      ? selectEmailDelivery(externalMailCfg, new RedisDailyQuotaStore(redisClient as unknown as RedisLikeClient | null), config.accountMessages)
-      : null;
+    const mailDelivery = selectEmailDelivery(externalMailCfg,
+      new RedisDailyQuotaStore(redisClient as unknown as RedisLikeClient | null),
+      config.accountMessages ?? new LoggedNoopEmailDelivery());
     // F01.1: la guardia de sesión restringida se monta antes que cualquier ruta de negocio.
     const restrictedGuard = createRestrictedSessionGuard({ ...http, prefix: '/api/v1', restrictionOf: secret => identity.restrictionOf(secret) });
     const app = createApp(
@@ -252,7 +252,7 @@ export async function createLocalIdentityApp(config: LocalIdentityRuntimeConfig,
     app.use('/api/v1', createStaffAccessRouter(identity, new ManageStaffAccess(staffTransactions), http));
     const platformManagement = new ManagePlatformAuthorizations(new PgPlatformAuthorizationUnitOfWork(tenantTransactions));
     app.use('/api/v1', createProfileRouter(new OwnProfileUseCases(new PgAuthUnitOfWork(authPool, config.abuseKey), hasher,
-      { now: () => new Date() }, config.accountMessages ?? null), http));
+      { now: () => new Date() }, mailDelivery), http));
     if (config.mfaKey) {
       app.use('/api/v1', createMfaRouter(new MfaUseCases(new PgAuthUnitOfWork(authPool, config.abuseKey),
         new SecretBox(config.mfaKey), { now: () => new Date() }), http));
