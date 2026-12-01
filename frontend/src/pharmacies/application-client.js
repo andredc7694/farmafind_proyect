@@ -1,3 +1,4 @@
+import { apiFetch } from '../shared/api-fetch.js';
 function errorFor(response) {
   if (response.status === 401) return new Error('La sesión terminó. Inicia sesión de nuevo.');
   if (response.status === 403) return new Error('No tienes permiso para esta operación.');
@@ -5,7 +6,7 @@ function errorFor(response) {
   if (response.status === 409) return new Error('La solicitud cambió o está duplicada. Actualiza la lista.');
   return new Error('No se pudo completar la solicitud.');
 }
-export function createPharmacyApplicationClient(fetchImpl=fetch){
+export function createPharmacyApplicationClient(fetchImpl = apiFetch){
   async function get(path){
     const response=await fetchImpl(`/api/v1${path}`,{credentials:'same-origin',cache:'no-store'});
     if(!response.ok)throw errorFor(response);

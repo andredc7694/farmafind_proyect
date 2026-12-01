@@ -1,3 +1,4 @@
+import { apiFetch } from '../shared/api-fetch.js';
 const base = '/api/v1/auth';
 
 function genericFailure() {
@@ -5,7 +6,7 @@ function genericFailure() {
 }
 
 /** Browser credentials travel only in a same-origin request, never in storage. */
-export function createSessionClient(fetchImpl = fetch) {
+export function createSessionClient(fetchImpl = apiFetch) {
   async function csrf() {
     const response = await fetchImpl(`${base}/csrf`, { credentials: 'same-origin', cache: 'no-store' });
     if (!response.ok) throw genericFailure();

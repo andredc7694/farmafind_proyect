@@ -1,6 +1,7 @@
+import { apiFetch } from '../shared/api-fetch.js';
 function query(values){const entries=Object.entries(values).filter(([,v])=>v!==undefined&&v!==null&&v!=='');return entries.length?`?${new URLSearchParams(entries.map(([k,v])=>[k,String(v)])).toString()}`:'';}
 function failure(){return new Error('No se pudo completar la operacion de reserva');}
-export function createReservationsClient(fetchImpl=fetch){
+export function createReservationsClient(fetchImpl = apiFetch){
   async function csrf(){const r=await fetchImpl('/api/v1/auth/csrf',{credentials:'same-origin',cache:'no-store'});if(!r.ok)throw failure();return (await r.json()).csrfToken;}
   async function get(path){const r=await fetchImpl(path,{credentials:'same-origin',cache:'no-store'});if(!r.ok)throw failure();return r.json();}
   async function mutate(path,body,method='POST'){const token=await csrf();const r=await fetchImpl(path,{method,credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','X-CSRF-Token':token,'Idempotency-Key':crypto.randomUUID()},body:body===undefined?undefined:JSON.stringify(body)});if(!r.ok)throw failure();return r.json();}

@@ -41,9 +41,13 @@ for (const [component, validate, port] of [['api', api, '3000'], ['notifications
   });
 }
 it('frontend acepta solo un indicador público bootstrap', () => {
-  expect(validateFrontend({ VITE_APP_MODE: 'bootstrap' })).toEqual({ VITE_APP_MODE: 'bootstrap' });
+  expect(validateFrontend({ VITE_APP_MODE: 'bootstrap' })).toEqual({ VITE_APP_MODE: 'bootstrap', VITE_SEARCH_PLACES_SCOPE: 'huamanga' });
   expect(() => validateFrontend({})).toThrow('VITE_APP_MODE');
-  expect(() => validateFrontend({ VITE_APP_MODE: 'production' })).toThrow('VITE_APP_MODE');
+  expect(() => validateFrontend({ VITE_APP_MODE: 'production' })).toThrow('VITE_API_BASE_URL');
+  expect(validateFrontend({ VITE_APP_MODE: 'production', VITE_API_BASE_URL: 'https://api.farmafind.click' }))
+    .toEqual({ VITE_APP_MODE: 'production', VITE_API_BASE_URL: 'https://api.farmafind.click', VITE_SEARCH_PLACES_SCOPE: 'huamanga' });
+  expect(() => validateFrontend({ VITE_APP_MODE: 'production', VITE_API_BASE_URL: 'http://api.farmafind.click' }))
+    .toThrow('HTTPS');
   expect(() => validateFrontend({ VITE_APP_MODE: 'bootstrap', VITE_SECRET: 'fixture' })).toThrow('VITE_SECRET');
 });
 it('los perfiles conservan visibilidad y errores sin valores privados', () => {

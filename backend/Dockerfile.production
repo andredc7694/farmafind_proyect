@@ -1,0 +1,39 @@
+FROM node:24-alpine AS build
+WORKDIR /workspace
+COPY package.json package-lock.json .npmrc ./
+COPY backend/package.json backend/package.json
+COPY notifications/package.json notifications/package.json
+COPY frontend/package.json frontend/package.json
+RUN apk add --no-cache python3 make g++
+RUN npm ci
+COPY backend backend
+COPY notifications notifications
+COPY frontend frontend
+COPY scripts scripts
+RUN npm run build --workspace @farmafind/backend && npm run build --workspace @farmafind/notifications
+
+FROM node:24-alpine AS production-deps
+WORKDIR /workspace
+COPY package.json package-lock.json .npmrc ./
+COPY backend/package.json backend/package.json
+COPY notifications/package.json notifications/package.json
+COPY frontend/package.json frontend/package.json
+RUN apk add --no-cache python3 make g++ && npm ci --omit=dev
+
+FROM node:24-alpine AS runtime
+ENV NODE_ENV=production APP_MODE=production HOST=0.0.0.0 PORT=3000
+WORKDIR /app
+RUN apk add --no-cache postgresql18-client libstdc++ \
+  && addgroup -S -g 10001 farmafind && adduser -S -u 10001 -G farmafind -h /app farmafind \
+  && mkdir -p /app/backups && chown -R farmafind:farmafind /app
+COPY --from=production-deps --chown=farmafind:farmafind /workspace/package.json /workspace/package-lock.json ./
+COPY --from=production-deps --chown=farmafind:farmafind /workspace/node_modules ./node_modules
+COPY --from=build --chown=farmafind:farmafind /workspace/backend/package.json ./backend/package.json
+COPY --from=build --chown=farmafind:farmafind /workspace/backend/dist ./backend/dist
+COPY --from=build --chown=farmafind:farmafind /workspace/backend/migrations ./backend/migrations
+COPY --from=build --chown=farmafind:farmafind /workspace/notifications/package.json ./notifications/package.json
+COPY --from=build --chown=farmafind:farmafind /workspace/notifications/dist ./notifications/dist
+COPY --from=build --chown=farmafind:farmafind /workspace/scripts/db ./scripts/db
+USER farmafind
+EXPOSE 3000
+CMD ["node", "backend/dist/main.js"]

@@ -2,6 +2,13 @@
 
 **Fecha:** 2026-11-29 · **Rama de trabajo:** `main` (`8a0262b`) · **Último PR integrado en `main`:** PR #30 (`8a0262b`, spec 029 F09.0 base de datos para producción).
 
+## Incremento vigente — Spec 033 (2026-12-01)
+- **Rama:** `feat/despliegue-lightsail` en `.cache/wt-feat-despliegue-lightsail`. Andre aprobó spec, plan y tareas; después aprobó el cambio a Lightsail en Ohio (`us-east-2`) con nginx sirviendo React y balanceando dos API, y Let's Encrypt para raíz, `www` y `api`.
+- **Implementación:** T001–T010 completadas; Dockerfiles, Compose, nginx, scripts, ejemplo de entorno y guía local están listos. Sin cambios de lógica de negocio ni recursos AWS creados. El SQL operativo del rol migrador mantiene SHA-256 `C4BBEF1D2BD61538FA8CA026EF509E76AC426FDA2412DC6D0A051D0CDA64AC18`; se aplicó solo a la base aislada `ff033test` con aprobación expresa, nunca a AWS ni a las DEMO.
+- **Verificación:** build Compose de las tres imágenes correcto; frontend unitario 340/340; pruebas de configuración 35/35. En ensayo HTTP por 18833, API `/health` respondió 200 y PostgreSQL registró 70 migraciones; todos los servicios reportaron healthy. Solo nginx publicó puertos. Contenedores, volúmenes y redes propios del ensayo retirados; imágenes conservadas. No se usaron puertos DEMO.
+- **Pendiente:** revisión de Andre antes de cualquier despliegue real y antes de aplicar el SQL operativo fuera del ensayo. `npm ci` mostró un hallazgo de severidad crítica en auditoría de dependencias; no se modificó el árbol de dependencias, queda por identificar y revisar antes de producción. Commit local realizado; sin push ni PR.
+- **Siguiente número libre de spec en esta rama:** **034**.
+
 ## Resumen actual (2026-11-28)
 - **Aceptados e integrados en `main` (PR #4 a #27):** F02.1 (#4), F01.1 (#5, #14), F04.1 (#6), F08.1 (#7), F01.2 (#8), Revisión integrada TEST/DEMO (#9), CI GitHub Actions (#10), enmienda F02.1/T046 (#11), burbuja asistente F06.1 (#12), F025-FR-029 (#13), F07.1 (#15), F03.1 (#16), F03.2 (#17), F07.2 (#18), F06.2 (#19), Sprint 2 validación (#21, #22), fix CI F08.1 (#23), F08.2 (#24), F01.3 (#25, #26) y **F08.3 (#27)**.
 - **F02.5:** **ACEPTADO CON OBSERVACIONES** (PR #20, `b0557d5`, alcance TEST/DEMO). T046, T057 y T063 marcadas. Siguen pendientes las 2806 filas excluidas de importación (pasan a la spec 020) y **F025-RF23** (aplazada al paso 3 del plan hacia el despliegue).

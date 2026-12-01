@@ -1,7 +1,8 @@
+import { apiFetch } from '../shared/api-fetch.js';
 const genericFailure = status => Object.assign(new Error('No se pudo completar la solicitud'), { status });
 
 /** Perfil y seguridad propios. El servidor deriva el usuario de la cookie de sesión; aquí nunca se envía un identificador de usuario. */
-export function createProfileClient(fetchImpl = fetch) {
+export function createProfileClient(fetchImpl = apiFetch) {
   async function csrf() {
     const response = await fetchImpl('/api/v1/auth/csrf', { credentials: 'same-origin', cache: 'no-store' });
     if (!response.ok) throw genericFailure(response.status);
