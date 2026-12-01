@@ -11,7 +11,7 @@ export function createPublicSearchRouter(search: SearchPublicOffers, rateLimit: 
   const router = Router();
   router.get('/busquedas', async (request, response) => {
     const correlationId = randomUUID();
-    const limit = rateLimit.allow(request.ip || 'local');
+    const limit = await rateLimit.allow(request.ip || 'local');
     if (!limit.allowed) return response.status(429).set('Retry-After', String(limit.retryAfter))
       .json(errorBody('RATE_LIMITED', 'Demasiadas consultas; intenta nuevamente.', correlationId));
     try {
