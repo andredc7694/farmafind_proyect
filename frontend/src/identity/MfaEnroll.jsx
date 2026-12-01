@@ -1,7 +1,23 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { qrSvgPath } from './qr-svg.js';
+import QRCode from 'qrcode';
 
 const codePattern = /^[0-9]{6}$/;
+
+export function formatSecretGroups(secret) {
+  return String(secret ?? '').replace(/\s+/g, '').replace(/(.{4})(?=.)/g, '$1 ');
+}
+
+export function buildQrSvgData(value) {
+  const qr = QRCode.create(String(value), { errorCorrectionLevel: 'M' });
+  const size = qr.modules.size;
+  const parts = [];
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      if (qr.modules.get(r, c)) parts.push(`M${c} ${r}h1v1h-1z`);
+    }
+  }
+  return { size, path: parts.join('') };
+}
 
 function CodeForm({ label, button, busy, onSubmit }) {
   const [code, setCode] = useState('');
@@ -23,11 +39,11 @@ function CodeForm({ label, button, busy, onSubmit }) {
 }
 
 function QrCode({ value }) {
-  const { size, path } = qrSvgPath(value);
+  const { size, path } = buildQrSvgData(value);
   const quiet = 4;
   const viewSize = size + quiet * 2;
   return <div className="mfa-qr" style={{ background: '#fff', display: 'inline-block', padding: '8px', borderRadius: '8px' }}>
-    <svg role="img" aria-label="Código QR para verificación en dos pasos" width="196" height="196"
+    <svg role="img" aria-label="Código QR para verificación en dos pasos" width="220" height="220"
       viewBox={`${-quiet} ${-quiet} ${viewSize} ${viewSize}`} shapeRendering="crispEdges">
       <rect x={-quiet} y={-quiet} width={viewSize} height={viewSize} fill="#ffffff" />
       <path d={path} fill="#000000" />
@@ -38,7 +54,7 @@ function QrCode({ value }) {
 /**
  * Segundo factor (TOTP) de cuentas con rol de plataforma.
  * mode="verify": sesión restringida tras iniciar sesión (MFA_PENDIENTE / VERIFY).
- * mode="enroll": activación (QR + clave manual + primer código); autoStart inicia el alta al montar tras el login.
+ * mode="enroll": activación (QR SVG generado con qrcode + clave manual agrupada de a 4 + botón Copiar + primer código).
  * La interfaz no decide nada: el servidor autoriza cada paso.
  */
 export function MfaEnroll({ mode, api, onDone, onLogout, autoStart = false, alreadyActive = false }) {
@@ -46,12 +62,13 @@ export function MfaEnroll({ mode, api, onDone, onLogout, autoStart = false, alre
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(null);
   const [done, setDone] = useState(alreadyActive);
+  const [copied, setCopied] = useState(false);
   const autoStarted = useRef(false);
 
   useEffect(() => { if (alreadyActive) setDone(true); }, [alreadyActive]);
 
   const begin = useCallback(async () => {
-    setBusy(true); setMessage(null);
+    setBusy(true); setMessage(null); setCopied(false);
     try { setEnrollment(await api.enrollMfa()); }
     catch (error) {
       if (error?.status === 409) { setDone(true); setMessage('El segundo factor ya está activo.'); }
@@ -66,6 +83,16 @@ export function MfaEnroll({ mode, api, onDone, onLogout, autoStart = false, alre
       void begin();
     }
   }, [mode, autoStart, alreadyActive, begin]);
+
+  async function copySecret() {
+    if (!enrollment?.secret) return;
+    try {
+      await navigator.clipboard.writeText(enrollment.secret);
+      setCopied(true);
+    } catch {
+      setMessage('No se pudo copiar al portapapeles; selecciona la clave manualmente.');
+    }
+  }
 
   async function submit(call, success) {
     setBusy(true); setMessage(null);
@@ -95,8 +122,11 @@ export function MfaEnroll({ mode, api, onDone, onLogout, autoStart = false, alre
     </button>}
     {enrollment && <>
       <QrCode value={enrollment.otpauthUri} />
-      <p>Escanea el QR o agrega esta clave en tu aplicación de autenticación. <strong>Se muestra una sola vez.</strong></p>
-      <p><code aria-label="Clave del segundo factor">{enrollment.secret}</code></p>
+      <p>Si no puedes escanear, ingrésala a mano en tu app. <strong>Se muestra una sola vez.</strong></p>
+      <p>
+        <code aria-label="Clave del segundo factor">{formatSecretGroups(enrollment.secret)}</code>{' '}
+        <button type="button" onClick={() => void copySecret()}>{copied ? 'Copiada' : 'Copiar'}</button>
+      </p>
       <p><a href={enrollment.otpauthUri}>Abrir en la aplicación de autenticación</a></p>
       <CodeForm label="Primer código generado" button="Activar" busy={busy}
         onSubmit={code => void submit(() => api.activateMfa(code), onDone)} />
