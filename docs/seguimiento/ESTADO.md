@@ -1,5 +1,10 @@
 # Estado del proyecto FarmaFind
 
+## Corrección CORS de solicitudes de farmacia · 2026-12-01
+
+- Rama `fix/cors-idempotency-key`: Express permite `Idempotency-Key` en el preflight del origen configurado. Revisión de `frontend/src`: las cabeceras de petición son `Content-Type`, `X-CSRF-Token` e `Idempotency-Key`; las dos primeras ya estaban permitidas. No se cambió nginx, el origen, SQL ni la base de datos.
+- Verificación local: compilación TypeScript del backend correcta; `production-runtime.unit.test.ts` 4/4, incluido OPTIONS de envío de solicitud. Pendientes: push, PR, CI, despliegue y curl de producción.
+
 ## Diagnóstico SES de producción · 2026-12-01
 
 - Rama `fix/ses-diagnostico`: prueba puntual desde `api-1` con el mismo adaptador SESv2 devolvió HTTP 403 (`The security token included in the request is invalid`). La región y el remitente coinciden; la clave ID y la secreta configuradas no tienen la forma esperada y no hay token de sesión. No se mostraron ni modificaron credenciales.
