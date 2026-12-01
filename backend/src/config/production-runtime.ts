@@ -143,7 +143,7 @@ export function applyProductionHttpSecurity(app: Express, allowedOrigin: string)
       response.setHeader('Access-Control-Allow-Origin', allowedOrigin);
       response.setHeader('Access-Control-Allow-Credentials', 'true');
       response.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
-      response.setHeader('Access-Control-Allow-Headers', 'Content-Type,X-CSRF-Token');
+      response.setHeader('Access-Control-Allow-Headers', 'Content-Type,X-CSRF-Token,Idempotency-Key');
     }
     if (request.method === 'OPTIONS') {
       response.status(origin && origin === allowedOrigin ? 204 : 403).end();

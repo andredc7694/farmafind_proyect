@@ -50,4 +50,19 @@ describe('Spec 031 — configuración de producción, CORS estricto y encabezado
     await request(app).options('/health').set('Origin', 'https://evil.example').expect(403);
     await request(app).options('/health').set('Origin', 'https://farmafind.pe').expect(204);
   });
+
+  it('permite el preflight de envío de solicitud con Idempotency-Key y solo las cabeceras usadas por el frontend', async () => {
+    const app = express();
+    applyProductionHttpSecurity(app, 'https://farmafind.click');
+
+    const response = await request(app).options('/api/v1/pharmacy-applications/x/submit')
+      .set('Origin', 'https://farmafind.click')
+      .set('Access-Control-Request-Method', 'POST')
+      .set('Access-Control-Request-Headers', 'idempotency-key,content-type')
+      .expect(204);
+    expect(response.headers['access-control-allow-origin']).toBe('https://farmafind.click');
+    expect(response.headers['access-control-allow-credentials']).toBe('true');
+    expect(response.headers['access-control-allow-headers'].toLowerCase().split(','))
+      .toEqual(['content-type', 'x-csrf-token', 'idempotency-key']);
+  });
 });
