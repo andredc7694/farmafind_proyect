@@ -207,7 +207,8 @@ export async function createLocalIdentityApp(config: LocalIdentityRuntimeConfig,
     const externalMailCfg = loadExternalServicesConfig(process.env).mail;
     const mailDelivery = selectEmailDelivery(externalMailCfg,
       new RedisDailyQuotaStore(redisClient as unknown as RedisLikeClient | null),
-      config.accountMessages ?? new LoggedNoopEmailDelivery());
+      config.accountMessages ?? new LoggedNoopEmailDelivery(), undefined,
+      reason => console.warn(`Correo SES no entregado: ${reason}`));
     // F01.1: la guardia de sesión restringida se monta antes que cualquier ruta de negocio.
     const restrictedGuard = createRestrictedSessionGuard({ ...http, prefix: '/api/v1', restrictionOf: secret => identity.restrictionOf(secret) });
     const app = createApp(

@@ -99,6 +99,27 @@ describe('Spec 030 — SesEmailDelivery y caída automática a simulado (T004-T0
     await delivery.deliver(sampleMessage);
     expect(transport).toHaveBeenCalledTimes(2);
     expect(deliveredFallback).toHaveLength(2);
+    expect(reasons).toEqual(['HTTP_429', 'QuotaDenied']);
+  });
+
+  it('registra TransportError sin repetir detalles privados del fallo de red', async () => {
+    const reasons: string[] = [];
+    const fallback = { deliver: vi.fn(async () => undefined) };
+    const transport = vi.fn().mockRejectedValue(new Error(`falló ${sampleMessage.to} ${sampleMessage.code}`));
+    const cfg = loadExternalServicesConfig({
+      FARMAFIND_MAIL_PROVIDER: 'ses', AWS_REGION: 'us-east-2',
+      AWS_ACCESS_KEY_ID: 'AKIAFAKETESTKEY00001',
+      AWS_SECRET_ACCESS_KEY: 'secret-fake-key-never-logged-12345',
+      FARMAFIND_SES_FROM: 'no-reply@farmafind.example',
+    });
+    const delivery = selectEmailDelivery(cfg.mail, new InMemoryDailyQuotaStore(), fallback,
+      transport as unknown as typeof fetch, reason => reasons.push(reason));
+
+    await delivery.deliver(sampleMessage);
+    expect(fallback.deliver).toHaveBeenCalledOnce();
+    expect(reasons).toEqual(['TransportError']);
+    expect(reasons.join(' ')).not.toContain(sampleMessage.to);
+    expect(reasons.join(' ')).not.toContain(sampleMessage.code);
   });
 
   it('si Redis falla, fail-closed degrada a simulado con 0 llamadas a SES', async () => {
