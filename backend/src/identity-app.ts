@@ -210,11 +210,14 @@ export async function createLocalIdentityApp(config: LocalIdentityRuntimeConfig,
       : null;
     // F01.1: la guardia de sesión restringida se monta antes que cualquier ruta de negocio.
     const restrictedGuard = createRestrictedSessionGuard({ ...http, prefix: '/api/v1', restrictionOf: secret => identity.restrictionOf(secret) });
-    const app = createApp(createIdentityRouter(identity, http, new AccountRecovery(new PgAuthUnitOfWork(authPool, config.abuseKey), hasher,
-      { now: () => new Date() }, mailDelivery)), createMembershipRouter(identity, memberships, http),geoRouter,restrictedGuard);
-    if (isProduction) {
-      applyProductionHttpSecurity(app, config.allowedOrigin);
-    }
+    const app = createApp(
+      createIdentityRouter(identity, http, new AccountRecovery(new PgAuthUnitOfWork(authPool, config.abuseKey), hasher,
+        { now: () => new Date() }, mailDelivery)),
+      createMembershipRouter(identity, memberships, http),
+      geoRouter,
+      restrictedGuard,
+      isProduction ? target => applyProductionHttpSecurity(target, config.allowedOrigin) : undefined
+    );
     let invalidator: RedisSearchInvalidator | undefined;
     if (effectivePharmaciesTest || isProduction) {
       if (effectivePharmaciesTest) {
