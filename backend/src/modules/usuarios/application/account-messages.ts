@@ -3,7 +3,11 @@
  * En TEST lo implementa un simulador local; un proveedor real requiere autorización expresa (Puerta 5).
  * Se invoca DESPUÉS de confirmar la transacción; un fallo nunca revierte la operación de identidad.
  */
-export type AccountMessageKind = 'VERIFICAR_CORREO' | 'RESTABLECER_CLAVE' | 'CAMBIO_CORREO';
+export type AccountMessageKind =
+  | 'VERIFICAR_CORREO'
+  | 'RESTABLECER_CLAVE'
+  | 'CAMBIO_CORREO'
+  | 'INVITACION_PERSONAL';
 
 export interface AccountMessage {
   readonly kind: AccountMessageKind;
