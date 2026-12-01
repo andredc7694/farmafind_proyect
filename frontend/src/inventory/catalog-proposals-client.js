@@ -1,3 +1,4 @@
+import { apiFetch } from '../shared/api-fetch.js';
 export const DOSAGE_FORM_OPTIONS = [
   { value: '', label: 'Sin forma farmacéutica' },
   { value: 'tableta', label: 'Tableta' },
@@ -84,7 +85,7 @@ function toQuery(params = {}) {
   return text ? `?${text}` : '';
 }
 
-export function createCatalogProposalsClient(fetchImpl = fetch) {
+export function createCatalogProposalsClient(fetchImpl = apiFetch) {
   async function get(path) {
     const response = await fetchImpl(`/api/v1${path}`, { credentials: 'same-origin', cache: 'no-store' });
     if (!response.ok) throw await failure(response);

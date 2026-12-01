@@ -24,15 +24,19 @@ it('errores de perfiles no exponen valores privados ficticios', () => {
 
 it('acepta solo la ruta pública F03 aprobada y rechaza variables Vite privadas', () => {
   expect(validateFrontend({ VITE_APP_MODE: 'bootstrap', VITE_PUBLIC_SEARCH_PATH: '/api/v1/busquedas' }))
-    .toEqual({ VITE_APP_MODE: 'bootstrap', VITE_PUBLIC_SEARCH_PATH: '/api/v1/busquedas' });
+    .toEqual({ VITE_APP_MODE: 'bootstrap', VITE_SEARCH_PLACES_SCOPE: 'huamanga', VITE_PUBLIC_SEARCH_PATH: '/api/v1/busquedas' });
   expect(() => validateFrontend({ VITE_APP_MODE: 'bootstrap', VITE_PUBLIC_SEARCH_PATH: 'https://example.invalid' })).toThrow('ruta pública');
   expect(() => validateFrontend({ VITE_APP_MODE: 'bootstrap', VITE_DATABASE_URL: 'fictional' })).toThrow('no permitido');
+  expect(validateFrontend({ VITE_APP_MODE: 'production', VITE_API_BASE_URL: 'https://api.farmafind.click' }))
+    .toHaveProperty('VITE_API_BASE_URL', 'https://api.farmafind.click');
+  expect(() => validateFrontend({ VITE_APP_MODE: 'production', VITE_API_BASE_URL: 'https://api.farmafind.click/v1' }))
+    .toThrow('HTTPS');
 });
 
 it('integraciones futuras no activan clientes ni aparecen en el bundle fuente', () => {
   const profile = { APP_MODE: 'bootstrap', HOST: '127.0.0.1', PORT: '3000', DATABASE_URL: secret, REDIS_URL: secret, AI_API_KEY: secret, AWS_ACCESS_KEY_ID: secret };
   expect(api(profile)).toEqual(api({ APP_MODE: 'bootstrap', HOST: '127.0.0.1', PORT: '3000' }));
-  const publicFiles = ['frontend/src/main.jsx', 'frontend/src/Bootstrap.jsx', 'frontend/vite.config.js'];
+  const publicFiles = ['frontend/src/main.jsx', 'frontend/src/Bootstrap.jsx', 'frontend/src/shared/api-fetch.js', 'frontend/vite.config.js'];
   for (const file of publicFiles) expect(readFileSync(file, 'utf8')).not.toContain(secret);
 });
 
@@ -59,7 +63,7 @@ it('el bundle compilado no incorpora variables privadas heredadas ficticias', ()
   try {
     const result = spawnSync(process.execPath, [path.join(root, 'node_modules/vite/bin/vite.js'), 'build', '--config', path.join(root, 'frontend/vite.config.js'), '--outDir', directory], {
       cwd: path.join(root, 'frontend'), encoding: 'utf8', windowsHide: true,
-      env: { SystemRoot: process.env.SystemRoot, WINDIR: process.env.WINDIR, PATH: process.env.PATH, TEMP: process.env.TEMP, TMP: process.env.TMP, DATABASE_URL: secret, REDIS_URL: secret, AI_API_KEY: secret, AWS_ACCESS_KEY_ID: secret },
+      env: { SystemRoot: process.env.SystemRoot, WINDIR: process.env.WINDIR, PATH: process.env.PATH, TEMP: process.env.TEMP, TMP: process.env.TMP, VITE_APP_MODE: 'bootstrap', DATABASE_URL: secret, REDIS_URL: secret, AI_API_KEY: secret, AWS_ACCESS_KEY_ID: secret },
     });
     expect(result.status, result.stderr).toBe(0);
     const assets = path.join(directory, 'assets');

@@ -1,7 +1,8 @@
+import { apiFetch } from '../shared/api-fetch.js';
 const genericFailure = () => new Error('No se pudo completar la solicitud');
 
 /** The server decides authorization; this client carries only an opaque session cookie. */
-export function createMembershipAdminClient(fetchImpl = fetch) {
+export function createMembershipAdminClient(fetchImpl = apiFetch) {
   const path = pharmacyId => `/api/v1/pharmacies/${encodeURIComponent(pharmacyId)}/memberships`;
   async function csrf() {
     const response = await fetchImpl('/api/v1/auth/csrf', { credentials: 'same-origin', cache: 'no-store' });

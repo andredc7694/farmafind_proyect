@@ -10,7 +10,13 @@ coverage/
 # Private configuration; only fictitious examples may be versioned.
 .env*
 !.env.example
+!.env.production.example
 .aws/
+/deploy/certbot/conf/
+/deploy/certbot/work/
+/deploy/certbot/logs/
+/deploy/certbot/www/
+/backups/
 
 # Private validation reports and local caches.
 /artifacts/f00/
@@ -29,3 +35,6 @@ Thumbs.db
 desktop.ini
 *.tmp
 *.swp
+
+# AWS deployment runtime configuration
+.env.production

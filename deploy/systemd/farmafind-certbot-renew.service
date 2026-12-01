@@ -1,0 +1,7 @@
+[Unit]
+Description=Renew FarmaFind Let's Encrypt certificates
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/farmafind
+ExecStart=/bin/bash /opt/farmafind/deploy/scripts/renew-certificates.sh

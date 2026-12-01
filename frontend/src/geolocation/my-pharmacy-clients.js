@@ -1,3 +1,4 @@
+import { apiFetch } from '../shared/api-fetch.js';
 /** F07.1: clientes HTTP de «Mi farmacia», revisión de plataforma y horario. Sin almacenamiento en el navegador. */
 async function csrfToken(fetchImpl) {
   const response = await fetchImpl('/api/v1/auth/csrf', { credentials: 'same-origin', cache: 'no-store' });
@@ -26,11 +27,11 @@ async function read(fetchImpl, url) {
 }
 const enc = encodeURIComponent;
 
-export function createLocationStatusClient(fetchImpl = fetch) {
+export function createLocationStatusClient(fetchImpl = apiFetch) {
   return { status: pharmacyId => read(fetchImpl, `/api/v1/farmacias/${enc(pharmacyId)}/ubicacion`) };
 }
 
-export function createPlatformLocationClient(fetchImpl = fetch) {
+export function createPlatformLocationClient(fetchImpl = apiFetch) {
   return {
     list: () => read(fetchImpl, '/api/v1/platform/location-proposals'),
     history: (estado, pagina) => read(fetchImpl, `/api/v1/platform/location-proposals/historial?estado=${enc(estado)}&pagina=${enc(pagina)}`),
@@ -42,7 +43,7 @@ export function createPlatformLocationClient(fetchImpl = fetch) {
   };
 }
 
-export function createOpeningHoursClient(fetchImpl = fetch) {
+export function createOpeningHoursClient(fetchImpl = apiFetch) {
   return {
     read: pharmacyId => read(fetchImpl, `/api/v1/farmacias/${enc(pharmacyId)}/horario`),
     save: (pharmacyId, body) => send(fetchImpl, 'PUT', `/api/v1/farmacias/${enc(pharmacyId)}/horario`, body),
@@ -69,7 +70,7 @@ export function describeDay(day) {
 }
 
 /** F071-FR-013/014: sugerencias de dirección a través de nuestro servidor (POST; la dirección no va en la URL). */
-export function createAddressSuggestionClient(fetchImpl = fetch) {
+export function createAddressSuggestionClient(fetchImpl = apiFetch) {
   const path = (pharmacyId, kind) => `/api/v1/farmacias/${enc(pharmacyId)}/ubicacion/sugerencias/${kind}`;
   return {
     search: async (pharmacyId, body) => (await send(fetchImpl, 'POST', path(pharmacyId, 'buscar'), body)).resultado ?? null,

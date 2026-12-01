@@ -1,3 +1,4 @@
+import { apiFetch } from '../shared/api-fetch.js';
 /** Mensaje específico: al leer un archivo (análisis y vista previa) se usa el del servidor (causa y solución). */
 async function failure(response, fileStep = false) {
   if (fileStep && [400, 409, 413].includes(response.status)) {
@@ -11,7 +12,7 @@ async function failure(response, fileStep = false) {
   return new Error('No se pudo completar la solicitud.');
 }
 
-export function createInventoryClient(fetchImpl = fetch) {
+export function createInventoryClient(fetchImpl = apiFetch) {
   async function get(path) {
     const response = await fetchImpl(`/api/v1${path}`, { credentials: 'same-origin', cache: 'no-store' });
     if (!response.ok) throw await failure(response);

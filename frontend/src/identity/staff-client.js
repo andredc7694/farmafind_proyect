@@ -1,7 +1,8 @@
+import { apiFetch } from '../shared/api-fetch.js';
 const genericFailure = status => Object.assign(new Error('No se pudo completar la solicitud'), { status });
 
 /** El servidor autoriza cada acción; este cliente solo envía la cookie de sesión del mismo origen. */
-export function createStaffClient(fetchImpl = fetch) {
+export function createStaffClient(fetchImpl = apiFetch) {
   const enc = encodeURIComponent;
   const path = pharmacyId => `/api/v1/pharmacies/${enc(pharmacyId)}/staff`;
   async function csrf() {

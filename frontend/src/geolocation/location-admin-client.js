@@ -1,6 +1,7 @@
+import { apiFetch } from '../shared/api-fetch.js';
 const path = pharmacyId => `/api/v1/farmacias/${encodeURIComponent(pharmacyId)}/ubicacion/propuestas`;
 
-export function createLocationAdminClient(fetchImpl = fetch) {
+export function createLocationAdminClient(fetchImpl = apiFetch) {
   async function mutate(url,body) {
     const csrf=await fetchImpl('/api/v1/auth/csrf',{credentials:'same-origin',cache:'no-store'});
     if(!csrf.ok)throw new Error('No se pudo verificar la sesión');

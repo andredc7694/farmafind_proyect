@@ -1,3 +1,4 @@
+import { apiFetch } from '../shared/api-fetch.js';
 function errorFor(response) {
   if (response.status === 401) return new Error('La sesión terminó. Inicia sesión de nuevo.');
   if (response.status === 403) return new Error('No tienes permiso o falta verificar el segundo factor (2FA).');
@@ -7,7 +8,7 @@ function errorFor(response) {
   return new Error('No se pudo completar la operación.');
 }
 
-export function createPharmacySuspensionClient(fetchImpl = fetch) {
+export function createPharmacySuspensionClient(fetchImpl = apiFetch) {
   async function get(path) {
     const response = await fetchImpl(`/api/v1${path}`, { credentials: 'same-origin', cache: 'no-store' });
     if (!response.ok) throw errorFor(response);

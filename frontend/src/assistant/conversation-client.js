@@ -1,3 +1,4 @@
+import { apiFetch } from '../shared/api-fetch.js';
 function messageFor(status) {
   if (status === 429) return 'Has realizado demasiadas consultas. Espera un momento.';
   if (status === 400 || status === 413) return 'Revisa la consulta antes de enviarla.';
@@ -13,7 +14,7 @@ export class ConversationClientError extends Error {
  * `contexto` estructurado que el propio servidor devolvió (medicamento, concentración, forma, distrito…), nunca el
  * texto de la conversación. Vive solo en la memoria de la pestaña.
  */
-export function createConversationClient(fetchImpl = fetch) {
+export function createConversationClient(fetchImpl = apiFetch) {
   return {
     async query(consulta, contexto) {
       const hasContext = contexto && typeof contexto === 'object' && Object.keys(contexto).length > 0;

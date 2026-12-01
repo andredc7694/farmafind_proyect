@@ -1,3 +1,4 @@
+import { apiFetch } from '../shared/api-fetch.js';
 function failure(response) {
   if (response.status === 429) return new Error('Demasiadas consultas. Inténtalo de nuevo en unos momentos.');
   if (response.status === 400) return new Error('Revisa la ciudad, las coordenadas y el radio.');
@@ -10,7 +11,7 @@ async function result(response) {
 }
 
 /** Public F07 client. Personal coordinates never enter URL, browser history or storage. */
-export function createGeolocationClient(fetchImpl=fetch) {
+export function createGeolocationClient(fetchImpl = apiFetch) {
   return {
     async searchCity({ city, term, page=1 }) {
       if (/^[-+]?\d+(?:\.\d+)?\s*[,; ]\s*[-+]?\d+(?:\.\d+)?$/.test(city.trim()))
