@@ -100,14 +100,20 @@ jobs:
         run: node scripts/f02/check.mjs rls
       - name: RLS F03
         run: node scripts/f03/check.mjs rls
-      - name: RLS F04
-        run: node scripts/f04/check.mjs rls
-      - name: RLS F05
-        run: node scripts/f05/check.mjs rls
       - name: RLS F07
         run: |
           node scripts/f07/prepare.mjs prepare
           node scripts/f07/check.mjs rls
+      - name: RLS F04
+        run: |
+          F07_DB="$(node -p "JSON.parse(require('fs').readFileSync('.cache/f07-fixture/state.local.json','utf8')).database")"
+          export F01_TEST_DATABASE_URL="postgresql://f01_migrator:$(cat .cache/f01-docker/postgres-password.txt)@127.0.0.1:55431/${F07_DB}"
+          node scripts/f04/check.mjs rls
+      - name: RLS F05
+        run: |
+          F07_DB="$(node -p "JSON.parse(require('fs').readFileSync('.cache/f07-fixture/state.local.json','utf8')).database")"
+          export F01_TEST_DATABASE_URL="postgresql://f01_migrator:$(cat .cache/f01-docker/postgres-password.txt)@127.0.0.1:55431/${F07_DB}"
+          node scripts/f05/check.mjs rls
       - name: RLS F025
         run: |
           docker exec ci-postgres psql -U f01_migrator -d postgres -c "CREATE DATABASE farmafind_f025_cluster;"
