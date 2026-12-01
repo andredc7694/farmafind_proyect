@@ -18,10 +18,15 @@ export function createMembershipRouter(identity: LiveIdentity, memberships: Pick
   const router = Router();
   const security = authHttpSecurity(options);
   router.use((_request, response, next) => { response.set('Cache-Control', 'no-store'); next(); });
-  router.use(json({ limit: '8kb' }));
-  router.use((_error: unknown, _request: Request, response: Response, _next: NextFunction) => {
+  const jsonBody = json({ limit: '8kb' });
+  const parseError = (_error: unknown, _request: Request, response: Response, _next: NextFunction) => {
     sendIdentityError(response, 400, 'BAD_REQUEST', 'Entrada no valida');
-  });
+  };
+  const parseBody = (request: Request, response: Response, next: NextFunction) =>
+    jsonBody(request, response, (error) => {
+      if (error) parseError(error, request, response, next);
+      else next();
+    });
 
   async function liveSecret(request: Request, response: Response): Promise<string | null> {
     const secret = readSessionCookie(request, options);
@@ -38,7 +43,7 @@ export function createMembershipRouter(identity: LiveIdentity, memberships: Pick
     }
   }
 
-  router.get('/me/memberships', async (request, response) => {
+  router.get('/me/memberships', parseBody, async (request, response) => {
     const secret = await liveSecret(request, response);
     if (!secret) return;
     try {
@@ -51,7 +56,7 @@ export function createMembershipRouter(identity: LiveIdentity, memberships: Pick
     }
   });
 
-  router.put('/me/active-pharmacy', security.requireCsrf, async (request, response) => {
+  router.put('/me/active-pharmacy', parseBody, security.requireCsrf, async (request, response) => {
     const secret = await liveSecret(request, response);
     if (!secret) return;
     const body = request.body as unknown;

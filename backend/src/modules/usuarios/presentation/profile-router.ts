@@ -43,9 +43,14 @@ export function createProfileRouter(profile: ProfileEndpoints, options: AuthHttp
   const router = Router();
   const security = authHttpSecurity(options);
   router.use((_request, response, next) => { response.set('Cache-Control', 'no-store'); next(); });
-  router.use(json({ limit: '4kb' }));
-  router.use((_error: unknown, _request: Request, response: Response, _next: NextFunction) =>
-    sendIdentityError(response, 400, 'BAD_REQUEST', 'Entrada inválida'));
+  const jsonBody = json({ limit: '4kb' });
+  const parseError = (_error: unknown, _request: Request, response: Response, _next: NextFunction) =>
+    sendIdentityError(response, 400, 'BAD_REQUEST', 'Entrada inválida');
+  const parseBody = (request: Request, response: Response, next: NextFunction) =>
+    jsonBody(request, response, (error) => {
+      if (error) parseError(error, request, response, next);
+      else next();
+    });
 
   const secretOf = (request: Request, response: Response): string | null => {
     const secret = readSessionCookie(request, options);
@@ -53,36 +58,36 @@ export function createProfileRouter(profile: ProfileEndpoints, options: AuthHttp
     return secret ?? null;
   };
 
-  router.get('/me/profile', async (request, response) => {
+  router.get('/me/profile', parseBody, async (request, response) => {
     const secret = secretOf(request, response); if (!secret) return;
     try { response.status(200).json(profileBody(await profile.getProfile(secret))); } catch (error) { failure(error, response); }
   });
-  router.patch('/me/profile', security.requireCsrf, async (request, response) => {
+  router.patch('/me/profile', parseBody, security.requireCsrf, async (request, response) => {
     const secret = secretOf(request, response); if (!secret) return;
     try { response.status(200).json(profileBody(await profile.updateProfile(secret, request.body))); } catch (error) { failure(error, response); }
   });
-  router.post('/me/email/change', security.requireCsrf, async (request, response) => {
+  router.post('/me/email/change', parseBody, security.requireCsrf, async (request, response) => {
     const secret = secretOf(request, response); if (!secret) return;
     if (!exactKeys(request.body, ['newEmail', 'currentPassword'])) { sendIdentityError(response, 400, 'BAD_REQUEST', 'Entrada inválida'); return; }
     try { await profile.requestEmailChange(secret, request.body.newEmail, request.body.currentPassword); response.status(202).end(); }
     catch (error) { failure(error, response); }
   });
-  router.post('/me/password', security.requireCsrf, async (request, response) => {
+  router.post('/me/password', parseBody, security.requireCsrf, async (request, response) => {
     const secret = secretOf(request, response); if (!secret) return;
     if (!exactKeys(request.body, ['currentPassword', 'newPassword'])) { sendIdentityError(response, 400, 'BAD_REQUEST', 'Entrada inválida'); return; }
     try { await profile.changePassword(secret, request.body.currentPassword, request.body.newPassword); response.status(204).end(); }
     catch (error) { failure(error, response); }
   });
-  router.get('/me/sessions', async (request, response) => {
+  router.get('/me/sessions', parseBody, async (request, response) => {
     const secret = secretOf(request, response); if (!secret) return;
     try { response.status(200).json((await profile.listSessions(secret)).map(sessionBody)); } catch (error) { failure(error, response); }
   });
   // «revoke-others» se registra antes que «:sessionId» para que no se tome como identificador.
-  router.post('/me/sessions/revoke-others', security.requireCsrf, async (request, response) => {
+  router.post('/me/sessions/revoke-others', parseBody, security.requireCsrf, async (request, response) => {
     const secret = secretOf(request, response); if (!secret) return;
     try { await profile.revokeOtherSessions(secret); response.status(204).end(); } catch (error) { failure(error, response); }
   });
-  router.delete('/me/sessions/:sessionId', security.requireCsrf, async (request, response) => {
+  router.delete('/me/sessions/:sessionId', parseBody, security.requireCsrf, async (request, response) => {
     const secret = secretOf(request, response); if (!secret) return;
     try { await profile.revokeSession(secret, request.params.sessionId); response.status(204).end(); } catch (error) { failure(error, response); }
   });

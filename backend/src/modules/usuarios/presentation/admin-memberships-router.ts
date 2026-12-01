@@ -38,10 +38,15 @@ export function createAdminMembershipRouter(identity: LiveSession, management: L
   const router = Router();
   const security = authHttpSecurity(options);
   router.use((_request, response, next) => { response.set('Cache-Control', 'no-store'); next(); });
-  router.use(json({ limit: '8kb' }));
-  router.use((_error: unknown, _request: Request, response: Response, _next: NextFunction) => {
+  const jsonBody = json({ limit: '8kb' });
+  const parseError = (_error: unknown, _request: Request, response: Response, _next: NextFunction) => {
     sendIdentityError(response, 400, 'BAD_REQUEST', 'Entrada no valida');
-  });
+  };
+  const parseBody = (request: Request, response: Response, next: NextFunction) =>
+    jsonBody(request, response, (error) => {
+      if (error) parseError(error, request, response, next);
+      else next();
+    });
 
   async function session(request: Request, response: Response): Promise<{ secret: string; userId: string } | null> {
     const secret = readSessionCookie(request, options);
@@ -56,7 +61,7 @@ export function createAdminMembershipRouter(identity: LiveSession, management: L
     }
   }
 
-  router.get('/pharmacies/:pharmacyId/memberships', async (request, response) => {
+  router.get('/pharmacies/:pharmacyId/memberships', parseBody, async (request, response) => {
     const actor = await session(request, response);
     if (!actor) return;
     const pharmacyId = String(request.params.pharmacyId);
@@ -68,13 +73,13 @@ export function createAdminMembershipRouter(identity: LiveSession, management: L
   // F01.1 (decisión A, Puerta 6, 2026-11-23): la concesión directa por userId se retiró; la vinculación de
   // cuentas existentes solo ocurre por invitación aceptada (POST /pharmacies/{id}/staff/invitations).
   // La ruta se conserva únicamente porque el contrato F01 histórico la documenta; no concede nada.
-  router.post('/pharmacies/:pharmacyId/memberships', security.requireCsrf, async (request, response) => {
+  router.post('/pharmacies/:pharmacyId/memberships', parseBody, security.requireCsrf, async (request, response) => {
     const actor = await session(request, response);
     if (!actor) return;
     sendIdentityError(response, 410, 'GONE', 'Esta operación fue reemplazada por las invitaciones de personal');
   });
 
-  router.patch('/pharmacies/:pharmacyId/memberships/:membershipId', security.requireCsrf,
+  router.patch('/pharmacies/:pharmacyId/memberships/:membershipId', parseBody, security.requireCsrf,
     async (request, response) => {
       const actor = await session(request, response);
       if (!actor) return;

@@ -42,10 +42,15 @@ export function createStaffAccessRouter(identity: LiveSession, access: StaffAcce
   const router = Router();
   const security = authHttpSecurity(options);
   router.use((_request, response, next) => { response.set('Cache-Control', 'no-store'); next(); });
-  router.use(json({ limit: '8kb' }));
-  router.use((_error: unknown, _request: Request, response: Response, _next: NextFunction) => {
+  const jsonBody = json({ limit: '8kb' });
+  const parseError = (_error: unknown, _request: Request, response: Response, _next: NextFunction) => {
     sendIdentityError(response, 400, 'BAD_REQUEST', 'Entrada no valida');
-  });
+  };
+  const parseBody = (request: Request, response: Response, next: NextFunction) =>
+    jsonBody(request, response, (error) => {
+      if (error) parseError(error, request, response, next);
+      else next();
+    });
 
   async function session(request: Request, response: Response): Promise<string | null> {
     const secret = readSessionCookie(request, options);
@@ -59,7 +64,7 @@ export function createStaffAccessRouter(identity: LiveSession, access: StaffAcce
   const param = (request: Request, name: string) => String(request.params[name]);
   const bad = (response: Response) => sendIdentityError(response, 400, 'BAD_REQUEST', 'Entrada no valida');
 
-  router.post('/pharmacies/:pharmacyId/staff/invitations', security.requireCsrf, async (request, response) => {
+  router.post('/pharmacies/:pharmacyId/staff/invitations', parseBody, security.requireCsrf, async (request, response) => {
     const secret = await session(request, response);
     if (!secret) return;
     if (!uuid.test(param(request, 'pharmacyId')) || !exactKeys(request.body, ['email'])) { bad(response); return; }
@@ -69,7 +74,7 @@ export function createStaffAccessRouter(identity: LiveSession, access: StaffAcce
     } catch (error) { sendFailure(error, response); }
   });
 
-  router.get('/pharmacies/:pharmacyId/staff/invitations', async (request, response) => {
+  router.get('/pharmacies/:pharmacyId/staff/invitations', parseBody, async (request, response) => {
     const secret = await session(request, response);
     if (!secret) return;
     if (!uuid.test(param(request, 'pharmacyId'))) { bad(response); return; }
@@ -80,7 +85,7 @@ export function createStaffAccessRouter(identity: LiveSession, access: StaffAcce
     } catch (error) { sendFailure(error, response); }
   });
 
-  router.delete('/pharmacies/:pharmacyId/staff/invitations/:invitationId', security.requireCsrf, async (request, response) => {
+  router.delete('/pharmacies/:pharmacyId/staff/invitations/:invitationId', parseBody, security.requireCsrf, async (request, response) => {
     const secret = await session(request, response);
     if (!secret) return;
     if (!uuid.test(param(request, 'pharmacyId')) || !uuid.test(param(request, 'invitationId'))) { bad(response); return; }
@@ -90,7 +95,7 @@ export function createStaffAccessRouter(identity: LiveSession, access: StaffAcce
     } catch (error) { sendFailure(error, response); }
   });
 
-  router.put('/pharmacies/:pharmacyId/staff/:membershipId/capabilities', security.requireCsrf, async (request, response) => {
+  router.put('/pharmacies/:pharmacyId/staff/:membershipId/capabilities', parseBody, security.requireCsrf, async (request, response) => {
     const secret = await session(request, response);
     if (!secret) return;
     if (!uuid.test(param(request, 'pharmacyId')) || !uuid.test(param(request, 'membershipId')) ||
@@ -102,7 +107,7 @@ export function createStaffAccessRouter(identity: LiveSession, access: StaffAcce
     } catch (error) { sendFailure(error, response); }
   });
 
-  router.get('/me/invitations', async (request, response) => {
+  router.get('/me/invitations', parseBody, async (request, response) => {
     const secret = await session(request, response);
     if (!secret) return;
     try {
@@ -113,7 +118,7 @@ export function createStaffAccessRouter(identity: LiveSession, access: StaffAcce
   });
 
   for (const action of ['accept', 'decline'] as const) {
-    router.post(`/me/invitations/:invitationId/${action}`, security.requireCsrf, async (request, response) => {
+    router.post(`/me/invitations/:invitationId/${action}`, parseBody, security.requireCsrf, async (request, response) => {
       const secret = await session(request, response);
       if (!secret) return;
       if (!uuid.test(param(request, 'invitationId'))) { bad(response); return; }
