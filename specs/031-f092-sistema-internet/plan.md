@@ -17,3 +17,8 @@
    - Actualizar `scripts/f00/frontend-config.mjs` para aceptar `VITE_APP_MODE` en `bootstrap|production` y `VITE_SEARCH_PLACES_SCOPE` (`huamanga|peru`, `huamanga` por defecto).
    - Ocultar los carteles «TEST/DEMO» en `LocationAdmin.jsx`, `NearbyPharmacies.jsx`, `PharmacyApplication.jsx` y `Home.jsx` cuando `VITE_APP_MODE === 'production'` (sin cambiar nada en `bootstrap`/DEMO).
 5. **`.env.example` completo:** todas las variables de entorno con un comentario de una línea cada una.
+
+## 2. Notas operativas para el paso 8 (AWS / despliegue)
+
+- **(a) `trust proxy`:** debe coincidir exactamente con la cantidad de proxies inversos reales delante de la API (`1` si solo hay nginx; `2` si el tráfico pasa además por CloudFront u otro balanceador delante de nginx).
+- **(b) `Permissions-Policy: geolocation=()`:** aplica únicamente a las respuestas de la API (`backend`); el hosting estático de la web (frontend) debe definir su propia política si permite que el usuario comparta ubicación voluntariamente en el navegador.
