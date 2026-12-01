@@ -1,5 +1,10 @@
 # Estado del proyecto FarmaFind
 
+## Corrección de correo SES en producción · 2026-12-01
+
+- Rama `fix/correo-ses-produccion`: la composición de identidad selecciona la entrega de correo aun sin buzón local y comparte el mismo adaptador entre recuperación y perfil. El respaldo sin buzón solo registra la falta de entrega sin destinatarios ni códigos; TEST/DEMO conserva el buzón simulado.
+- Verificación local: compilación TypeScript del backend correcta; `ses-email-delivery.unit.test.ts` 4/4. Pendientes: push, PR, CI, integración y despliegue autorizado; sin SQL ni cambios en bases.
+
 ## Despliegue Lightsail · 2026-12-01
 
 - `main` `1ab75a2` clonado en `/opt/farmafind`; entorno privado creado con permisos 600 y secretos generados en la instancia. SQL operativo verificado con SHA-256 `C4BBEF1D2BD61538FA8CA026EF509E76AC426FDA2412DC6D0A051D0CDA64AC18` y aplicado con copia temporal retirada.
