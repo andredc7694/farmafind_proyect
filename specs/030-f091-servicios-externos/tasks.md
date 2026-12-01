@@ -32,4 +32,4 @@
 ## Fase 5 · Documentación operativa, regresión y cierre
 
 - [x] T013: Documentar variables de entorno en `.env.example` (sin claves reales) y ejecutar `build`, `check` y pruebas afectadas + unitarias de los módulos tocados (0 llamadas externas en modo por defecto). (F091-SC-001..004)
-- [ ] T014: Revisión y aceptación humana de Andre antes de abrir/integrar PR hacia `main`.
+- [x] T014: Revisión y aceptación humana de Andre (aprobada el 2026-11-30) para PR y merge a `main`.
