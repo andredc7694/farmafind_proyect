@@ -11,19 +11,25 @@ import {
   FileReviewedFichaCatalog,
   loadApprovedFichasCatalog,
 } from '../../src/modules/asistente-ia/infrastructure/reviewed-ficha-catalog.js';
+import { validateSymptomFicha } from '../../src/modules/asistente-ia/domain/ficha-safety-linter.js';
 import { TEST_APPROVED_FICHAS_FILE } from './fixtures/fichas-sinteticas-035.js';
 
 describe('Spec 035 · flujo de borradores, Excel legible e importación exclusiva de aprobadas', () => {
-  it('genera entre 20 y 30 borradores de medicamentos comunes + síntomas comunes, todos limpios en el chequeo automático', () => {
+  it('genera 26 borradores de medicamentos comunes + 10 síntomas comunes (incluidos sint-tos y sint-diarrea), todos limpios en el chequeo automático', () => {
     const drafts = generateDeterministicDrafts();
-    expect(drafts.medicamentos.length).toBeGreaterThanOrEqual(20);
-    expect(drafts.medicamentos.length).toBeLessThanOrEqual(30);
-    expect(drafts.sintomas.length).toBeGreaterThanOrEqual(8);
+    expect(drafts.medicamentos.length).toBe(26);
+    expect(drafts.sintomas.length).toBe(10);
     expect(drafts.blockedDrafts).toEqual([]);
     for (const med of drafts.medicamentos) {
       expect(med.estado).toBe('BORRADOR');
       expect(med.consejoAlmacenamiento).toContain('fuera del alcance de los niños');
     }
+    const tos = drafts.sintomas.find(s => s.id === 'sint-tos');
+    const diarrea = drafts.sintomas.find(s => s.id === 'sint-diarrea');
+    expect(tos).toBeDefined();
+    expect(diarrea).toBeDefined();
+    expect(validateSymptomFicha(tos!, { requireApprovedMetadata: false })).toEqual({ ok: true, issues: [] });
+    expect(validateSymptomFicha(diarrea!, { requireApprovedMetadata: false })).toEqual({ ok: true, issues: [] });
   });
 
   it('exporta a .xlsx e importa SOLO las filas OK con revisadoPor y fecha válidas que pasen el chequeo automático', async () => {

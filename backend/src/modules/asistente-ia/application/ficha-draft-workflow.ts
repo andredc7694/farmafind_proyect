@@ -396,6 +396,29 @@ const COMMON_SYMPTOM_SEEDS: readonly SymptomSeed[] = [
     opcionesUsoHabitual: ['Hidratación y alimentación ligera', 'Antiflatulentos de uso habitual (p. ej. simeticona)'],
     cuandoAcudirMedico: 'Acude a evaluación médica si hay dolor abdominal intenso o persistente, fiebre, vómitos continuos o sangre en las heces.',
   },
+  {
+    id: 'sint-tos',
+    nombreVisible: 'Tos leve',
+    clavesBusqueda: ['tos', 'tengo tos', 'tos seca', 'tos con flema', 'carraspera con tos'],
+    textoFijoRevisado: 'La tos leve puede presentarse como tos seca o tos con flema en cuadros respiratorios comunes o por irritación de la garganta. Como orientación educativa general, la base suele ser hidratación y líquidos tibios; en farmacia suelen consultarse mucolíticos de uso habitual para tos con flema o antitusígenos para tos seca, siempre previa orientación del químico farmacéutico.',
+    opcionesUsoHabitual: [
+      'Hidratación y líquidos tibios',
+      'Mucolíticos de uso habitual para tos con flema o antitusígenos para tos seca, previa orientación del químico farmacéutico',
+    ],
+    cuandoAcudirMedico: 'Acude a evaluación médica si la tos dura más de una semana o se acompaña de fiebre alta, dificultad para respirar, dolor en el pecho o flema con sangre.',
+  },
+  {
+    id: 'sint-diarrea',
+    nombreVisible: 'Diarrea leve en adultos',
+    clavesBusqueda: ['diarrea', 'deposiciones sueltas', 'estomago suelto', 'me hace mal el estomago'],
+    textoFijoRevisado: 'La diarrea leve y ocasional en adultos ocasiona pérdida de líquidos y sales que requiere atención prioritaria. Como orientación educativa general, la medida principal son las sales de rehidratación oral y la abundante hidratación junto con alimentación ligera; los antidiarreicos de uso habitual solo deben consultarse previa orientación farmacéutica.',
+    opcionesUsoHabitual: [
+      'Sales de rehidratación oral y abundante hidratación como medida principal',
+      'Alimentación ligera',
+      'Antidiarreicos de uso habitual solo previa orientación farmacéutica',
+    ],
+    cuandoAcudirMedico: 'Acude a evaluación médica si hay sangre en las heces, fiebre alta, signos de deshidratación, vómitos persistentes, dura más de dos días, o si ocurre en menores, gestantes o adultos mayores.',
+  },
 ];
 
 export interface DraftGenerationResult {
@@ -406,7 +429,7 @@ export interface DraftGenerationResult {
 
 /**
  * Genera 20-30 borradores de medicamentos comunes (priorizando los presentes en `catalogActiveIngredients`
- * si se proporciona) + 8 molestias comunes, siempre en estado BORRADOR y verificados por el linter automático.
+ * si se proporciona) + 10 molestias comunes, siempre en estado BORRADOR y verificados por el linter automático.
  */
 export function generateDeterministicDrafts(options?: {
   readonly catalogActiveIngredients?: readonly string[];
