@@ -60,7 +60,7 @@ describe('HTTP F06.1', () => {
     expect(first.headers['cache-control']).toBe('no-store');
     expect(first.body).toMatchObject({ estado: 'INFORMATIVA', proveedor: 'mock', correlationId: expect.any(String) });
     expect(first.body.fuentes).toHaveLength(1);
-    expect(first.body).toMatchObject({ version: '2.1', contexto: { medicamento: 'Producto Ficticio Alfa' } });
+    expect(first.body).toMatchObject({ version: '2.2', contexto: { medicamento: 'Producto Ficticio Alfa' } });
     expect(first.body).not.toHaveProperty('conversacionId');
     const followup = await request(server).post('/api/v1/asistente/conversaciones')
       .send({ consulta: '¿y sus advertencias?', contexto: first.body.contexto }).expect(200);

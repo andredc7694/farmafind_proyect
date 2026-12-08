@@ -3,6 +3,7 @@
  * ponen el foco; las completas se envían al pulsar. Informativas: sin diagnósticos, tratamientos, recetas ni dosis.
  */
 export const QUICK_QUESTIONS = [
+  { label: '¿Para qué sirve…?', fill: '¿Para qué sirve ' },
   { label: '¿Dónde está más barato…?', fill: '¿Dónde está más barato ' },
   { label: '¿Qué farmacia está abierta ahora?', send: '¿Qué farmacia está abierta ahora?' },
   { label: '¿Dónde lo encuentro cerca?', fill: '¿Dónde hay cerca ' },

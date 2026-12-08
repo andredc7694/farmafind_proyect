@@ -1,106 +1,249 @@
-import type { ConversationDecision, ConversationProvider } from '../application/conversation-ports.js';
-import { classifyConversationSafety } from '../domain/conversation-policy.js';
+import type { ConversationDecision, ConversationIntent, ConversationProvider } from '../application/conversation-ports.js';
+import { classifyConversationSafety, containsSensitivePii } from '../domain/conversation-policy.js';
+import {
+  DEFAULT_STORAGE_ADVICE,
+  RECETA_LABEL,
+  type MedicationFicha,
+  type NonClinicalMedicationSummary,
+} from '../domain/ficha-model.js';
+import { validateGeneratedTextSafety } from '../domain/ficha-safety-linter.js';
 import type { DailyQuotaStore } from '../../../shared/external-services/daily-quota.js';
 
 type Transport = typeof fetch;
 
+const ALLOWED_GEMINI_INTENTS: readonly ConversationIntent[] = [
+  'SOURCE',
+  'MEDICATION_INFO',
+  'SYMPTOM',
+  'SYMPTOM_COMMON',
+  'PUBLIC_SEARCH',
+  'PUBLIC_COMPARE',
+  'HELP',
+];
+
 /**
- * Adaptador Gemini (Spec 030 / F09.1 — D-01 A, D-03 A, D-04 A).
- * - Solo clasifica intención sobre consultas sin datos personales ni contenido clínico (regla F06.1).
- * - Con `quotaStore` comparte los límites diarios de llamadas y tokens entre múltiples instancias (Redis).
+ * Adaptador Gemini (Spec 030 / Spec 035 — D-05 B):
+ * - Atiende hasta `maxConcurrency` llamadas simultáneas por instancia (default 2, sin bloqueo booleano único).
+ * - Cuando existe `quotaStore` (Redis diario), la cuota diaria se gobierna en Redis (no queda bloqueado entre días).
+ * - A Gemini SOLO se envían la pregunta filtrada (sin PII/clínica prohibida) y la ficha revisada aprobada;
+ *   nunca datos personales, cookies, sesión ni historial.
+ * - Todo texto redactado/ampliado pasa por el chequeo automático determinista antes de devolverse.
  */
 export class GeminiConversationProvider implements ConversationProvider {
-  constructor(private readonly config: { apiKey: string; model: string; timeoutMs: number; maxCalls: number;
-    maxTotalTokens?: number; quotaStore?: DailyQuotaStore },
-    private readonly transport: Transport = fetch) {
+  private readonly maxConcurrency: number;
+
+  constructor(
+    private readonly config: {
+      apiKey: string;
+      model: string;
+      timeoutMs: number;
+      maxCalls: number;
+      maxTotalTokens?: number;
+      maxConcurrency?: number;
+      quotaStore?: DailyQuotaStore;
+    },
+    private readonly transport: Transport = fetch,
+  ) {
     const maxCallsBound = config.quotaStore ? 10_000 : 30;
     const maxTokensBound = config.quotaStore ? 5_000_000 : 10_000;
-    if (!config.apiKey || !/^gemini-[a-z0-9.-]+$/u.test(config.model) ||
-        !Number.isInteger(config.timeoutMs) || config.timeoutMs < 1 || config.timeoutMs > 10_000 ||
-        !Number.isInteger(config.maxCalls) || config.maxCalls < 1 || config.maxCalls > maxCallsBound ||
-        (config.maxTotalTokens !== undefined && (!Number.isInteger(config.maxTotalTokens) ||
-          config.maxTotalTokens < 100 || config.maxTotalTokens > maxTokensBound))) {
+    const concurrency = config.maxConcurrency ?? 2;
+    if (
+      !config.apiKey ||
+      !/^gemini-[a-z0-9.-]+$/u.test(config.model) ||
+      !Number.isInteger(config.timeoutMs) || config.timeoutMs < 1 || config.timeoutMs > 10_000 ||
+      !Number.isInteger(config.maxCalls) || config.maxCalls < 1 || config.maxCalls > maxCallsBound ||
+      !Number.isInteger(concurrency) || concurrency < 1 || concurrency > 10 ||
+      (config.maxTotalTokens !== undefined &&
+        (!Number.isInteger(config.maxTotalTokens) || config.maxTotalTokens < 100 || config.maxTotalTokens > maxTokensBound))
+    ) {
       throw new Error('Configuración de proveedor no válida');
     }
+    this.maxConcurrency = concurrency;
   }
 
   private calls = 0;
   private totalTokens = 0;
-  private inFlight = false;
+  private activeRequests = 0;
 
-  getUsage(): { readonly requests: number; readonly totalTokens: number } {
-    return { requests: this.calls, totalTokens: this.totalTokens };
+  getUsage(): { readonly requests: number; readonly totalTokens: number; readonly activeRequests: number } {
+    return { requests: this.calls, totalTokens: this.totalTokens, activeRequests: this.activeRequests };
+  }
+
+  private assertSafetyAndBudget(query: string): void {
+    if (this.activeRequests >= this.maxConcurrency) throw new Error('Proveedor ocupado');
+    if (typeof query !== 'string' || query.length < 1 || query.length > 500) {
+      throw new Error('Consulta o cuota no válida');
+    }
+    if (!this.config.quotaStore) {
+      if (this.config.maxTotalTokens !== undefined && this.totalTokens >= this.config.maxTotalTokens) {
+        throw new Error('Presupuesto agotado');
+      }
+      if (this.calls >= this.config.maxCalls) {
+        throw new Error('Consulta o cuota no válida');
+      }
+    }
+    if (classifyConversationSafety(query).kind !== 'ALLOW' || containsSensitivePii(query)) {
+      throw new Error('Consulta no apta para proveedor externo');
+    }
+  }
+
+  private async reserveCallQuota(): Promise<void> {
+    if (this.config.quotaStore) {
+      const callQuota = await this.config.quotaStore.consume('ai', 'calls', 1, this.config.maxCalls);
+      if (!callQuota.allowed) throw new Error('Presupuesto agotado');
+    }
+  }
+
+  private async recordTokenUsage(payload: unknown): Promise<void> {
+    if (this.config.maxTotalTokens === undefined) return;
+    const usage = (payload as { usageMetadata?: { totalTokenCount?: unknown } })?.usageMetadata?.totalTokenCount;
+    if (!Number.isSafeInteger(usage) || (usage as number) < 0) {
+      if (!this.config.quotaStore) {
+        this.totalTokens = this.config.maxTotalTokens;
+      }
+      throw new Error('Consumo no informado');
+    }
+    this.totalTokens += usage as number;
+    if (this.config.quotaStore) {
+      const tokenQuota = await this.config.quotaStore.consume('ai', 'tokens', usage as number, this.config.maxTotalTokens);
+      if (!tokenQuota.allowed) throw new Error('Presupuesto agotado');
+    } else if (this.totalTokens > this.config.maxTotalTokens) {
+      throw new Error('Presupuesto agotado');
+    }
+  }
+
+  private async callGemini(requestBody: unknown): Promise<unknown> {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${this.config.model}:generateContent`;
+    let response: Response | undefined;
+    // Máximo 1 reintento en estado transitorio, respetando presupuesto local si no hay quotaStore.
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      if (!this.config.quotaStore && this.calls >= this.config.maxCalls) break;
+      if (attempt === 1 && this.config.quotaStore) {
+        const retryQuota = await this.config.quotaStore.consume('ai', 'calls', 1, this.config.maxCalls);
+        if (!retryQuota.allowed) break;
+      }
+      this.calls += 1;
+      response = await this.transport(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': this.config.apiKey },
+        body: JSON.stringify(requestBody),
+        signal: AbortSignal.timeout(this.config.timeoutMs),
+      });
+      if (response.ok || ![429, 502, 503, 504].includes(response.status)) break;
+    }
+    if (!response) throw new Error('Presupuesto agotado');
+    if (!response.ok) throw new Error('Proveedor no disponible');
+    const payload: unknown = await response.json();
+    await this.recordTokenUsage(payload);
+    return payload;
   }
 
   async classify(query: string): Promise<ConversationDecision> {
-    if (this.inFlight) throw new Error('Proveedor ocupado');
-    if (this.config.maxTotalTokens !== undefined && this.totalTokens >= this.config.maxTotalTokens) {
-      throw new Error('Presupuesto agotado');
-    }
-    // The caller must apply clinical and privacy controls before invoking this adapter.
-    if (typeof query !== 'string' || query.length < 1 || query.length > 500 || this.calls >= this.config.maxCalls) {
-      throw new Error('Consulta o cuota no válida');
-    }
-    if (classifyConversationSafety(query).kind !== 'ALLOW' ||
-        /(?:[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|\b\+?\d[\d\s()-]{7,}\d\b)/u.test(query)) {
-      throw new Error('Consulta no apta para proveedor externo');
-    }
-    if (this.config.quotaStore) {
-      const callQuota = await this.config.quotaStore.consume('ai', 'calls', 1, this.config.maxCalls);
-      if (!callQuota.allowed) {
-        throw new Error('Presupuesto agotado');
-      }
-    }
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${this.config.model}:generateContent`;
-    const request = {
-      systemInstruction: { parts: [{ text: 'Clasifica únicamente la intención. Devuelve JSON con intent SOURCE, PUBLIC_SEARCH, PUBLIC_COMPARE, SYMPTOM o HELP y term texto o null. No respondas preguntas clínicas ni generes hechos.' }] },
-      contents: [{ role: 'user', parts: [{ text: query }] }],
-      generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 100, temperature: 0 },
-    };
-    this.inFlight = true;
+    this.assertSafetyAndBudget(query);
+    this.activeRequests += 1;
     try {
-      let response: Response | undefined;
-      // At most one retry for transient status, and never beyond the configured call budget.
-      for (let attempt = 0; attempt < 2 && this.calls < this.config.maxCalls; attempt += 1) {
-        this.calls += 1;
-        response = await this.transport(url, { method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': this.config.apiKey },
-          body: JSON.stringify(request), signal: AbortSignal.timeout(this.config.timeoutMs) });
-        if (response.ok || ![429, 502, 503, 504].includes(response.status)) break;
-      }
-      if (!response) throw new Error('Presupuesto agotado');
-      if (!response.ok) throw new Error('Proveedor no disponible');
-      const payload: unknown = await response.json();
-      if (this.config.maxTotalTokens !== undefined) {
-        const usage = (payload as { usageMetadata?: { totalTokenCount?: unknown } })?.usageMetadata?.totalTokenCount;
-        if (!Number.isSafeInteger(usage) || (usage as number) < 0) {
-          this.totalTokens = this.config.maxTotalTokens;
-          throw new Error('Consumo no informado');
-        }
-        this.totalTokens += usage as number;
-        if (this.config.quotaStore) {
-          const tokenQuota = await this.config.quotaStore.consume('ai', 'tokens', usage as number, this.config.maxTotalTokens);
-          if (!tokenQuota.allowed) throw new Error('Presupuesto agotado');
-        } else if (this.totalTokens > this.config.maxTotalTokens) {
-          throw new Error('Presupuesto agotado');
-        }
-      }
+      await this.reserveCallQuota();
+
+      const request = {
+        systemInstruction: {
+          parts: [{
+            text: 'Clasifica únicamente la intención. Devuelve JSON plano {"intent": "...", "term": texto o null}. Intenciones válidas: MEDICATION_INFO (pregunta para qué sirve, advertencias o receta de un medicamento), SYMPTOM_COMMON (molestia común simple como fiebre o dolor de cabeza), SOURCE, PUBLIC_SEARCH, PUBLIC_COMPARE o HELP. Nunca diagnostiques, no indiques dosis ni inventes hechos.',
+          }],
+        },
+        contents: [{ role: 'user', parts: [{ text: query }] }],
+        generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 100, temperature: 0 },
+      };
+
+      const payload = await this.callGemini(request);
       const text = (payload as { candidates?: { content?: { parts?: { text?: unknown }[] } }[] })
         ?.candidates?.[0]?.content?.parts?.[0]?.text;
       if (typeof text !== 'string' || text.length > 1_000) throw new Error('Respuesta de proveedor no válida');
       const parsed: unknown = JSON.parse(text);
       if (!parsed || typeof parsed !== 'object') throw new Error('Respuesta de proveedor no válida');
       const { intent, term } = parsed as Record<string, unknown>;
-      if (!['SOURCE', 'PUBLIC_SEARCH', 'PUBLIC_COMPARE', 'SYMPTOM', 'HELP'].includes(String(intent)) ||
+      if (!ALLOWED_GEMINI_INTENTS.includes(String(intent) as ConversationIntent) ||
           (term !== null && (typeof term !== 'string' || term.length > 500))) {
         throw new Error('Respuesta de proveedor no válida');
       }
-      return { intent: intent as ConversationDecision['intent'], term: term as string | null };
+      return {
+        intent: intent as ConversationIntent,
+        term: term as string | null,
+        providerUsed: 'gemini',
+      };
     } catch {
-      // Never expose provider errors, key or request text to clients or logs.
+      // Nunca exponer detalles del proveedor, clave ni texto de la consulta.
       throw new Error('Proveedor no disponible');
     } finally {
-      this.inFlight = false;
+      this.activeRequests = Math.max(0, this.activeRequests - 1);
+    }
+  }
+
+  /**
+   * Redacta una respuesta clara en español usando EXCLUSIVAMENTE la ficha revisada aprobada
+   * e información general no clínica provista. Todo texto redactado/ampliado pasa por el
+   * chequeo automático antes de devolverse; si falla, devuelve `null` (fallback literal).
+   */
+  async composeFromFicha(
+    query: string,
+    ficha: MedicationFicha,
+    nonClinical?: NonClinicalMedicationSummary,
+  ): Promise<string | null> {
+    try {
+      this.assertSafetyAndBudget(query);
+    } catch {
+      return null;
+    }
+
+    this.activeRequests += 1;
+    try {
+      await this.reserveCallQuota();
+
+      const storage = (ficha.consejoAlmacenamiento || DEFAULT_STORAGE_ADVICE).trim();
+      const groundedInput = {
+        pregunta: query,
+        fichaRevisada: {
+          medicamento: ficha.nombreVisible,
+          paraQueSirve: ficha.paraQueSirve,
+          advertenciasGenerales: ficha.advertenciasGenerales,
+          cuandoConsultar: ficha.cuandoConsultar,
+          condicionReceta: `${RECETA_LABEL[ficha.requiereReceta]}. ${ficha.notaReceta}`,
+          almacenamientoYVencimiento: storage,
+        },
+        informacionNoClinicaBD: nonClinical
+          ? {
+              comparacionMismaPresentacion: nonClinical.comparacionMismaPresentacion ?? null,
+              ofertaMasEconomica: nonClinical.ofertaMasEconomica ?? null,
+            }
+          : null,
+      };
+
+      const request = {
+        systemInstruction: {
+          parts: [{
+            text: [
+              'Redacta una respuesta breve y clara en español usando EXCLUSIVAMENTE los datos de fichaRevisada e informacionNoClinicaBD.',
+              'Incluye siempre: uso general, advertencias generales, cuándo consultar, condición de receta y el consejo general de almacenamiento y fecha de vencimiento.',
+              'Si hay comparacionMismaPresentacion, preséntala únicamente como comparación de precios de la misma presentación (nunca recomiendes cambiar de medicamento y recuerda consultar al químico farmacéutico).',
+              'PROHIBIDO: dosis o posología (mg, ml, cada X horas, cuántas pastillas), diagnósticos, combinar medicamentos, recomendar para niños/bebés o embarazadas/lactancia, promesas de curación o inventar precios/farmacias/horarios.',
+            ].join(' '),
+          }],
+        },
+        contents: [{ role: 'user', parts: [{ text: JSON.stringify(groundedInput) }] }],
+        generationConfig: { maxOutputTokens: 360, temperature: 0 },
+      };
+
+      const payload = await this.callGemini(request);
+      const text = (payload as { candidates?: { content?: { parts?: { text?: unknown }[] } }[] })
+        ?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (typeof text !== 'string') return null;
+      const trimmed = text.trim();
+      const check = validateGeneratedTextSafety(trimmed, { maxLength: 1_800, ignoreProductStrength: true });
+      if (!check.ok) return null;
+      return trimmed;
+    } catch {
+      return null;
+    } finally {
+      this.activeRequests = Math.max(0, this.activeRequests - 1);
     }
   }
 }

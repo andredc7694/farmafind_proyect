@@ -4,23 +4,44 @@ import { normalizeSearchText } from '../../busqueda/contracts/public-search-text
 import { readPhrase, type AssistantIntent } from '../domain/assistant-language.js';
 import { CONVERSATION_VERSION, type AssistantCard, type AssistantChoice, type ConversationCitation, type ConversationContext,
   type ConversationRequest, type ConversationResponse, type ConversationState } from '../domain/conversation-contract.js';
-import { classifyConversationSafety, EDUCATIONAL_NOTICE } from '../domain/conversation-policy.js';
+import { classifyConversationSafety, containsSensitivePii, EDUCATIONAL_NOTICE } from '../domain/conversation-policy.js';
 import { DOSAGE_FORM_LABEL, dosageForm, type DosageForm } from '../domain/dosage-form.js';
 import { closestWord } from '../domain/edit-distance.js';
 import { EMERGENCY } from '../domain/emergency.js';
+import {
+  DEFAULT_STORAGE_ADVICE,
+  formatMedicationFichaLiteral,
+  formatSymptomFichaLiteral,
+  RECETA_LABEL,
+  type MedicationFicha,
+  type NonClinicalMedicationSummary,
+} from '../domain/ficha-model.js';
+import { validateGeneratedTextSafety } from '../domain/ficha-safety-linter.js';
 import { REPLIES, noOffersReply } from '../domain/friendly-replies.js';
 import { byDistance, byPrice, capital, combineOfferGroups, filterVariant, groupOffers, offerCard, offerDosageForm, offerSources,
   resolveOfferGroups, soles, variantChoices, type OfferGroup } from '../domain/offer-groups.js';
 import { todayStatus } from '../domain/opening-now.js';
 import { PLACE_CHOICES, placeByName } from '../domain/places.js';
-import type { ConversationProvider, ConversationPublicTools, GeoPoint, ReviewedSourceCatalog } from './conversation-ports.js';
+import { findSamePresentationCheaperOffers, isEligiblePublicOffer, SAME_PRESENTATION_LABEL } from '../domain/same-presentation.js';
+import type {
+  ConversationDecision,
+  ConversationIntent,
+  ConversationProvider,
+  ConversationPublicTools,
+  GeoPoint,
+  ReviewedFichaCatalog,
+  ReviewedSourceCatalog,
+} from './conversation-ports.js';
 
 const ABSTAIN = 'No dispongo de una fuente revisada y vigente para responder con seguridad.';
 export const ALTERNATIVE_LABEL = 'Mismo principio activo y concentración';
 export const ALTERNATIVE_NOTICE = 'Consulta al químico farmacéutico antes de cambiar de producto.';
 const NEAR_RADIUS_KM = 3;
 const CHEAPEST_RADIUS_KM = 5;
-const INTENTS = ['SOURCE', 'SYMPTOM', 'PUBLIC_SEARCH', 'PUBLIC_COMPARE', 'HELP', 'GREETING', 'CAPABILITIES', 'NEARBY', 'ASK_TERM'];
+const INTENTS: readonly ConversationIntent[] = [
+  'SOURCE', 'MEDICATION_INFO', 'SYMPTOM', 'SYMPTOM_COMMON', 'PUBLIC_SEARCH', 'PUBLIC_COMPARE',
+  'HELP', 'GREETING', 'CAPABILITIES', 'NEARBY', 'ASK_TERM',
+];
 
 const clarificationFingerprint = (question: string, opciones: readonly AssistantChoice[]): string =>
   createHash('sha256').update(`${question}\n${opciones.map(o => `${o.texto}\t${o.consulta}`).join('\n')}`).digest('hex').slice(0, 16);
@@ -40,40 +61,81 @@ function bounded<T>(operation: Promise<T>, milliseconds = 1_500): Promise<T> {
   });
 }
 
+function localClassifyWhenPii(query: string): ConversationDecision {
+  if (/\b(para qu[eé] sirve|sirve para|qu[eé] es|requiere receta|necesita receta|advertencias?|precauciones?)\b/iu.test(query)) {
+    return { intent: 'MEDICATION_INFO', term: query, providerUsed: 'mock' };
+  }
+  if (/\b(fiebre|calentura|dolor de cabeza|congesti[oó]n nasal|dolor de garganta|acidez|alergia|dolor muscular|gases)\b/iu.test(query)) {
+    return { intent: 'SYMPTOM_COMMON', term: query, providerUsed: 'mock' };
+  }
+  return { intent: 'HELP', term: null, providerUsed: 'mock' };
+}
+
 interface Place { readonly label: string; readonly point: GeoPoint; readonly context: Pick<ConversationContext, 'distrito' | 'punto'> }
 interface Ask {
   readonly intent: AssistantIntent; readonly term: string | null; readonly strength: string | null; readonly form: DosageForm | null;
   readonly place: Place | null; readonly consulta: string;
 }
-type Extra = Partial<Pick<ConversationResponse, 'tarjetas' | 'opciones' | 'sugerencia' | 'verTodas' | 'fuentes'>>;
+type Extra = Partial<Pick<ConversationResponse, 'tarjetas' | 'opciones' | 'sugerencia' | 'verTodas' | 'fuentes' | 'proveedor'>>;
 
 /**
- * F06.2 · servidor SIN estado (D-01 A): cada pregunta trae el contexto que guarda la página. Orden fijo:
- * seguridad → intención → medicamento (ofertas públicas) → datos públicos → aclaración → tarjetas. Solo lectura.
+ * F06.2 / Spec 035 · servidor SIN estado (D-01 A): cada pregunta trae el contexto que guarda la página. Orden fijo:
+ * seguridad (urgencia -> clínica dura) -> PII (bloquea envío a Gemini) -> intención -> ficha aprobada / síntoma fijo /
+ * datos públicos BD -> aclaración -> tarjetas. Solo lectura.
  */
 export class ConverseAssistant {
-  constructor(private readonly provider: ConversationProvider, private readonly sources: ReviewedSourceCatalog,
-    private readonly tools: ConversationPublicTools, private readonly now: () => Date = () => new Date()) {}
+  readonly #fichas?: ReviewedFichaCatalog;
+  readonly #providerTimeoutMs: number;
+
+  constructor(
+    private readonly provider: ConversationProvider,
+    private readonly sources: ReviewedSourceCatalog,
+    private readonly tools: ConversationPublicTools,
+    private readonly now: () => Date = () => new Date(),
+    fichas?: ReviewedFichaCatalog,
+    providerTimeoutMs = 5_500,
+  ) {
+    this.#fichas = fichas;
+    this.#providerTimeoutMs = providerTimeoutMs;
+  }
 
   async execute(request: ConversationRequest, correlationId: string): Promise<ConversationResponse> {
-    const reply = (estado: ConversationState, respuesta: string, contexto: ConversationContext, extra: Extra = {}): ConversationResponse => ({
-      version: CONVERSATION_VERSION, estado, respuesta, aviso: EDUCATIONAL_NOTICE, fuentes: [], correlationId, proveedor: 'mock',
-      contexto, ...Object.fromEntries(Object.entries(extra).filter(([, value]) => value !== undefined && (!Array.isArray(value) || value.length > 0))),
-    });
+    const reply = (estado: ConversationState, respuesta: string, contexto: ConversationContext, extra: Extra = {}): ConversationResponse => {
+      const { proveedor, ...rest } = extra;
+      return {
+        version: CONVERSATION_VERSION, estado, respuesta, aviso: EDUCATIONAL_NOTICE, fuentes: [], correlationId,
+        proveedor: proveedor ?? 'mock',
+        contexto, ...Object.fromEntries(Object.entries(rest).filter(([, value]) => value !== undefined && (!Array.isArray(value) || value.length > 0))),
+      };
+    };
 
-    // 1. Seguridad: la urgencia va antes que todo y sola (D-08); lo clínico se rechaza sin llamar a nada.
+    // 1. Seguridad: la urgencia va antes que todo y sola (D-08); lo clínico duro se rechaza sin llamar a nada.
     const safety = classifyConversationSafety(request.consulta);
     if (safety.kind === 'URGENT') return { ...reply('URGENCIA', EMERGENCY.mensaje, {}), emergencia: EMERGENCY };
     if (safety.kind === 'REFUSE') return reply('CLINICA_RECHAZADA', safety.message, {});
 
     const reading = readPhrase(request.consulta);
     const context: ConversationContext = request.contexto ?? {};
-    const decision = await bounded(this.provider.classify(request.consulta));
-    if (!INTENTS.includes(decision?.intent) || (decision.term !== null && typeof decision.term !== 'string')) throw new Error('invalid provider decision');
+    const hasPii = containsSensitivePii(request.consulta);
+    const decision = hasPii
+      ? localClassifyWhenPii(request.consulta)
+      : await bounded(this.provider.classify(request.consulta), this.#providerTimeoutMs);
+    if (!INTENTS.includes(decision?.intent) || (decision.term !== null && typeof decision.term !== 'string')) {
+      throw new Error('invalid provider decision');
+    }
 
-    // 2. Intenciones informativas de F06.1 (fichas revisadas, saludo, ayuda).
-    // El clasificador F06.1 toma «¿Qué…» y «¿y…» como seguimiento de ficha: solo vale si no hay intención F06.2.
+    // 2. Spec 035 · Síntomas comunes con texto fijo revisado (nunca generación libre).
+    if (decision.intent === 'SYMPTOM_COMMON' && !reading.intent) {
+      return this.symptomCommon(request, decision, reply);
+    }
+
+    // 3. Spec 035 · Preguntas educativas sobre medicamentos («¿para qué sirve…?», advertencias, receta).
     const continuesSearch = reading.followUp && (context.intencion !== undefined || reading.place !== null || reading.strength !== null);
+    if (decision.intent === 'MEDICATION_INFO' && !reading.intent && !continuesSearch) {
+      return this.medicationInfo(request, decision, reading, hasPii, reply);
+    }
+
+    // 4. Intenciones informativas heredadas de F06.1 (fichas sintéticas F06.1, saludo, ayuda).
     if ((decision.intent === 'SOURCE' || decision.intent === 'SYMPTOM') && !reading.intent && !continuesSearch) {
       return this.source(request, decision.term, reply);
     }
@@ -89,7 +151,7 @@ export class ConverseAssistant {
       return reply('AYUDA', REPLIES[key], context);
     }
 
-    // 3. Medicamento, concentración, forma y lugar (lo nuevo de la frase manda; si no nombra medicamento, sigue el contexto).
+    // 5. Medicamento, concentración, forma y lugar (lo nuevo de la frase manda; si no nombra medicamento, sigue el contexto).
     const place = this.place(reading.place?.name ?? null, context);
     const ask: Ask = {
       intent, consulta: request.consulta,
@@ -120,7 +182,6 @@ export class ConverseAssistant {
     const term = found.term;
     const named2: ConversationContext = { ...base, medicamento: term };
     const matches = filterVariant(found.offers, ask.strength, ask.form);
-    // «el más barato cerca»: el botón de aclaración conserva el pedido completo.
     const cheapest = intent === 'CERCANIA' && reading.cheapest;
     const suffix = cheapest ? 'mas barato cerca' : '';
     const label = [capital(term), ask.strength, ask.form ? DOSAGE_FORM_LABEL[ask.form] : null].filter(Boolean).join(' ');
@@ -136,7 +197,6 @@ export class ConverseAssistant {
       if (context.ultimaAclaracion !== fp) {
         return reply('ACLARACION', question, { ...named2, ultimaAclaracion: fp }, { opciones, verTodas: seeAll });
       }
-      // Seguro contra bucles: si ya se mostró esta aclaración idéntica en el turno anterior, muestra los resultados.
       const group = combineOfferGroups(fallbackGroups);
       const chosen: ConversationContext = { ...named2, ...(group.strength ? { concentracion: group.strength } : {}) };
       const ordered = [...group.offers].sort(intent === 'CERCANIA' ? byDistance : byPrice);
@@ -161,7 +221,6 @@ export class ConverseAssistant {
         if (opciones.length > 1 && context.ultimaAclaracion !== fp) {
           return reply('ACLARACION', question, { ...named2, ultimaAclaracion: fp }, { opciones, verTodas: seeAll });
         }
-        // Seguro contra bucles o aclaración degenerada (≤ 1 botón): mostrar resultados directamente.
         group = combineOfferGroups(groups, ask.strength);
       } else {
         group = resolved.group;
@@ -189,6 +248,193 @@ export class ConverseAssistant {
 
   /** Ruta de descarte de F06.1: el servidor ya no guarda nada; se responde 204 por compatibilidad. */
   discard(): void { /* sin estado */ }
+
+  /** Spec 035 · Síntomas comunes: texto fijo revisado (nunca generación libre). */
+  private symptomCommon(
+    request: ConversationRequest,
+    decision: ConversationDecision,
+    reply: (e: ConversationState, r: string, c: ConversationContext, x?: Extra) => ConversationResponse,
+  ): ConversationResponse {
+    const symptom = this.#fichas?.lookupSymptom(decision.term ?? request.consulta, this.now()) ?? null;
+    if (symptom) {
+      return reply('INFORMATIVA', formatSymptomFichaLiteral(symptom), {}, {
+        proveedor: decision.providerUsed ?? 'mock',
+        fuentes: [{
+          tipo: 'FICHA',
+          titulo: symptom.nombreVisible,
+          referencia: symptom.fuenteReferencia,
+          revisadoPor: symptom.revisadoPor,
+          revisadoEl: symptom.revisadoEl,
+          ...(symptom.vigenteHasta ? { vigenteHasta: symptom.vigenteHasta } : {}),
+        }],
+      });
+    }
+    return reply(
+      'ABSTENCION',
+      'No dispongo de una guía revisada para esa molestia. Para una orientación segura, consulta al químico farmacéutico o a un profesional de salud.',
+      request.contexto ?? {},
+      { proveedor: decision.providerUsed ?? 'mock' },
+    );
+  }
+
+  /**
+   * Spec 035 · Preguntas educativas sobre medicamentos («¿para qué sirve…?», advertencias, receta):
+   * - Con ficha aprobada: Gemini redacta sobre la ficha + información general no clínica (misma presentación,
+   *   almacenamiento/vencimiento, condición de receta y farmacia con horario BD) con post-chequeo automático;
+   *   ante fallo/cuota/infracción muestra texto literal + bloque no clínico + tarjetas BD.
+   * - Sin ficha aprobada: declara la ausencia y muestra solo precios y farmacias de BD.
+   */
+  private async medicationInfo(
+    request: ConversationRequest,
+    decision: ConversationDecision,
+    reading: ReturnType<typeof readPhrase>,
+    hasPii: boolean,
+    reply: (e: ConversationState, r: string, c: ConversationContext, x?: Extra) => ConversationResponse,
+  ): Promise<ConversationResponse> {
+    const rawTerm = decision.term?.trim()
+      || (reading.medicineWords.length > 0 ? reading.medicineWords.join(' ') : null)
+      || request.contexto?.medicamento
+      || null;
+    const cleanTerm = rawTerm ? normalizeSearchText(rawTerm) : null;
+    const now = this.now();
+
+    let ficha: MedicationFicha | null = this.#fichas?.lookupMedication(cleanTerm ?? request.consulta, now) ?? null;
+
+    // Consultar ofertas públicas en PostgreSQL (solo lectura; tolera entornos sin BD como pruebas aisladas).
+    const lookupTerm = ficha?.principioActivo ?? cleanTerm;
+    let rawOffers: readonly PublicOffer[] = [];
+    if (lookupTerm) {
+      try {
+        const searchResult = await bounded(this.tools.search(lookupTerm, { order: 'precio_asc' }), 2_500);
+        rawOffers = searchResult?.ofertas ?? [];
+      } catch {
+        rawOffers = [];
+      }
+    }
+
+    // Filtrado estricto: excluye productos «Por completar» (sin principio activo) y desactivados (INACTIVO).
+    const eligibleOffers = rawOffers.filter(isEligiblePublicOffer).sort(byPrice);
+
+    // Si el usuario preguntó por una marca («¿para qué sirve el Panadol?»), intentar resolver la ficha por principio activo del catálogo.
+    if (!ficha && eligibleOffers.length > 0 && this.#fichas) {
+      ficha = this.#fichas.lookupMedication(eligibleOffers[0].medicamento.principioActivo, now);
+    }
+
+    const samePresentation = findSamePresentationCheaperOffers(eligibleOffers, {
+      ...(ficha ? { principioActivo: ficha.principioActivo } : {}),
+      ...(reading.strength ? { concentracion: reading.strength } : {}),
+      ...(reading.form ? { forma: reading.form } : {}),
+    });
+
+    const cardOffers = (samePresentation?.offers ?? eligibleOffers).slice(0, 3);
+    const hours = await this.hoursFor(cardOffers.map(offer => offer.farmacia.id));
+    const showSameLabel = Boolean(samePresentation && samePresentation.offers.length > 1);
+    const tarjetas = cardOffers.map(offer =>
+      offerCard(offer, hours[offer.farmacia.id] ?? null, showSameLabel ? SAME_PRESENTATION_LABEL : undefined),
+    );
+    const seeAllTerm = ficha?.principioActivo ?? cleanTerm;
+    const verTodas = seeAllTerm && tarjetas.length > 0
+      ? { texto: 'Ver todas en Buscar medicamentos', url: `/search?q=${encodeURIComponent(seeAllTerm)}` }
+      : undefined;
+
+    if (!ficha) {
+      // Compatibilidad: revisar catálogo heredado F06.1 si no hubo ficha nueva.
+      const legacy = this.sources.lookup(cleanTerm ?? request.consulta, now);
+      if (legacy) {
+        return this.source(request, decision.term, reply);
+      }
+      const displayName = capital(cleanTerm || 'este medicamento');
+      if (tarjetas.length > 0) {
+        const count = `${eligibleOffers.length} ${eligibleOffers.length === 1 ? 'oferta publicada' : 'ofertas publicadas'}`;
+        const comparisonNote = samePresentation && samePresentation.offers.length > 1
+          ? ` Comparación de precios de la misma presentación (${samePresentation.presentacionLabel}); consulta al químico farmacéutico antes de cambiar de producto.`
+          : '';
+        return reply(
+          'BUSQUEDA_PUBLICA',
+          `Todavía no dispongo de una ficha revisada para «${displayName}», pero aquí tienes precios referenciales y farmacias disponibles en la base de datos (${count}).${comparisonNote} Confirma precio y existencias con la farmacia.`,
+          cleanTerm ? { intencion: 'PRECIO', medicamento: cleanTerm } : {},
+          { tarjetas, verTodas, fuentes: offerSources(eligibleOffers), proveedor: decision.providerUsed ?? 'mock' },
+        );
+      }
+      if (cleanTerm) {
+        const ask: Ask = { intent: 'PRECIO', consulta: request.consulta, term: cleanTerm, strength: reading.strength, form: reading.form, place: null };
+        const fallbackNotFound = await this.notFound(ask, {}, reply);
+        return {
+          ...fallbackNotFound,
+          respuesta: `Todavía no dispongo de una ficha revisada ni de ofertas publicadas para «${displayName}». Revisa cómo está escrito o usa Buscar medicamentos.`,
+        };
+      }
+      return reply('ABSTENCION', ABSTAIN, request.contexto ?? {});
+    }
+
+    const bestOffer = cardOffers[0] ?? null;
+    const nonClinical: NonClinicalMedicationSummary = {
+      recetaLabel: `${RECETA_LABEL[ficha.requiereReceta]}. ${ficha.notaReceta}`,
+      consejoAlmacenamiento: (ficha.consejoAlmacenamiento || DEFAULT_STORAGE_ADVICE).trim(),
+      ofertaMasEconomica: bestOffer
+        ? {
+            farmaciaNombre: bestOffer.farmacia.nombre,
+            productoNombre: `${bestOffer.medicamento.nombreComercial} ${bestOffer.medicamento.concentracion}`.trim(),
+            precioTexto: soles(bestOffer.precioReferencialCentavos),
+            horarioHoy: hours[bestOffer.farmacia.id] ?? null,
+          }
+        : null,
+      comparacionMismaPresentacion: samePresentation && samePresentation.offers.length > 1
+        ? {
+            presentacionLabel: samePresentation.presentacionLabel,
+            cantidadOpciones: samePresentation.offers.length,
+            menorPrecioTexto: soles(samePresentation.offers[0].precioReferencialCentavos),
+            farmaciaMenorPrecio: samePresentation.offers[0].farmacia.nombre,
+            horarioHoy: hours[samePresentation.offers[0].farmacia.id] ?? null,
+          }
+        : null,
+    };
+
+    const focus = /advertencias?|precauciones?/iu.test(request.consulta)
+      ? 'warnings'
+      : /receta|venta libre/iu.test(request.consulta)
+      ? 'prescription'
+      : 'general';
+
+    let respuesta = formatMedicationFichaLiteral(ficha, nonClinical, focus);
+    let proveedor: 'mock' | 'gemini' = 'mock';
+
+    if (!hasPii && this.provider.composeFromFicha) {
+      const composed = await bounded(
+        this.provider.composeFromFicha(request.consulta, ficha, nonClinical),
+        this.#providerTimeoutMs,
+      ).catch(() => null);
+      if (composed) {
+        const hasStorageMention = /almacen|conserva|vencimiento|caducidad|lugar fresco/iu.test(composed);
+        const finalText = hasStorageMention ? composed : `${composed}\n${nonClinical.consejoAlmacenamiento}`;
+        const postCheck = validateGeneratedTextSafety(finalText, { maxLength: 1_800, ignoreProductStrength: true });
+        if (postCheck.ok) {
+          respuesta = finalText;
+          proveedor = 'gemini';
+        }
+      }
+    }
+
+    const fichaCitation: ConversationCitation = {
+      tipo: 'FICHA',
+      titulo: ficha.nombreVisible,
+      referencia: ficha.fuenteReferencia,
+      revisadoPor: ficha.revisadoPor,
+      revisadoEl: ficha.revisadoEl,
+      ...(ficha.vigenteHasta ? { vigenteHasta: ficha.vigenteHasta } : {}),
+    };
+    const allSources = [fichaCitation, ...offerSources(eligibleOffers)].slice(0, 20);
+    const contexto: ConversationContext = /^[\p{L}\p{N}][\p{L}\p{N} ]{1,59}$/u.test(ficha.principioActivo)
+      ? { medicamento: ficha.principioActivo }
+      : {};
+
+    return reply('INFORMATIVA', respuesta, contexto, {
+      proveedor,
+      tarjetas,
+      verTodas,
+      fuentes: allSources,
+    });
+  }
 
   private place(name: string | null, context: ConversationContext | null): Place | null {
     const district = placeByName(name ?? context?.distrito);
@@ -249,7 +495,8 @@ export class ConverseAssistant {
     const referenceIds = new Set(group.offers.map(offer => offer.medicamento.id));
     const principle = normalizeSearchText(group.principio); const strength = normalizeSearchText(group.concentracion);
     const result = await bounded(this.tools.search(group.principio, { order: 'precio_asc' }));
-    const compatible = result.ofertas.filter(offer => !referenceIds.has(offer.medicamento.id)
+    const compatible = result.ofertas.filter(offer => isEligiblePublicOffer(offer)
+      && !referenceIds.has(offer.medicamento.id)
       && normalizeSearchText(offer.medicamento.principioActivo) === principle
       && normalizeSearchText(offer.medicamento.concentracion) === strength
       && offerDosageForm(offer) === group.form);

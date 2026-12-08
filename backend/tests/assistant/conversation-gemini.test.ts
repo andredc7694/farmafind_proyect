@@ -11,7 +11,7 @@ describe('adaptador Gemini inactivo', () => {
       { text: JSON.stringify({ intent: 'PUBLIC_SEARCH', term: 'Producto ficticio' }) },
     ] } }] }), { status: 200 }));
     const provider = new GeminiConversationProvider(config, transport as typeof fetch);
-    expect(await provider.classify('Buscar Producto ficticio')).toEqual({ intent: 'PUBLIC_SEARCH', term: 'Producto ficticio' });
+    expect(await provider.classify('Buscar Producto ficticio')).toMatchObject({ intent: 'PUBLIC_SEARCH', term: 'Producto ficticio' });
     expect(transport).toHaveBeenCalledOnce();
     expect(transport.mock.calls[0][0]).toBe('https://generativelanguage.googleapis.com/v1beta/models/gemini-test:generateContent');
     await expect(provider.classify('otra')).rejects.toThrow('cuota');
@@ -32,7 +32,7 @@ describe('adaptador Gemini inactivo', () => {
         { text: JSON.stringify({ intent: 'HELP', term: null }) },
       ] } }] }), { status: 200 }));
     const provider = new GeminiConversationProvider({ ...config, maxCalls: 2 }, transport as typeof fetch);
-    expect(await provider.classify('Ayuda ficticia')).toEqual({ intent: 'HELP', term: null });
+    expect(await provider.classify('Ayuda ficticia')).toMatchObject({ intent: 'HELP', term: null });
     expect(transport).toHaveBeenCalledTimes(2);
   });
 
@@ -49,23 +49,27 @@ describe('adaptador Gemini inactivo', () => {
   it('prepara fallback determinista ante fallo o salida externa inválida sin activar Gemini', async () => {
     const fallback = new MockConversationProvider();
     const failed = new FallbackConversationProvider({ classify: vi.fn().mockRejectedValue(new Error('TEST')) }, fallback);
-    expect(await failed.classify('Ayuda')).toEqual(await fallback.classify('Ayuda'));
+    expect(await failed.classify('Ayuda')).toMatchObject(await fallback.classify('Ayuda'));
     const invalid = new FallbackConversationProvider({ classify: vi.fn().mockResolvedValue({ intent: 'PRESCRIBIR', term: null }) }, fallback);
-    expect(await invalid.classify('busca producto ficticio')).toEqual(await fallback.classify('busca producto ficticio'));
+    expect(await invalid.classify('busca producto ficticio')).toMatchObject(await fallback.classify('busca producto ficticio'));
   });
 
   it('limita concurrencia y registra solo conteos de uso, sin conservar consultas', async () => {
-    let release!: (response: Response) => void;
-    const transport = vi.fn(() => new Promise<Response>(resolve => { release = resolve; }));
-    const provider = new GeminiConversationProvider({ ...config, maxCalls: 2, maxTotalTokens: 100 }, transport as typeof fetch);
+    const releases: Array<(response: Response) => void> = [];
+    const transport = vi.fn(() => new Promise<Response>(resolve => { releases.push(resolve); }));
+    const provider = new GeminiConversationProvider({ ...config, maxCalls: 2, maxTotalTokens: 100, maxConcurrency: 2 }, transport as typeof fetch);
     const first = provider.classify('Buscar producto ficticio');
-    await expect(provider.classify('Otra consulta ficticia')).rejects.toThrow('ocupado');
-    release(new Response(JSON.stringify({ usageMetadata: { totalTokenCount: 100 },
+    const second = provider.classify('Otra consulta ficticia');
+    await expect(provider.classify('Tercera consulta concurrente')).rejects.toThrow('ocupado');
+    releases[0](new Response(JSON.stringify({ usageMetadata: { totalTokenCount: 60 },
       candidates: [{ content: { parts: [{ text: JSON.stringify({ intent: 'PUBLIC_SEARCH', term: 'ficticio' }) }] } }] })));
-    await expect(first).resolves.toEqual({ intent: 'PUBLIC_SEARCH', term: 'ficticio' });
-    expect(provider.getUsage()).toEqual({ requests: 1, totalTokens: 100 });
+    releases[1](new Response(JSON.stringify({ usageMetadata: { totalTokenCount: 40 },
+      candidates: [{ content: { parts: [{ text: JSON.stringify({ intent: 'PUBLIC_SEARCH', term: 'ficticio' }) }] } }] })));
+    await expect(first).resolves.toMatchObject({ intent: 'PUBLIC_SEARCH', term: 'ficticio' });
+    await expect(second).resolves.toMatchObject({ intent: 'PUBLIC_SEARCH', term: 'ficticio' });
+    expect(provider.getUsage()).toMatchObject({ requests: 2, totalTokens: 100, activeRequests: 0 });
     await expect(provider.classify('Nueva consulta ficticia')).rejects.toThrow('Presupuesto');
-    expect(transport).toHaveBeenCalledOnce();
+    expect(transport).toHaveBeenCalledTimes(2);
   });
 
   it('falla cerrado si el proveedor omite los tokens consumidos bajo presupuesto estricto', async () => {
@@ -74,7 +78,7 @@ describe('adaptador Gemini inactivo', () => {
     ] } }] })));
     const provider = new GeminiConversationProvider({ ...config, maxCalls: 2, maxTotalTokens: 100 }, transport as typeof fetch);
     await expect(provider.classify('Ayuda ficticia')).rejects.toThrow('Proveedor no disponible');
-    expect(provider.getUsage()).toEqual({ requests: 1, totalTokens: 100 });
+    expect(provider.getUsage()).toMatchObject({ requests: 1, totalTokens: 100 });
     await expect(provider.classify('Otra ficticia')).rejects.toThrow('Presupuesto');
     expect(transport).toHaveBeenCalledOnce();
   });

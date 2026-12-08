@@ -1,5 +1,15 @@
 # Estado del proyecto FarmaFind
 
+## Spec 035 — FarmaIA con fichas revisadas (Etapa 2 implementada y verificada; 0 SQL nuevo) · 2026-12-08
+
+- **Rama y worktree:** `feat/035-farmaia-fichas` en `.cache/wt-035-farmaia-fichas` desde `main` (`c3f765e`).
+- **Aprobación registrada (`specs/035-farmaia-fichas/approval.md`):** Andre aprobó el 2026-12-08 la propuesta `v3.1.0` corregida (`a3ae707`), `D-01..D-04 = A`, `D-05 = B` y Etapa 2 (`T001`–`T024`) con PR, CI en verde y merge a `main` (sin despliegue ni cambios en `.env.production`).
+- **Gobernanza aplicada:** `.specify/memory/constitution.md` actualizada a `v3.1.0` (`2026-12-08`). **0 SQL nuevo** (`D-01 = A`); `backend/src/modules/asistente-ia/data/fichas-aprobadas.json` arranca vacío en producción (`D-04 = A`).
+- **Implementación (`T001`–`T023`):** política clínica de 3 niveles (`URGENT`/`REFUSE`/`ALLOW`, bloqueando dosis, diagnóstico, combinar medicamentos, embarazo/lactancia, niños/bebés, sustitución, tratamiento personal y prompt injection), chequeo automático sobre fichas y texto ampliado (permitiendo `"fuera del alcance de los niños"` en almacenamiento y bloqueando `"apto para niños"` / `"dáselo a tu hijo"`), comparador de misma presentación más económica desde BD sin `"Por completar"` ni `INACTIVO`, flujo de 26 borradores + 8 síntomas y adaptador `.xlsx` (`@excel.js/exceljs`) sin crear roles nuevos, concurrencia Gemini tope `2`/instancia + cuota diaria Redis + redacción acotada con post-chequeo y fallback literal, `ConverseAssistant` v2.2 y `ChatBubble.jsx` con `revisadoPor` y aviso fijo actualizado.
+- **Excel de borradores generado fuera del repo:** `C:\Users\andre\Documents\FarmaFind\farmaia-borradores-fichas-035.xlsx` (`26` medicamentos + `8` síntomas, `0` bloqueados, `0` publicados en catálogo).
+- **Verificación real (`specs/035-farmaia-fichas/evidence.md`):** `npm run check` OK (`382` archivos JS + TS estricto), `check:architecture --integrated` `0` violaciones, `npm run build` OK, contratos OpenAPI 4/4 OK, asistente backend + frontend **35/35 archivos (270/270 pruebas)**, `backend/tests/shared` **3/3**.
+- **Pendiente de autorización aparte:** revisión externa del Excel, importación de fichas aprobadas (`importar-fichas-excel.mjs`), aceptación humana y despliegue a producción (sin tocar `.env.production` ni activar facturación).
+
 ## Spec 034 — Importación directa al inventario (034a + 034b implementados y verificados) · 2026-12-08
 
 - **Rama y worktree:** `feat/034-importacion-directa` en `.cache/wt-034-importacion-directa` desde `main` (`a191280`).
@@ -101,6 +111,7 @@
 | 028 F08.3 Formularios dir. | ✔ 2026-11-28 | ✔ D-01..05 | ✔ | ✔ 20/20 | ✔ | ✔ | — | ✔ ACEPTO 2026-11-28 (#27) |
 | 029 F09.0 BD producción | ✔ 2026-11-29 | ✔ D-01..08 (6 SQL aprobados) | ✔ 2026-11-29 | ✔ 13/13 | — | ✔ Etapa 2A+2B | — | ✔ ACEPTO 2026-11-29 (#30) |
 | 034 Importación directa | ✔ 034a+034b | ✔ D-01..04 | ✔ 034a+034b | 27/29 (prod. pend.) | — | ✔ 034a+034b | — | 034a ACEPTADO · 034b en PR/CI |
+| 035 FarmaIA fichas | ✔ 2026-12-08 | ✔ D-01..04=A, D-05=B | ✔ 2026-12-08 | 23/24 (acept. y prod. pend.) | — | ✔ Etapa 2 (0 SQL) | — | PR/CI en curso (prod. pend.) |
 
 ## Estado de las funcionalidades
 | Fase | Estado |

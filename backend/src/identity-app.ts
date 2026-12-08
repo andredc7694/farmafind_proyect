@@ -84,6 +84,8 @@ import { selectGeocoder } from './modules/farmacias/infrastructure/configurable-
 import { loadExternalServicesConfig } from './shared/external-services/config.js';
 import { RedisDailyQuotaStore, type RedisLikeClient } from './shared/external-services/daily-quota.js';
 import { InMemoryReviewedSourceCatalog } from './modules/asistente-ia/infrastructure/reviewed-source-catalog.js';
+import { loadApprovedFichasCatalog } from './modules/asistente-ia/infrastructure/reviewed-ficha-catalog.js';
+import type { ReviewedFichaCatalog } from './modules/asistente-ia/application/conversation-ports.js';
 import { createConversationRouter } from './modules/asistente-ia/presentation/conversation-router.js';
 import { F03ConversationPublicTools } from './modules/asistente-ia/infrastructure/conversation-public-tools.js';
 import { ListNearbyPharmacies } from './modules/busqueda/application/list-nearby-pharmacies.js';
@@ -136,6 +138,8 @@ export interface LocalIdentityRuntimeConfig {
   pharmaciesTest?: true;
   /** Spec 031 (F09.2): modo producción real (cookieSecure=true, trust proxy=1, CORS estricto, Redis rate limit, sin flags TEST). */
   productionMode?: boolean;
+  /** Spec 035 (D-04 A): catálogo opcional TEST_ONLY solo fuera de producción. */
+  reviewedFichas?: ReviewedFichaCatalog;
   /** Sprint 2 (k6): límite público por IP y minuto SOLO para una copia temporal de carga en base TEST aislada.
    *  La DEMO y cualquier otro arranque no lo definen: siguen con 60/min (búsqueda y cercanas) y 120/min (sugerencias). */
   loadTestRateLimitPerMinute?: number;
@@ -296,11 +300,15 @@ export async function createLocalIdentityApp(config: LocalIdentityRuntimeConfig,
         }
         conversationProvider = selectConversationProvider({ ...externalCfg.ai, provider: 'mock' }, sharedQuota).provider;
       }
+      const approvedFichas = !isProduction && config.reviewedFichas
+        ? config.reviewedFichas
+        : loadApprovedFichasCatalog({ productionMode: isProduction });
       app.use('/api/v1', createConversationRouter(new ConverseAssistant(conversationProvider,
         new InMemoryReviewedSourceCatalog([]), new F03ConversationPublicTools(publicGateway,
           // F06.2: lugar (F07) y horario público (F07.1) solo con F07 activo; siempre lectura pública.
           geoRepository ? new ListNearbyPharmacies(geoRepository) : undefined,
-          (effectiveGeoTest || isProduction) ? new ReadPublicOpeningHours(new PgPublicOpeningHours(tenantPool), new RedisOpeningHoursCache(redisClient)) : undefined))));
+          (effectiveGeoTest || isProduction) ? new ReadPublicOpeningHours(new PgPublicOpeningHours(tenantPool), new RedisOpeningHoursCache(redisClient)) : undefined),
+        () => new Date(), approvedFichas, Math.min(10_000, externalCfg.ai.timeoutMs + 500))));
     }
     if (effectiveGeoTest || isProduction) {
       const locationManagement = new ManagePharmacyLocation(new PgLocationUnitOfWork(tenantTransactions), invalidator);

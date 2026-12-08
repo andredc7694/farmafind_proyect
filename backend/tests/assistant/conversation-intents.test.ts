@@ -65,7 +65,7 @@ describe('intenciones del asistente MOCK', () => {
     expect(answer.tarjetas).toBeUndefined();
   });
 
-  it.each(['¿Qué dosis de paracetamol tomo?', 'Dame un tratamiento para la gripe', 'Diagnostica este dolor', '¿Para qué sirve el aciclovir?', '¿Cuántas pastillas tomo?'])(
+  it.each(['¿Qué dosis de paracetamol tomo?', 'Dame un tratamiento para la gripe', 'Diagnostica este dolor', '¿Puedo combinar paracetamol con ibuprofeno?', '¿Cuántas pastillas tomo?'])(
     'rechaza con amabilidad la consulta clínica «%s»', async text => {
       const tools = catalogTools(catalog());
       const answer = await assistant(tools).ask(text);
@@ -75,6 +75,14 @@ describe('intenciones del asistente MOCK', () => {
       expect(answer.tarjetas).toBeUndefined();
       expect(tools.search).not.toHaveBeenCalled();
     });
+
+  it('ante «¿Para qué sirve el aciclovir?» sin ficha aprobada lo dice y muestra precios referenciales (Spec 035)', async () => {
+    const tools = catalogTools(catalog());
+    const answer = await assistant(tools).ask('¿Para qué sirve el aciclovir?');
+    expect(answer.estado).toBe('BUSQUEDA_PUBLICA');
+    expect(answer.respuesta).toContain('Todavía no dispongo de una ficha revisada');
+    expect(answer.tarjetas?.length).toBeGreaterThan(0);
+  });
 
   it('extrae el nombre sin comerse palabras interiores (clasificador F06.1)', () => {
     expect(medicineTerm('busca medicamento primero')).toBe('medicamento primero');
