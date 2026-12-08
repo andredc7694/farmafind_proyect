@@ -2,19 +2,25 @@ import type { ConversationProvider } from '../application/conversation-ports.js'
 import type { AiServiceConfig } from '../../../shared/external-services/config.js';
 import type { DailyQuotaStore } from '../../../shared/external-services/daily-quota.js';
 import { FallbackConversationProvider } from './fallback-conversation-provider.js';
-import { GeminiConversationProvider } from './gemini-conversation-provider.js';
+import {
+  formatGeminiFallbackLog,
+  GeminiConversationProvider,
+  type GeminiFallbackEvent,
+} from './gemini-conversation-provider.js';
 import { MockConversationProvider } from './mock-conversation-provider.js';
 
 /**
  * Selector de proveedor conversacional (Spec 030 / Spec 035 — D-05 B):
  * - Apagado por defecto ('mock') o sin GEMINI_API_KEY -> MockConversationProvider (US$0).
  * - Encendido ('gemini') -> FallbackConversationProvider(GeminiConversationProvider, MockConversationProvider)
- *   con tope de concurrencia por instancia (default 2) y límites diarios compartidos en Redis (fail-closed).
+ *   con tope de concurrencia por instancia (default 2), límites diarios compartidos en Redis (fail-closed)
+ *   y registro seguro (sin secretos ni datos personales) de cada caída a fallback.
  */
 export function selectConversationProvider(
   config: AiServiceConfig,
   quotaStore: DailyQuotaStore,
   transport: typeof fetch = fetch,
+  onFallback: (event: GeminiFallbackEvent) => void = event => console.warn(formatGeminiFallbackLog(event)),
 ): { readonly provider: ConversationProvider; readonly mode: 'mock' | 'gemini' } {
   const mock = new MockConversationProvider();
   if (config.provider !== 'gemini' || !config.apiKey) {
@@ -29,8 +35,9 @@ export function selectConversationProvider(
       maxTotalTokens: config.dailyTokenLimit,
       maxConcurrency: config.maxConcurrency,
       quotaStore,
+      onFallback,
     },
     transport,
   );
-  return { provider: new FallbackConversationProvider(gemini, mock), mode: 'gemini' };
+  return { provider: new FallbackConversationProvider(gemini, mock, onFallback), mode: 'gemini' };
 }

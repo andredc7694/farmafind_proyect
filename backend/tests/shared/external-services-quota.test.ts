@@ -40,6 +40,8 @@ describe('Spec 030 — configuración y cuota diaria compartida (multi-instancia
     expect(cfg.maps.defaultCity).toBe('huamanga');
     expect(cfg.maps.dailyLimit).toBe(500);
     expect(cfg.ai.provider).toBe('mock');
+    expect(cfg.ai.model).toBe('gemini-3.5-flash-lite');
+    expect(cfg.importAi.model).toBe('gemini-3.5-flash-lite');
     expect(cfg.ai.dailyCallLimit).toBe(250);
     expect(cfg.ai.dailyTokenLimit).toBe(100_000);
   });
