@@ -5,18 +5,22 @@ info:
   description: >-
     Enmienda versionada (F061-FR-020) sobre el contrato F06.2 2.1. El servidor sigue SIN estado (no guarda
     conversaciones ni historial). Orden fijo: urgencia (sola, SAMU 106/116/105) -> rechazo clínico duro
-    (diagnóstico, dosis, prescripción, sustitución, embarazo, lactancia, niños/bebés, tratamiento personal,
-    prompt injection) -> detección PII (bloquea envío a Gemini) -> intención -> ficha aprobada / texto fijo
-    de síntoma / ofertas públicas F03/F07. A Gemini solo se envían la pregunta filtrada y la ficha aprobada.
+    (diagnóstico, dosis, prescripción, combinar medicamentos, sustitución, embarazo, lactancia, niños/bebés,
+    tratamiento personal, prompt injection) -> detección PII (bloquea envío a Gemini) -> intención -> ficha
+    aprobada + información general no clínica (misma presentación más económica desde BD sin «Por completar»
+    ni desactivados, almacenamiento/vencimiento, condición de receta y horario público) / texto fijo de
+    síntoma / ofertas públicas F03/F07. A Gemini solo se envían la pregunta filtrada y la ficha aprobada.
 paths:
   /api/v1/asistente/conversaciones:
     post:
       summary: Consulta conversacional educativa y de búsqueda pública
       description: >-
         Responde preguntas educativas sobre medicamentos con ficha aprobada (redactadas con Gemini sobre la
-        ficha o en texto literal ante fallo/cuota) acompañadas de precios referenciales y farmacias desde
-        PostgreSQL; síntomas comunes con texto fijo revisado; medicamentos sin ficha aprobada declarando esa
-        ausencia y mostrando solo precios y farmacias; y búsquedas F06.2 existentes.
+        ficha o en texto literal ante fallo/cuota/post-chequeo) acompañadas de información general no clínica
+        (comparación de precios de misma presentación desde PostgreSQL sin «Por completar» ni desactivados,
+        consejo de almacenamiento/vencimiento, condición de receta y horario público); síntomas comunes con
+        texto fijo revisado; medicamentos sin ficha aprobada declarando esa ausencia y mostrando solo precios
+        y farmacias; y búsquedas F06.2 existentes.
       requestBody:
         required: true
         content:

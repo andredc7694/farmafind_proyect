@@ -26,13 +26,14 @@
 | G | `Cuando consultar` | Borrador / Revisor | Sí (20..500 chars) | Cuándo acudir al médico o químico farmacéutico |
 | H | `Requiere receta` | Borrador / Revisor | Sí (`SI` / `NO` / `SEGUN_PRESENTACION`) | Condición general de receta |
 | I | `Nota de receta` | Borrador / Revisor | Sí (10..240 chars) | Explicación breve de receta |
-| J | `Fuente de referencia` | Borrador / Revisor | Sí (5..240 chars) | Fuente farmacéutica verificable |
-| K | `Chequeo automatico` | Sistema | Informativo | Estado previo al exportar (`APTO_BORRADOR`) |
-| L | `Decision (OK / Correccion)` | **Revisor externo** | **Sí (`OK`)** | Lista desplegable: `OK` o `Correccion`. Cualquier otro valor o vacío NO se aprueba |
-| M | `Observaciones / Correccion` | **Revisor externo** | No | Notas del revisor cuando pide corrección |
-| N | `Revisado por` | **Revisor externo** | **Sí (3..120 chars)** | Nombre completo y/o colegiatura del profesional |
-| O | `Fecha revision (AAAA-MM-DD)` | **Revisor externo** | **Sí (fecha válida)** | Fecha real de revisión (no futura) |
-| P | `Vigente hasta (AAAA-MM-DD)` | **Revisor externo** | No | Fecha opcional de vigencia |
+| J | `Consejo de almacenamiento y vencimiento` | Borrador / Revisor | Sí (20..300 chars) | Consejo general no clínico de conservación y revisión de fecha de vencimiento |
+| K | `Fuente de referencia` | Borrador / Revisor | Sí (5..240 chars) | Fuente farmacéutica verificable |
+| L | `Chequeo automatico` | Sistema | Informativo | Estado previo al exportar (`APTO_BORRADOR`) |
+| M | `Decision (OK / Correccion)` | **Revisor externo** | **Sí (`OK`)** | Lista desplegable: `OK` o `Correccion`. Cualquier otro valor o vacío NO se aprueba |
+| N | `Observaciones / Correccion` | **Revisor externo** | No | Notas del revisor cuando pide corrección |
+| O | `Revisado por` | **Revisor externo** | **Sí (3..120 chars)** | Nombre completo y/o colegiatura del profesional |
+| P | `Fecha revision (AAAA-MM-DD)` | **Revisor externo** | **Sí (fecha válida)** | Fecha real de revisión (no futura) |
+| Q | `Vigente hasta (AAAA-MM-DD)` | **Revisor externo** | No | Fecha opcional de vigencia |
 
 ---
 
@@ -62,5 +63,5 @@
 2. Evalúa fila por fila:
    - Si `Decision (OK / Correccion)` no es exactamente `OK` (insensible a mayúsculas/espacios): **se omite** y se reporta como `NO_APROBADA` (`CORRECCION` o `SIN_DECISION`).
    - Si falta `Revisado por` o `Fecha revision` (o fecha inválida/futura): **se rechaza** la fila y se reporta el motivo.
-   - Si el texto final (incluso tras ediciones del revisor) falla `validateFichaSafety()` (dosis, diagnóstico, promesa de curación o campo vacío): **se rechaza** la fila con la regla exacta disparada.
+   - Si el texto final (incluso tras ediciones del revisor, incluido el consejo de almacenamiento) falla `validateFichaSafety()` (dosis, diagnóstico, combinar medicamentos, recomendación para niños/embarazadas, promesa de curación o campo vacío): **se rechaza** la fila con la regla exacta disparada.
 3. Solo las filas que superan todos los controles se escriben con `estado: 'APROBADA'` y `alcance: 'PRODUCTION'` en `fichas-aprobadas.json`, emitiendo un resumen verificable (`aprobadas`, `enCorreccion`, `rechazadasPorChequeo`, `sinDecision`).

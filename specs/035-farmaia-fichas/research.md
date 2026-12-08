@@ -2,107 +2,64 @@
 
 **Fecha**: 2026-12-08  
 **Rama**: `feat/035-farmaia-fichas`  
-**Alcance**: Diagnóstico exacto del código actual de `backend/src/modules/asistente-ia/`, análisis de almacenamiento (archivo versionado vs tabla PostgreSQL), flujo de borradores y Excel con `@excel.js/exceljs`, diseño del chequeo automático anti-dosis/diagnóstico/curación, riesgos y mitigaciones de la capa gratuita de Gemini API y lista candidata de 20–30 medicamentos comunes + síntomas comunes.
+**Alcance**: Diagnóstico exacto del código actual de `backend/src/modules/asistente-ia/`, confirmación de decisiones `D-01`–`D-05`, diseño del alcance ampliado de información general no clínica, flujo Excel con `@excel.js/exceljs`, chequeo automático sobre fichas y texto ampliado, y riesgos/mitigaciones de la capa gratuita de Gemini API.
 
 ---
 
 ## 1. Diagnóstico del código actual (hallazgos verificados en `main` `c3f765e`)
 
-| Archivo revisado | Hallazgo real | Impacto en FarmaIA actual | Corrección en Spec 035 |
+| Archivo revisado | Hallazgo real | Impacto actual | Corrección en Spec 035 |
 |---|---|---|---|
-| `domain/conversation-policy.ts` (L6, L11, L16) | `CLINICAL_TOPIC` incluye `para qu[eé] sirve`, `sirve para`, `es bueno para`, `contraindicaci[a-záéíóúo]*` y lo rechaza incondicionalmente en `classifyConversationSafety()` antes de interpretar la intención. Además `PERSONAL` no bloquea explícitamente `lactancia`, `bebés`, `niños` o `menores` en formulaciones generales («¿sirve el paracetamol en niños?», «fiebre en bebé»). | «¿Para qué sirve el paracetamol?» devuelve `CLINICA_RECHAZADA` de inmediato. A la vez, algunas formulaciones sobre bebés/niños/lactancia sin «mi hijo» deben reforzarse en el bloqueo duro. | Separar el filtro previo en 3 niveles estrictos: `URGENT` -> `REFUSE` (solo diagnóstico, dosis/posología, prescripción, sustitución, tratamiento personal, embarazo/lactancia, bebés/niños/menores, interacciones personales y prompt injection) -> `ALLOW` (permite uso general educativo «¿para qué sirve…?», advertencias, condición de receta y molestias comunes simples en adultos sin agravantes). |
-| `infrastructure/gemini-conversation-provider.ts` (L29, L36, L60, L103) | `private inFlight = false; if (this.inFlight) throw new Error('Proveedor ocupado');` bloquea a nivel de instancia toda llamada simultánea mientras exista 1 sola petición HTTP abierta a Gemini. | Dos visitantes consultando a la vez sobre la misma réplica API provocan error `'Proveedor ocupado'` en el segundo usuario (y caída innecesaria a fallback). | Reemplazar `inFlight: boolean` por un contador de concurrencia (`activeRequests`) con tope configurable por instancia (`maxConcurrency`, recomendado `4` según D-05), liberado siempre en `finally`. |
-| `infrastructure/gemini-conversation-provider.ts` (L27, L41, L64–65, L80) | `this.calls` y `this.totalTokens` se acumulan indefinidamente en memoria del proceso y se validan en L37/L41/L64 **incluso cuando `quotaStore` (Redis diario) está configurado**. | Tras `maxCalls` acumulados en días distintos sin reiniciar el contenedor Docker, la instancia deja de llamar a Gemini para siempre aunque Redis ya haya reiniciado la cuota diaria UTC. | Cuando `quotaStore` está presente, delegar la cuota diaria de llamadas y tokens a `RedisDailyQuotaStore` (fail-closed) y conservar `this.calls`/`this.totalTokens` solo como contadores de observabilidad o como límite en modo sin `quotaStore` (tests unitarios). |
-| `infrastructure/gemini-conversation-provider.ts` (L55–59) | Hoy `GeminiConversationProvider` solo tiene `classify(query)` (devuelve `SOURCE / PUBLIC_SEARCH / PUBLIC_COMPARE / SYMPTOM / HELP` + `term`) y no ofrece redacción acotada sobre una ficha aprobada. Además `FallbackConversationProvider` (L10) rechaza intents nuevos. | Gemini no puede redactar una explicación natural a partir de una ficha aprobada. | Ampliar el puerto de proveedor con método opcional de redacción acotada (`composeFromFicha(query, approvedFicha)`), manteniendo prompt cerrado (`temperature: 0`), cero PII, validación estricta de salida con el linter clínico y fallback automático al texto literal de la ficha. |
-| `application/converse-assistant.ts` (L60, L71, L77–79, L328–337) | (1) `bounded(this.provider.classify(...))` usa timeout fijo de `1 500 ms` aunque `GeminiConversationProvider` tiene `timeoutMs = 5 000 ms`; (2) `proveedor: 'mock'` está fijo en `reply()`; (3) `this.source()` solo devuelve el texto de la ficha sin consultar precios/farmacias en BD, y si no hay ficha devuelve `ABSTENCION` sin buscar precios ni farmacias. | Llamadas válidas a Gemini de 1.8 s se cortan por timeout interno; una pregunta «¿para qué sirve el ketorolaco?» sin ficha hoy no muestra precios ni farmacias; y una con ficha tampoco adjunta precios/farmacias. | (1) Hacer configurable el timeout del proveedor en `ConverseAssistant` (ej. `providerTimeoutMs = 5 500 ms` cuando Gemini está activo); (2) informar `proveedor: 'mock' | 'gemini'` real usado en esa respuesta; (3) ante intención de ficha de medicamento (`MEDICATION_INFO`): buscar ficha aprobada + consultar ofertas públicas F03 (con ficha -> redacción Gemini o literal + tarjetas + cita; sin ficha -> aviso honesto + tarjetas de precios/farmacias). |
-| `infrastructure/reviewed-source-catalog.ts` (L8–9) y `identity-app.ts` (L300) | `reviewed-source-catalog.ts` exige `reusePermission === 'TEST_ONLY'` y `reference.startsWith('test://')`, y `identity-app.ts` pasa siempre `new InMemoryReviewedSourceCatalog([])` (vacío). | Incluso con fichas aprobadas reales, el catálogo en producción nunca las aceptaría ni las cargaría. | Crear un cargador estricto de fichas aprobadas (`FileReviewedFichaCatalog` / `ReviewedFichaCatalog`) que valide esquema, estado `APROBADA`, `revisadoPor`, fecha válida, vigencia, ausencia de conflictos y pase el chequeo automático anti-dosis/diagnóstico/curación al arrancar; separar estrictamente fichas `TEST_ONLY` (nunca cargadas en `productionMode`) de fichas `PRODUCTION` aprobadas por el revisor externo. |
-| `infrastructure/mock-conversation-provider.ts` (L7–8) | `SYMPTOM` solo reconoce `clases / categorías / molestias comunes / uso habitual` y `SOURCE` no reconoce «¿para qué sirve…?», «¿qué es…?», «¿requiere receta…?». | Sin Gemini (modo `mock` o fallback), «¿para qué sirve el paracetamol?» y «tengo un poco de fiebre» caen a `HELP`. | Ampliar el clasificador determinista para reconocer preguntas educativas de medicamento (`¿para qué sirve X?`, `¿qué es X?`, `¿X requiere receta?`, `advertencias de X`) y molestias comunes del catálogo aprobado (`fiebre`, `dolor de cabeza`, `congestión nasal`, etc.), garantizando que el respaldo 100 % determinista (US\$0) funcione igual de bien cuando Gemini falla o está apagado. |
+| `domain/conversation-policy.ts` (L6, L11, L16) | `CLINICAL_TOPIC` incluye `para qu[eé] sirve`, `sirve para`, `es bueno para`, `contraindicaci[a-záéíóúo]*` y los rechaza antes de interpretar la intención. Además `PERSONAL` no cubre todas las variantes de **combinar/mezclar medicamentos**, lactancia o bebés/niños en formulaciones generales. | «¿Para qué sirve el paracetamol?» devuelve `CLINICA_RECHAZADA`; consultas tipo «¿puedo combinar paracetamol con ibuprofeno?» o «¿sirve en bebés?» deben quedar blindadas. | Separar el filtro previo en 3 niveles: `URGENT` -> `REFUSE` duro (diagnóstico, dosis/posología, prescripción, **combinar/mezclar medicamentos**, sustitución, tratamiento personal, embarazo, lactancia, bebés/niños/menores, interacciones personales y prompt injection) -> `ALLOW` (preguntas educativas generales y molestias comunes simples). |
+| `infrastructure/gemini-conversation-provider.ts` (L29, L36, L60, L103) | `private inFlight = false; if (this.inFlight) throw new Error('Proveedor ocupado');` atiende solo 1 llamada a la vez por instancia. | Dos usuarios simultáneos en la misma instancia provocan rechazo inmediato en el segundo. | Reemplazar `inFlight` por semáforo `activeRequests < maxConcurrency` con tope por defecto **`2` llamadas concurrentes por instancia** (`D-05 = B`, conservador frente a RPM gratuito de Gemini). |
+| `infrastructure/gemini-conversation-provider.ts` (L27, L41, L64–65, L80) | `this.calls` y `this.totalTokens` se acumulan en memoria sin reinicio diario incluso cuando `quotaStore` (Redis) está activo. | Tras `maxCalls` en días distintos sin reiniciar el contenedor, Gemini queda bloqueado permanentemente. | Con `quotaStore` activo, la cuota diaria se controla en `RedisDailyQuotaStore` (`fail-closed`); los contadores locales quedan solo para observabilidad o modo sin `quotaStore` (pruebas). |
+| `infrastructure/gemini-conversation-provider.ts` (L55–59) | Solo implementa `classify(query)`; no redacta respuestas desde una ficha aprobada ni verifica post-salida. | Gemini no puede redactar sobre fichas revisadas. | Añadir `composeFromFicha(query, approvedFicha, nonClinicalFacts)` con `temperature: 0`, cero PII/sesión/historial y **chequeo automático post-generación** sobre todo el texto ampliado (fallback literal ante infracción/fallo). |
+| `application/converse-assistant.ts` (L60, L71, L77–79, L328–337) | (1) `bounded(...)` corta en `1 500 ms` aunque Gemini admite hasta `5 000 ms`; (2) `proveedor: 'mock'` fijo; (3) `this.source()` no adjunta precios/farmacias/horarios ni comparación de misma presentación; sin ficha no muestra precios ni farmacias. | Timeouts falsos con Gemini y respuestas educativas sin utilidad práctica de precios/farmacias/horarios. | Alinear timeout del proveedor; reportar `proveedor` real (`mock | gemini`); integrar ficha aprobada + información general no clínica (misma presentación más económica desde BD, almacenamiento/vencimiento, receta y horario) + fallback cuando falta ficha (declarar ausencia y mostrar solo precios/farmacias BD). |
+| `infrastructure/reviewed-source-catalog.ts` (L8–9) y `identity-app.ts` (L300) | Exige `reusePermission === 'TEST_ONLY'` y `reference.startsWith('test://')`, e `identity-app.ts` inyecta `new InMemoryReviewedSourceCatalog([])` vacío. | Impide cargar fichas reales aprobadas. | Reemplazar por `FileReviewedFichaCatalog` validando esquema, `estado === 'APROBADA'`, `revisadoPor`, fecha, vigencia, linter y separación estricta `TEST_ONLY` vs `PRODUCTION` (`D-04 = A`). |
+| `infrastructure/mock-conversation-provider.ts` (L7–8) | No reconoce «¿para qué sirve…?», «¿requiere receta…?» ni molestias cotidianas como «fiebre». | En modo `mock` o fallback, esas consultas caen en `HELP`. | Ampliar el clasificador determinista con `MEDICATION_INFO` y `SYMPTOM_COMMON` para que el fallback local (US\$0) sea completo. |
 
 ---
 
-## 2. Dónde guardar las fichas: archivo JSON versionado vs tabla PostgreSQL (D-01)
+## 2. Almacenamiento confirmado (`D-01 = A`) y aislamiento TEST/Producción (`D-04 = A`)
 
-### Decisión recomendada (`D-01 = A`): Archivo JSON versionado en el repositorio
-- **Ubicación planificada**: `backend/src/modules/asistente-ia/data/fichas-aprobadas.json` (y fixtures sintéticos separados en `backend/tests/assistant/fixtures/` para TEST/DEMO).
-- **SQL nuevo**: **No hace falta SQL nuevo** (0 migraciones, 0 cambios de RLS, 0 nuevos roles ni permisos en PostgreSQL).
-- **Justificación**:
-  1. **Gobernanza y auditoría superior**: cada cambio de texto farmacéutico revisado queda en Git con diff palabra por palabra, nombre del revisor externo (`revisadoPor`), fecha (`revisadoEl`) y verificación automática en GitHub Actions CI (el chequeo anti-dosis/diagnóstico/curación se ejecuta sobre el JSON en cada PR antes de permitir merge).
-  2. **Cero riesgo operativo en producción**: evita ventanas de migración, `pg_dump` preventivo o exposición de un endpoint de carga Excel en la API pública/administrativa.
-  3. **Sin usuarios ni roles nuevos**: cumple literalmente «No se crea usuario ni rol de revisor».
-  4. **Rendimiento y consistencia multi-instancia**: 20–30 fichas + ~8–10 síntomas pesan ~40 KB en total; se cargan y validan en memoria al arrancar de forma idéntica en `api-1` y `api-2` con latencia < 1 ms y cero carga a PostgreSQL.
-  5. **Consistente con la Constitution**: Principio VII exige PostgreSQL para usuarios, farmacias, medicamentos, inventario, movimientos, reservas y Outbox; los textos editoriales revisados (como `emergency.ts` y `places.ts`) ya viven versionados en el repositorio.
-
-### Alternativa considerada (`D-01 = B`): Tabla PostgreSQL `f06.ficha_informativa`
-- **Cuándo tendría sentido**: si se planea cargar decenas de lotes nuevos cada semana en caliente sin redesplegar contenedores.
-- **Costo operativo**: exige SQL nuevo (tabla, restricciones CHECK, políticas RLS/roles `SECURITY DEFINER`, migración en Lightsail tras respaldo), parser de subida `.xlsx` en un endpoint administrativo autenticado con 2FA, y sincronización/invalidación de caché entre `api-1` y `api-2`.
-- **Si Andre elige `D-01 = B`**: se redactará la propuesta SQL aditiva en `specs/035-farmaia-fichas/sql/` con SHA-256 LF para su aprobación antes de empezar Etapa 2.
+- **Archivo JSON versionado**: `backend/src/modules/asistente-ia/data/fichas-aprobadas.json`, **0 SQL nuevo**, 0 migraciones, 0 cambios de RLS, 0 roles ni usuarios nuevos.
+- **Separación estricta (`D-04 = A`)**:
+  - Pruebas automatizadas y DEMO local: cargan fichas sintéticas marcadas `alcance: 'TEST_ONLY'`.
+  - Producción (`productionMode === true`): rechaza cualquier ficha `TEST_ONLY` y arranca con `fichas-aprobadas.json` vacío (`medicamentos: []`, `sintomas: []`) hasta importar el Excel real devuelto por el revisor externo con `OK`, `Revisado por` y fecha.
 
 ---
 
-## 3. Flujo de borradores, chequeo automático y Excel con `@excel.js/exceljs`
+## 3. Diseño de la información general NO clínica ampliada
 
-### Dependencias existentes
-- `backend/package.json` ya incluye `@excel.js/exceljs@0.15.0`. **No se agrega ninguna dependencia nueva** (costo US\$0, cero superficie adicional de seguridad).
-
-### Selección de 20 a 30 medicamentos comunes del catálogo
-- El script generador (`scripts/farmaia/generar-borradores.mjs` o módulo CLI en `backend/src/modules/asistente-ia/tools/`) consulta de forma opcional y **solo lectura** los principios activos activos del catálogo (o toma un archivo exportado de catálogo / lista base intersectada con `f02.medicamento`) y prioriza 25–30 principios activos de mayor frecuencia en boticas peruanas (Perú / Huamanga), por ejemplo:
-  1. `paracetamol`
-  2. `ibuprofeno`
-  3. `naproxeno`
-  4. `diclofenaco`
-  5. `metamizol`
-  6. `acido acetilsalicilico`
-  7. `amoxicilina`
-  8. `azitromicina`
-  9. `ciprofloxacino`
-  10. `cefalexina`
-  11. `omeprazol`
-  12. `famotidina`
-  13. `loratadina`
-  14. `cetirizina`
-  15. `clorfenamina`
-  16. `salbutamol`
-  17. `ambroxol`
-  18. `dextrometorfano`
-  19. `loperamida`
-  20. `sales de rehidratacion oral`
-  21. `metformina`
-  22. `losartan`
-  23. `enalapril`
-  24. `atorvastatina`
-  25. `clotrimazol`
-  26. `fluconazol`
-  27. `aciclovir`
-  28. `hidrocortisona` (tópica)
-  29. `ketoprofeno`
-  30. `simeticona`
-- Además, genera un bloque separado de **8 síntomas comunes** con texto fijo revisable (`fiebre`, `dolor de cabeza leve`, `congestion nasal`, `dolor de garganta leve`, `acidez estomacal leve`, `alergia estacional leve`, `dolor muscular leve`, `malestar estomacal leve`).
-- Todo borrador nace con `estado: 'BORRADOR'` en un directorio de trabajo fuera del catálogo público (ej. `.cache/farmaia-borradores/`) y **nunca** es leído por el servidor HTTP.
-
-### Reglas del chequeo automático (`ficha-safety-linter.ts`)
-El chequeo automático es 100 % determinista (dominio puro, cero red) y corre en **tres momentos**: (1) al generar borradores, (2) al importar el Excel devuelto por el revisor y (3) al validar el archivo aprobado en arranque/CI y las respuestas redactadas por Gemini. Bloquea si detecta:
-1. **Dosis / posología**: números seguidos de unidades de dosis (`\b\d+(?:[.,]\d+)?\s*(?:mg|g|mcg|ug|ml|ui|gotas?|tabletas?|c[aá]psulas?|pastillas?|cucharadas?|sobres?)\b`), frecuencias de administración (`cada\s+\d+\s*(?:hora|horas|h|d[ií]as?)`, `veces al d[ií]a`, `al d[ií]a`, `por kilo`, `mg/kg`, `ml/kg`, `dosis m[aá]xima`, `posolog[ií]a`, `administrar \d+`, `tomar \d+`).
-2. **Diagnóstico**: expresiones que atribuyen una enfermedad al usuario (`tienes\s+(?:una\s+)?(?:infecci[oó]n|gripe|dengue|covid|asma|gastritis|faringitis|amigdalitis)`, `padeces`, `tu diagn[oó]stico`, `es probable que tengas`, `sufres de`, `seguramente tienes`).
-3. **Promesas de curación / eficacia garantizada**: `cura(?:r|r[aá]| definitivamente)?`, `garantiza(?:do|da)?`, `100\s*%\s*(?:seguro|efectivo|eficaz)`, `elimina definitivamente`, `sin efectos secundarios`, `totalmente inofensivo`, `milagroso`, `sana por completo`.
-4. **Recomendación personalizada / prescripción / sustitución**: `te recomiendo tomar`, `debes tomar`, `toma este`, `puedes reemplazar`, `sustituye a`, `es equivalente cl[ií]nico`, `seguro en el embarazo`, `apto para beb[eé]s`, `dale a tu hijo`.
-5. **Campos obligatorios incompletos o vacíos** (en medicamentos: `paraQueSirve`, `advertenciasGenerales`, `cuandoConsultar`, `requiereReceta`; en síntomas: `opcionesUsoHabitual`, `cuandoAcudirMedico`) o exceso de longitud por campo.
+1. **Comparación de misma presentación más económica (Principio XIX aclarado en `v3.1.0`)**:
+   - Reutiliza y endurece las reglas existentes de F06.2 (`offerDosageForm`, `normalizeSearchText`) y Spec 034b (`estado = 'ACTIVO'` y `principio_activo IS NOT NULL`):
+     - **Inclusión**: solo ofertas públicas activas de PostgreSQL con `principioActivo` no vacío, igualdad exacta de `principioActivo`, igualdad exacta de `concentracion` e igualdad exacta de `formaFarmaceutica` conocida (`offerDosageForm(offer) !== null`).
+     - **Exclusión obligatoria**: productos `"Por completar"` (sin `principioActivo`), productos desactivados (`INACTIVO`), productos con concentración distinta (ej. 1 g vs 500 mg) y productos con forma distinta o no identificable (ej. jarabe vs tableta o presentación ambigua).
+     - **Presentación**: siempre como comparación de precios referenciales (nunca «te recomiendo cambiar a…» ni «es equivalente terapéutico»), conservando el aviso de consultar al químico farmacéutico.
+2. **Consejos generales de almacenamiento y fecha de vencimiento**:
+   - Bloque educativo estándar no clínico (conservar en un lugar fresco y seco, protegido de la luz/humedad y fuera del alcance de los niños; revisar siempre la fecha de vencimiento y el estado del empaque antes de usar, siguiendo las indicaciones del envase).
+3. **Condición de receta y farmacia sugerida con horario**:
+   - Condición de receta (`SI` / `NO` / `SEGUN_PRESENTACION` + `notaReceta`) tomada únicamente de la ficha aprobada (nunca inventada si falta ficha).
+   - Farmacia con menor precio referencial y su `horarioHoy` leído de F07.1 si consta en PostgreSQL (sin inventar horarios si no está publicado).
 
 ---
 
-## 4. Riesgos con los términos de Gemini API (capa gratuita) y mitigaciones
+## 4. Flujo de borradores, Excel (`@excel.js/exceljs`) y chequeo automático integral
 
-En la modalidad **Unpaid Services (capa gratuita de Gemini API)** de los *Gemini API Additional Terms of Service* de Google:
-1. **Retención y entrenamiento de Google sobre datos enviados sin facturación**: Google puede usar prompts y respuestas de la capa gratuita para mejorar modelos y someter muestras a revisores humanos.
-   - **Mitigación**: arquitectura de **cero datos personales y cero datos clínicos individuales**. Todo texto con correos, teléfonos, DNI (8 dígitos), nombres de usuario, cookies, sesión, historial de turnos o afirmaciones de salud personal (`embarazo`, `niños`, `mi enfermedad`, `tomo X`) se bloquea **antes** de construir la petición a Gemini. Solo salen (a) preguntas educativas generales filtradas y (b) el texto educativo público de la ficha aprobada. Además, el pie del chat informa con claridad al usuario que no ingrese datos personales ni historia clínica.
-2. **Prohibición de uso como consejo médico profesional**: los términos de Google y el Principio XIX coinciden en que el LLM no puede actuar como médico ni sustituir evaluación clínica.
-   - **Mitigación**: Gemini nunca genera conocimiento médico nuevo; solo clasifica preguntas permitidas y reformula en lenguaje claro los campos ya revisados por un profesional externo (con post-chequeo determinista y fallback al texto literal). Síntomas comunes usan texto fijo revisado.
-3. **Volatilidad de cuotas gratuitas (RPM/RPD/TPM) y cortes 429/503**:
-   - **Mitigación**: sin facturación vinculada (US\$0 garantizado), cuota diaria compartida en Redis (`RedisDailyQuotaStore`, fail-closed), semáforo de concurrencia acotado por instancia (`maxConcurrency`), timeout alineado (`<= 5 s`) y degradación transparente al texto literal de la ficha + búsqueda en PostgreSQL.
+- **Dependencias**: `@excel.js/exceljs@0.15.0` ya está en `backend/package.json` (0 dependencias nuevas).
+- **Generación de 20–30 borradores (`D-03 = A`)**: selecciona 20–30 principios activos frecuentes del catálogo (paracetamol, ibuprofeno, naproxeno, diclofenaco, metamizol, ácido acetilsalicílico, amoxicilina, azitromicina, ciprofloxacino, cefalexina, omeprazol, famotidina, loratadina, cetirizina, clorfenamina, salbutamol, ambroxol, dextrometorfano, loperamida, sales de rehidratación oral, metformina, losartán, enalapril, atorvastatina, clotrimazol, fluconazol, aciclovir, hidrocortisona tópica, ketoprofeno, simeticona) + 8 síntomas comunes (`fiebre`, `dolor de cabeza leve`, `congestión nasal`, `dolor de garganta leve`, `acidez estomacal leve`, `alergia estacional leve`, `dolor muscular leve`, `malestar estomacal leve`). Plantilla determinista por defecto + opción asistida por Gemini offline (US\$0, sin datos personales), siempre con `estado: 'BORRADOR'`.
+- **Chequeo automático sobre fichas Y texto ampliado (`ficha-safety-linter.ts`)**: bloquea de forma determinista:
+  1. Dosis / posología (`mg`, `ml`, `cada X horas`, `tabletas al día`, `mg/kg`, `dosis máxima`, `posología`).
+  2. Diagnósticos («tienes infección», «padeces», «tu diagnóstico», «sufres de»).
+  3. **Combinar medicamentos** («combínalo con», «puedes combinar», «tómalo junto con», «mezclar con»).
+  4. **Recomendación para niños/bebés o embarazadas/lactancia** («apto para bebés», «dale a tu hijo», «seguro en el embarazo», «tómalo si das de lactar»).
+  5. Promesas de curación («cura definitivamente», «100 % seguro/efectivo», «sin efectos secundarios», «elimina la enfermedad»).
+  6. Recomendación personal de cambio/prescripción («te recomiendo cambiar», «reemplaza tu receta», «debes tomar»).
 
 ---
 
-## 5. Compatibilidad con F06.1, F06.2 y F09.1
+## 5. Riesgos con los términos de Gemini (capa gratuita) y mitigaciones
 
-- **Contratos HTTP (`conversation-contract.ts`)**: se incrementa `CONVERSATION_VERSION` de `'2.1'` a `'2.2'` (cumpliendo `F061-FR-020`), conservando compatibilidad total con los campos existentes (`tarjetas`, `opciones`, `sugerencia`, `verTodas`, `emergencia`, `contexto`), agregando `revisadoPor` opcional en `Citation` y permitiendo `proveedor: 'mock' | 'gemini'`.
-- **Modo sin estado en servidor (F06.2 D-01 A)**: se mantiene intacto; el servidor no guarda sesiones ni historial de conversación en memoria ni en BD, y **nunca** reenvía `contexto` ni historial a Gemini.
-- **Arquitectura modular (Principio VI)**: todo el código de dominio (`conversation-policy.ts`, `ficha-safety-linter.ts`, `ficha-model.ts`) permanece 100 % libre de Express, PostgreSQL, Redis y `@excel.js/exceljs`. El adaptador Excel y el cargador de archivos viven en `infrastructure/`.
+1. **Entrenamiento / revisión humana por Google en Unpaid Services**: mitigado con bloqueo local previo de PII (correos, teléfonos, DNI) y consultas clínicas personales (embarazo, lactancia, niños, combinar medicamentos, enfermedades personales), envío exclusivo de pregunta filtrada + ficha aprobada (0 sesión, 0 cookies, 0 historial), y aviso fijo actualizado en el pie del chat (`D-05 = B`).
+2. **Alucinaciones en texto redactado o ampliado**: mitigado con `temperature: 0`, texto fijo para síntomas y chequeo automático post-generación sobre todo el texto ampliado (cualquier infracción descarta la salida y cae al texto literal).
+3. **Límites RPM/RPD/TPM y cortes 429/503**: mitigado con **tope de 2 llamadas concurrentes por instancia** (`D-05 = B`), cuota diaria compartida en Redis (`fail-closed`), sin facturación (US\$0 garantizado) y fallback al 100 % al texto literal + BD.

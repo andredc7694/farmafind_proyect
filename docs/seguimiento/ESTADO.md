@@ -1,11 +1,12 @@
 # Estado del proyecto FarmaFind
 
-## Spec 035 — FarmaIA con fichas revisadas (Etapa 1: solo documentación en borrador) · 2026-12-08
+## Spec 035 — FarmaIA con fichas revisadas (Etapa 1: docs actualizados con D-01..D-05 y alcance no clínico) · 2026-12-08
 
 - **Rama y worktree:** `feat/035-farmaia-fichas` en `.cache/wt-035-farmaia-fichas` desde `main` (`c3f765e`).
-- **Artefactos Spec Kit creados (`specs/035-farmaia-fichas/`):** `spec.md`, `plan.md`, `research.md`, `data-model.md`, `tasks.md` (`T001`–`T022`), `quickstart.md`, `checklists/requirements.md`, `contracts/conversation-v2.2.openapi.yaml`, `contracts/fichas-excel-contract.md` y propuesta aparte `propuesta-enmienda-constitution.md` (MINOR `v3.1.0`, sin aplicar).
-- **SQL nuevo:** No requerido bajo la recomendación `D-01 = A` (archivo JSON versionado de fichas aprobadas); 0 cambios en `backend/migrations/`, `.specify/memory/constitution.md`, código de producción o `.env.production`.
-- **Pendiente (puerta de aprobación de Andre):** revisar y aprobar `spec.md`, `plan.md`, `tasks.md`, las decisiones `D-01`–`D-05` y (si elige `D-02 = A`) `propuesta-enmienda-constitution.md` antes de iniciar Etapa 2. Sin PR a `main`.
+- **Decisiones respondidas por Andre (`2026-12-08`):** `D-01 = A` (archivo JSON versionado, **0 SQL**), `D-02 = A` (enmienda MINOR `v3.1.0` corregida en Principio XIX — **sin aplicar todavía**), `D-03 = A` (plantillas + opción Gemini offline US$0 sin PII), `D-04 = A` (`TEST_ONLY` solo en pruebas/DEMO; producción vacía hasta Excel real), `D-05 = B` (**tope 2 llamadas concurrentes por instancia** + aviso fijo en el chat).
+- **Alcance ampliado (información general no clínica):** misma presentación más económica (mismo principio activo + concentración + forma conocida desde BD, sin `"Por completar"` ni `INACTIVO`, solo comparación de precios), consejos generales de almacenamiento/vencimiento, condición de receta según ficha y farmacia con horario si está en BD. El chequeo automático cubre también todo el texto ampliado (dosis, diagnóstico, combinar medicamentos, niños/embarazadas y promesas de curación).
+- **Artefactos Spec Kit (`specs/035-farmaia-fichas/`):** `spec.md`, `plan.md`, `research.md`, `data-model.md`, `tasks.md` (`T001`–`T024`), `quickstart.md`, `checklists/requirements.md`, `contracts/conversation-v2.2.openapi.yaml`, `contracts/fichas-excel-contract.md` y `propuesta-enmienda-constitution.md` (`v3.1.0` corregida, sin aplicar).
+- **Pendiente (puerta bloqueante):** revisión final de Andre sobre `propuesta-enmienda-constitution.md` antes de pasar a Etapa 2. Sin código de producción, sin SQL, sin cambios en `.specify/memory/constitution.md` y sin PR a `main`.
 
 ## Spec 034 — Importación directa al inventario (034a + 034b implementados y verificados) · 2026-12-08
 
@@ -108,7 +109,7 @@
 | 028 F08.3 Formularios dir. | ✔ 2026-11-28 | ✔ D-01..05 | ✔ | ✔ 20/20 | ✔ | ✔ | — | ✔ ACEPTO 2026-11-28 (#27) |
 | 029 F09.0 BD producción | ✔ 2026-11-29 | ✔ D-01..08 (6 SQL aprobados) | ✔ 2026-11-29 | ✔ 13/13 | — | ✔ Etapa 2A+2B | — | ✔ ACEPTO 2026-11-29 (#30) |
 | 034 Importación directa | ✔ 034a+034b | ✔ D-01..04 | ✔ 034a+034b | 27/29 (prod. pend.) | — | ✔ 034a+034b | — | 034a ACEPTADO · 034b en PR/CI |
-| 035 FarmaIA fichas | borrador (pend. aprob.) | D-01..05 pend. | borrador (pend. aprob.) | 0/22 (pend. aprob.) | — | — | — | Etapa 1 solo docs |
+| 035 FarmaIA fichas | actualizado (rev. enmienda) | ✔ D-01..04=A, D-05=B | actualizado | 0/24 (pend. rev. v3.1.0) | — | — | — | Etapa 1 solo docs |
 
 ## Estado de las funcionalidades
 | Fase | Estado |

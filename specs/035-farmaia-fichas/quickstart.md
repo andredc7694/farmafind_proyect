@@ -19,9 +19,9 @@
 1. Ejecutar las pruebas unitarias de dominio y aplicación del asistente (`vitest` en PowerShell sobre `backend/tests/assistant/`).
 2. Verificar en verde:
    - **Permitidas**: «¿para qué sirve el paracetamol?», «¿qué advertencias tiene el ibuprofeno?», «¿requiere receta la amoxicilina?», «tengo un poco de fiebre».
-   - **Rechazadas (`CLINICA_RECHAZADA`, 0 llamadas a Gemini)**: pedir dosis, diagnosticar, embarazo, lactancia, niños/bebés, sustitución, tratamiento personal y prompt injection.
+   - **Rechazadas (`CLINICA_RECHAZADA`, 0 llamadas a Gemini)**: pedir dosis, diagnosticar, **combinar medicamentos**, embarazo, lactancia, niños/bebés, sustitución, tratamiento personal y prompt injection.
    - **Urgencias (`URGENCIA`, 0 llamadas a Gemini)**: dolor de pecho, dificultad respiratoria, convulsiones, sobredosis -> solo SAMU 106 / Bomberos 116 / Policía 105.
-   - **Linter automático**: bloquea cualquier texto con `mg`/`ml`/`cada X horas`, diagnósticos o promesas de curación.
+   - **Linter automático (fichas y texto ampliado)**: bloquea dosis (`mg`/`ml`/`cada X horas`), diagnósticos, combinar medicamentos, recomendaciones para niños/embarazadas o promesas de curación.
 
 ### Escenario B — Ciclo completo de borradores -> Excel -> revisión -> carga exclusiva de aprobadas
 1. Ejecutar el comando de generación y exportación de borradores (20–30 medicamentos comunes + síntomas comunes) hacia una ruta temporal de `.cache/`.
@@ -30,13 +30,15 @@
    - Confirmar que **solo** entran las filas `OK` completas que superan el linter.
    - Confirmar que el 0 % de las no aprobadas aparece en el catálogo público.
 
-### Escenario C — Orquestación conversacional, concurrencia Gemini, fallback literal y cero PII
-1. Ejecutar `converse-fichas-035.unit.test.ts` y `gemini-concurrency-035.unit.test.ts`:
-   - Con ficha aprobada + Gemini simulado -> redacción basada en la ficha + tarjetas de precios/farmacias de BD + cita (`revisadoPor`, `revisadoEl`).
-   - Con fallo HTTP 429/503, timeout, cuota diaria Redis agotada o alucinación de dosis en Gemini -> texto literal de la ficha + tarjetas BD sin error 500/503.
+### Escenario C — Información general no clínica, concurrencia (tope 2), fallback literal y cero PII
+1. Ejecutar `same-presentation-035.unit.test.ts`, `converse-fichas-035.unit.test.ts` y `gemini-concurrency-035.unit.test.ts`:
+   - Misma presentación más barata con precios reales de BD (mismo principio activo + concentración + forma conocida, presentada como comparación de precios sin recomendación de cambio y con horario si está en BD).
+   - Producto sin principio activo (`"Por completar"`) excluido; producto desactivado (`INACTIVO`) excluido; concentración o forma distinta/desconocida excluida.
+   - Consejo general de almacenamiento y revisión de fecha de vencimiento presente; condición de receta según ficha.
+   - Texto ampliado pasa el chequeo automático (0 dosis, 0 diagnóstico, 0 combinar medicamentos, 0 niños/embarazadas, 0 promesas de curación); ante fallo HTTP 429/503, timeout, cuota Redis agotada o infracción de Gemini -> fallback al texto literal + consejo fijo + BD sin error 500/503.
    - Sin ficha aprobada -> declara la ausencia y muestra solo precios y farmacias de BD.
    - Síntoma común («tengo un poco de fiebre») -> texto fijo revisado (opciones de uso habitual + cuándo acudir al médico).
-   - 4 llamadas simultáneas en la misma instancia -> todas resueltas en paralelo (sin `'Proveedor ocupado'`); 2 instancias compartiendo Redis respetan exactamente el límite diario.
+   - **2 llamadas simultáneas** en la misma instancia -> ambas resueltas en paralelo (`D-05 = B`); 3.ª simultánea cae limpiamente a fallback sin romper las 2 activas; 2 instancias compartiendo Redis respetan exactamente el límite diario.
    - Inspección del cuerpo HTTP enviado al transporte simulado -> solo pregunta filtrada (y ficha en redacción), 0 PII, 0 cookies, 0 sesión, 0 historial.
 
 ### Escenario D — Frontend, arquitectura y E2E en copia temporal `3001/5174`
