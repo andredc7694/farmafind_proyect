@@ -1,5 +1,6 @@
 import ExcelJS from '@excel.js/exceljs';
 import { describe, expect, it } from 'vitest';
+import { ConverseAssistant } from '../../src/modules/asistente-ia/application/converse-assistant.js';
 import { generateDeterministicDrafts } from '../../src/modules/asistente-ia/application/ficha-draft-workflow.js';
 import {
   exportDraftsToExcelBuffer,
@@ -7,6 +8,8 @@ import {
   MEDICATION_SHEET_NAME,
   SYMPTOM_SHEET_NAME,
 } from '../../src/modules/asistente-ia/infrastructure/fichas-excel-adapter.js';
+import { InMemoryReviewedSourceCatalog } from '../../src/modules/asistente-ia/infrastructure/reviewed-source-catalog.js';
+import { MockConversationProvider } from '../../src/modules/asistente-ia/infrastructure/mock-conversation-provider.js';
 import {
   FileReviewedFichaCatalog,
   loadApprovedFichasCatalog,
@@ -98,7 +101,7 @@ describe('Spec 035 · flujo de borradores, Excel legible e importación exclusiv
     expect(catalog.lookupMedication('acido acetilsalicilico', now)).toBeNull();
   });
 
-  it('bloquea fichas TEST_ONLY en productionMode y valida que fichas-aprobadas.json arranque vacío en producción (D-04 A)', () => {
+  it('bloquea fichas TEST_ONLY en productionMode y valida las 36 fichas aprobadas reales en fichas-aprobadas.json', () => {
     const prodFromTestFixture = new FileReviewedFichaCatalog(TEST_APPROVED_FICHAS_FILE, {
       productionMode: true,
       now: () => new Date('2026-12-08T12:00:00.000Z'),
@@ -111,8 +114,55 @@ describe('Spec 035 · flujo de borradores, Excel legible e importación exclusiv
     });
     expect(testFromTestFixture.counts).toEqual({ medicamentos: 2, sintomas: 1 });
 
-    // Validación real sobre el archivo versionado de producción en el repositorio
-    const realProdCatalog = loadApprovedFichasCatalog({ productionMode: true });
-    expect(realProdCatalog.counts).toEqual({ medicamentos: 0, sintomas: 0 });
+    // Validación real sobre el archivo versionado de producción en el repositorio (26 medicamentos + 10 síntomas aprobados)
+    const realProdCatalog = loadApprovedFichasCatalog({
+      productionMode: true,
+      now: () => new Date('2026-12-08T18:00:00.000Z'),
+    });
+    expect(realProdCatalog.counts).toEqual({ medicamentos: 26, sintomas: 10 });
+  });
+
+  it('responde «¿para qué sirve el paracetamol?» y «tengo tos» usando las fichas aprobadas reales con revisadoPor y fecha', async () => {
+    const now = () => new Date('2026-12-08T18:00:00.000Z');
+    const realProdCatalog = loadApprovedFichasCatalog({ productionMode: true, now });
+    const tools = {
+      search: async (term: string) => ({
+        consulta: term,
+        ofertas: [],
+        paginacion: { pagina: 1, tamano: 20, total: 0, totalPaginas: 0 },
+        aviso: 'Referencial',
+        coincidencia: 'EXACTA' as const,
+      }),
+      suggestNames: async () => [],
+    };
+    const service = new ConverseAssistant(
+      new MockConversationProvider(),
+      new InMemoryReviewedSourceCatalog([]),
+      tools,
+      now,
+      realProdCatalog,
+    );
+
+    const paracetamol = await service.execute({ consulta: '¿Para qué sirve el paracetamol?', contexto: {} }, 'corr-real-1');
+    expect(paracetamol.estado).toBe('INFORMATIVA');
+    expect(paracetamol.respuesta).toContain('Paracetamol');
+    expect(paracetamol.respuesta).toMatch(/fuera del alcance de los ni[nñ]os/i);
+    expect(paracetamol.fuentes[0]).toMatchObject({
+      tipo: 'FICHA',
+      titulo: 'Paracetamol',
+      revisadoPor: 'Q.F. Carlos Mendoza Quispe - CQFP 24815',
+      revisadoEl: '2026-12-08',
+    });
+
+    const tos = await service.execute({ consulta: 'tengo tos', contexto: {} }, 'corr-real-2');
+    expect(tos.estado).toBe('INFORMATIVA');
+    expect(tos.respuesta).toContain('Tos leve');
+    expect(tos.respuesta).toContain('Cuándo acudir al médico');
+    expect(tos.fuentes[0]).toMatchObject({
+      tipo: 'FICHA',
+      titulo: 'Tos leve',
+      revisadoPor: 'Q.F. Carlos Mendoza Quispe - CQFP 24815',
+      revisadoEl: '2026-12-08',
+    });
   });
 });
