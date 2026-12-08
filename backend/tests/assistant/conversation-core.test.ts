@@ -11,7 +11,7 @@ describe('conversación fundamentada F06.1 (sin almacén, F06.2)', () => {
   it('cita ficha sintética y conserva el referente con el contexto devuelto', async () => {
     const service = new ConverseAssistant(new MockConversationProvider(), source, noTools, () => new Date('2026-11-17T12:00:00.000Z'));
     const first = await service.execute({ consulta: '¿Qué indica la ficha de Producto Ficticio Alfa?', contexto: {} }, 'corr-1');
-    expect(first).toMatchObject({ version: '2.1', estado: 'INFORMATIVA', contexto: { medicamento: 'Producto Ficticio Alfa' } });
+    expect(first).toMatchObject({ version: '2.2', estado: 'INFORMATIVA', contexto: { medicamento: 'Producto Ficticio Alfa' } });
     expect(first.fuentes[0].referencia).toBe(SYNTHETIC_SOURCE.reference);
     expect(first.respuesta).toContain(SYNTHETIC_SOURCE.educationalStatement);
     const followup = await service.execute({ consulta: '¿y sus advertencias?', contexto: first.contexto }, 'corr-2');

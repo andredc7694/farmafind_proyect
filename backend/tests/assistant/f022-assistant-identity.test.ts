@@ -44,7 +44,7 @@ describe('F02.2 T019 / SC-005 · asistente usa forma del catálogo y muestra lab
     // Con forma en el catálogo: pedir alternativa de Amoxal («caja x 30») ofrece Amoxicilina Genfar (más barata) con lab y forma
     const assistant = new ConverseAssistant(new MockConversationProvider(), new InMemoryReviewedSourceCatalog([]), makeTools([withFormA, withFormB]));
     const reply = await assistant.execute({ consulta: 'alternativa mas barata de amoxal 500 mg', contexto: {} }, 'corr-1');
-    expect(reply.version).toBe('2.1');
+    expect(reply.version).toBe('2.2');
     expect(reply.estado).toBe('BUSQUEDA_PUBLICA');
     expect(reply.tarjetas).toHaveLength(1);
     expect(reply.tarjetas?.[0]?.producto).toMatchObject({ nombre: 'amoxicilina', formaFarmaceutica: 'tableta', laboratorio: 'Genfar' });
