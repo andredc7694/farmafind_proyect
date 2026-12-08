@@ -24,7 +24,7 @@ function Sources({ sources }) {
   if (!sources?.length) return null;
   return <details className="chat-sources"><summary>Fuentes ({sources.length})</summary>
     <ul aria-label="Fuentes">{sources.map((source, i) =>
-      <li key={`${source.referencia}-${i}`}>{source.titulo} · {source.referencia} · revisado {source.revisadoEl}</li>)}</ul></details>;
+      <li key={`${source.referencia}-${i}`}>{source.titulo} · {source.referencia}{source.revisadoPor ? ` · revisado por ${source.revisadoPor}` : ''} · revisado {source.revisadoEl}</li>)}</ul></details>;
 }
 
 /** D-08: bloque de emergencia, siempre solo (nunca con tarjetas ni botones de producto). */
@@ -147,7 +147,7 @@ export function ChatBubble({ client = defaultClient, path = typeof window === 'u
           <div className="chat-message chat-user"><span className="visually-hidden">Tú: </span><p>{answer.question}</p></div>
           <div className="chat-message chat-assistant"><span className="visually-hidden">Asistente: </span>
             {answer.emergencia ? <Emergency notice={answer.emergencia} /> : <>
-              <p>{answer.respuesta}</p>
+              <p className="chat-reply-text" style={{ whiteSpace: 'pre-line' }}>{answer.respuesta}</p>
               {answer.tarjetas?.length > 0 && <AssistantCards cards={answer.tarjetas} />}
               {answer.opciones?.length > 0 && <ul className="chat-options" aria-label="Elige una opción">{answer.opciones.map(option =>
                 <li key={option.consulta}><button type="button" onClick={() => send(option.consulta)} disabled={busy}>{option.texto}</button></li>)}</ul>}
@@ -172,7 +172,7 @@ export function ChatBubble({ client = defaultClient, path = typeof window === 'u
           onKeyDown={event => { if (sendsWithEnter(event)) { event.preventDefault(); void send(); } }} />
         <button type="submit" className="chat-send" disabled={busy}>Enviar</button>
       </form>
-      <p className="chat-note">No da diagnósticos, tratamientos ni dosis: consulta al químico farmacéutico. Emergencias: SAMU 106. Precios y disponibilidad referenciales. Al recargar, la conversación se borra.</p>
+      <p className="chat-note">No da diagnósticos, tratamientos ni dosis: consulta al químico farmacéutico. Emergencias: SAMU 106. Precios y disponibilidad referenciales. Consultas educativas generales pueden redactarse con IA externa sin guardar historial: no ingreses datos personales ni historia clínica. Al recargar, la conversación se borra.</p>
     </section>}
     {!open && <button ref={buttonRef} type="button" className="chat-toggle" aria-expanded="false" aria-controls={panelId} onClick={expand}
       aria-label={toggleLabel}>

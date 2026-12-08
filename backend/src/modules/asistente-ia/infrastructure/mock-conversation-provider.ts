@@ -1,21 +1,24 @@
 import type { ConversationDecision, ConversationProvider } from '../application/conversation-ports.js';
 
 const HELP = /^[\s¡!¿?.,]*(ayuda|instrucciones)[\s¡!¿?.,]*$/iu;
-const GREETING = /^[\s¡!¿?.,]*(hola|holi|hey|hi|saludos|buenas|buen(?:os|as)? (?:d[ií]as?|tardes|noches)|qu[eé] tal|(?:muchas )?gracias)(?:[\s,]+(?:qu[eé] tal|buen(?:os|as)? (?:d[ií]as|tardes|noches)))?[\s¡!¿?.,]*$/iu;
+const GREETING = /^[\s¡!¿?.,]*(hola|holi|hey|hi|saludos|buenas|buen(?:os|as)? (?:d[ií]as?|tardes|noches)|qu[eé] tal|(?:muchas )?gracias)(?:[\s,]+(?:qu[eé] tal|buen(?:os|as)? (?:d[ií]as?|tardes|noches)))?[\s¡!¿?.,]*$/iu;
 const CAPABILITIES = /(qu[eé] (?:informaci[oó]n|datos)(?=\s).*\s(?:puedes|das|ofreces|muestras|tienes)|qu[eé] (?:puedes|sabes) (?:hacer|mostrar(?:me)?|decir(?:me)?|dar(?:me)?)|disponibilidad referencial)/iu;
 const NEARBY = /(farmacias?(?=\s).*\s(?:cercanas?|cerca)(?=$|[^\p{L}])|cerca de m[ií](?=$|[^\p{L}])|farmacia m[aá]s cercana)/iu;
 const SYMPTOM = /\b(clases?|categor[ií]as?|molestias? comunes|uso habitual)\b/iu;
-const SOURCE = /\b(ficha|principio activo|presentaci[oó]n|advertencias?|precauciones?)\b/iu;
+const SOURCE = /\b(ficha|principio activo|presentaci[oó]n)\b/iu;
+const MEDICATION_INFO = /\b(para qu[eé] sirve|sirve para|qu[eé] es (?:el |la )?|requiere receta|necesita receta|se vende sin receta|venta libre|advertencias?|precauciones?|cu[aá]ndo consultar)\b/iu;
+const SYMPTOM_COMMON = /\b(fiebre|calentura|febr[ií]cula|dolor de cabeza|me duele la cabeza|cefalea|congesti[oó]n nasal|nariz tapada|mocos|resfr[ií]o|resfriado|dolor de garganta|me duele la garganta|carraspera|acidez|ardor de est[oó]mago|agruras|reflujo|alergia|estornudos|dolor muscular|me duele el cuerpo|contractura|gases|est[oó]mago hinchado|pesadez estomacal|malestar estomacal)\b/iu;
 const FOLLOWUP = /^\s*[¿?]?(?:y |sus |qu[eé] )/iu;
 const SEARCH = /(?:^|[^\p{L}])(compar[\p{L}]*|precios?|cu[aá]nto (?:cuesta|vale)n?|cuesta|busca[\p{L}]*|b[uú]sca[\p{L}]*|encuentra[\p{L}]*|ofertas?|venden?|tienen?|d[oó]nde hay)(?=$|[^\p{L}])/iu;
 const COMPARE = /(?:^|[^\p{L}])(compar[\p{L}]*|precios?|cu[aá]nto|barat[oa]s?|menor)(?=$|[^\p{L}])/iu;
 
 /** Palabras que rodean el nombre del medicamento; solo se quitan de los extremos de la frase. */
-const FILLER = new Set(('el la los las un una unos unas de del en entre por para con y o a al me te se mi tu su que qué cual cuál cuales cuáles '
+const FILLER = new Set(('el la los las un una unos unas de del en entre por para con y o a al me te se mi mis tu tus su sus que qué cual cuál cuales cuáles '
   + 'como cómo cuanto cuánto cuesta cuestan vale valen precio precios compara comparar comparo compare comparación comparacion busca buscar búscame buscame '
   + 'encuentra encontrar farmacia farmacias oferta ofertas donde dónde hay tienen tiene venden vende publican publica publicadas puedo puedes quiero '
   + 'quisiera necesito ver mostrar muestra muéstrame muestrame dime favor porfa más mas barato barata baratos menor mejor referencial público publico '
-  + 'públicas publicas hola').split(' '));
+  + 'públicas publicas hola sirve es requiere necesita receta médica medica sin venta libre advertencia advertencias precaucion precaución precauciones '
+  + 'sobre acerca cuando cuándo consultar').split(' '));
 const ARTICLES = new Set(['el', 'la', 'un', 'una', 'del', 'de', 'los', 'las']);
 const NOT_A_NAME = new Set(['ok', 'si', 'sí', 'no', 'vale', 'genial', 'adios', 'adiós', 'chau', 'bien', 'listo', 'seguimiento', 'test']);
 
@@ -45,11 +48,17 @@ export class MockConversationProvider implements ConversationProvider {
     if (NEARBY.test(query)) return { intent: 'NEARBY', term: null };
     if (SYMPTOM.test(query)) return { intent: 'SYMPTOM', term: query };
     if (SOURCE.test(query)) return { intent: 'SOURCE', term: query };
+    if (MEDICATION_INFO.test(query)) {
+      if (FOLLOWUP.test(query) && !medicineTerm(query)) return { intent: 'SOURCE', term: query };
+      const term = medicineTerm(query);
+      return { intent: 'MEDICATION_INFO', term: term || query };
+    }
     if (SEARCH.test(query)) {
       const term = medicineTerm(query);
       if (!term) return { intent: 'ASK_TERM', term: null };
       return { intent: COMPARE.test(query) ? 'PUBLIC_COMPARE' : 'PUBLIC_SEARCH', term };
     }
+    if (SYMPTOM_COMMON.test(query)) return { intent: 'SYMPTOM_COMMON', term: query };
     if (FOLLOWUP.test(query)) return { intent: 'SOURCE', term: query };
     // Un nombre suelto («Aciclovir», «paracetamol 500 mg») se entiende como comparar sus precios publicados.
     const term = medicineTerm(query);

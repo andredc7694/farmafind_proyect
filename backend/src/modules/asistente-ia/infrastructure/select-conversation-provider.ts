@@ -6,15 +6,15 @@ import { GeminiConversationProvider } from './gemini-conversation-provider.js';
 import { MockConversationProvider } from './mock-conversation-provider.js';
 
 /**
- * Selector de proveedor conversacional (Spec 030 / F09.1):
+ * Selector de proveedor conversacional (Spec 030 / Spec 035 — D-05 B):
  * - Apagado por defecto ('mock') o sin GEMINI_API_KEY -> MockConversationProvider (US$0).
  * - Encendido ('gemini') -> FallbackConversationProvider(GeminiConversationProvider, MockConversationProvider)
- *   con límites diarios compartidos en Redis y regla estricta F06.1.
+ *   con tope de concurrencia por instancia (default 2) y límites diarios compartidos en Redis (fail-closed).
  */
 export function selectConversationProvider(
   config: AiServiceConfig,
   quotaStore: DailyQuotaStore,
-  transport: typeof fetch = fetch
+  transport: typeof fetch = fetch,
 ): { readonly provider: ConversationProvider; readonly mode: 'mock' | 'gemini' } {
   const mock = new MockConversationProvider();
   if (config.provider !== 'gemini' || !config.apiKey) {
@@ -27,9 +27,10 @@ export function selectConversationProvider(
       timeoutMs: config.timeoutMs,
       maxCalls: config.dailyCallLimit,
       maxTotalTokens: config.dailyTokenLimit,
+      maxConcurrency: config.maxConcurrency,
       quotaStore,
     },
-    transport
+    transport,
   );
   return { provider: new FallbackConversationProvider(gemini, mock), mode: 'gemini' };
 }
