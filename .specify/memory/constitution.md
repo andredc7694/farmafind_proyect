@@ -54,6 +54,27 @@ Antes de uso real se DEBEN revisar condiciones vigentes y obtener consentimiento
 Las pruebas DEBEN cubrir prompt injection, PII, alucinaciones, límites y fallo de proveedor;
 los E2E DEBEN funcionar con mock y datos ficticios sin depender de una API externa.
 
+Como evolución trazable de F06.1 (Spec 035 — FarmaIA con fichas revisadas), el módulo PUEDE
+responder consultas educativas generales sobre medicamentos individuales mediante fichas revisadas
+(uso general, advertencias generales, cuándo consultar y si requiere receta) y consultas sobre
+molestias comunes mediante textos fijos revisados (opciones de uso habitual y cuándo acudir al
+médico). Asimismo PUEDE complementar la respuesta con información general NO clínica: comparación
+de precios de productos activos del catálogo con el mismo principio activo, misma concentración y
+misma forma farmacéutica (excluyendo productos «Por completar» o desactivados, siempre desde
+PostgreSQL y sin recomendar cambiar de medicamento), consejos generales de almacenamiento y
+revisión de fecha de vencimiento, condición de receta según la ficha aprobada y farmacia pública
+con su horario si está registrado en la base de datos. El sistema PUEDE generar borradores internos
+y exportarlos para revisión profesional externa (archivo Excel con decisión explícita, nombre del
+revisor y fecha, sin crear usuario ni rol nuevo), pero NINGUNA ficha sin aprobación expresa ni
+validación automática anti-dosis/diagnóstico/combinación/curación DEBE exponerse al público.
+Cuando el proveedor LLM opcional (capa gratuita sin facturación, costo US$0) esté habilitado, solo
+PUEDE recibir la consulta filtrada sin datos personales, sesión ni historial y, para redacción,
+únicamente la ficha aprobada y hechos públicos autorizados; todo texto redactado o ampliado DEBE
+pasar el chequeo automático de seguridad y, ante fallo, falta de cuota o incumplimiento, DEBE
+mostrarse el texto literal de la ficha revisada. Precios, farmacias y horarios DEBEN provenir
+siempre de PostgreSQL; si un medicamento carece de ficha aprobada, DEBE declararse esa ausencia y
+mostrar únicamente precios y farmacias públicos.
+
 ### IV. Frontend establecido
 
 El frontend DEBE utilizar React + Vite + JavaScript/JSX, accesible desde computadora y
@@ -278,16 +299,27 @@ por silencio, tiempo transcurrido o disponibilidad de herramientas.
 FarmaFind AI y los agentes de IA del proyecto NO DEBEN diagnosticar, prescribir,
 recomendar dosis ni inventar medicamentos, información de inventario, precios o
 disponibilidad.
-Las comparaciones DEBEN limitarse a información verificable y NO DEBEN presentarse
-como equivalencia terapéutica, sustitución de medicamentos o consejo clínico personalizado.
-Como ampliación normativa exclusiva de F06.1, SE PERMITEN descripciones educativas
-de clases de medicamentos y opciones de uso habitual asociadas a molestias comunes,
-siempre que cada afirmación pertinente esté respaldada por fuentes farmacéuticas
-verificadas y por revisión profesional previa a su exposición a usuarios reales.
-Esta excepción limitada a la prohibición de recomendar tratamientos del capítulo 9
-histórico del maestro v2.0 NO permite diagnosticar, prescribir, recomendar dosis,
-elegir un producto o tratamiento para una persona, afirmar seguridad clínica sin
-respaldo ni usar información médica personal para decidir qué debe tomar un usuario.
+Las comparaciones DEBEN limitarse a información verificable de la base de datos y NO DEBEN
+presentarse como equivalencia terapéutica, sustitución de medicamentos ni consejo clínico
+personalizado. Se aclara expresamente que mostrar productos activos del catálogo con el mismo
+principio activo, la misma concentración y la misma forma farmacéutica como comparación de precios
+más económica NO constituye «sustituir medicamentos», siempre que se excluyan productos «Por
+completar» o desactivados, NO incluya recomendación personal de cambiar de medicamento y conserve
+el aviso de consultar al químico farmacéutico.
+Como ampliación normativa exclusiva de F06.1 y su evolución en Spec 035 (FarmaIA con fichas
+revisadas), SE PERMITEN descripciones educativas generales de medicamentos individuales (uso
+general, advertencias generales, cuándo consultar y condición de receta), textos fijos revisados
+de opciones de uso habitual y señales de consulta médica para molestias comunes, e información
+general NO clínica complementaria (consejos generales de almacenamiento y revisión de fecha de
+vencimiento, condición de receta según la ficha y datos públicos de farmacia/horario), siempre que
+cada ficha esté respaldada por revisión profesional previa documentada (revisor y fecha) y que
+tanto las fichas como todo texto ampliado superen controles automáticos antes de exponerse a
+usuarios reales.
+Esta excepción limitada a la prohibición de recomendar tratamientos del capítulo 9 histórico del
+maestro v2.0 NO permite diagnosticar, prescribir, recomendar dosis, recomendar combinar
+medicamentos, recomendar para niños, bebés o embarazadas, emitir promesas de curación, elegir un
+producto o tratamiento para una persona, afirmar seguridad clínica sin respaldo ni usar
+información médica personal para decidir qué debe tomar un usuario.
 La información DEBE presentarse como educativa, no como indicación clínica individual.
 Ante una consulta clínica individual, DEBEN expresar el límite y remitir a un profesional
 de salud; ante falta de datos, DEBEN declarar esa ausencia. NO DEBEN confirmar existencia física
@@ -548,6 +580,20 @@ lote), estado «Por completar» oculto de búsqueda pública sin principio activ
 supervisión/desactivación administrativa sin exposición de precios ni stock. Ratificada
 expresamente por Andre el 2026-12-08 sobre `specs/034-importacion-directa/propuesta-enmienda-constitution.md`.
 
+La versión 3.1.0 amplía y precisa de forma compatible los principios III y XIX para la
+Spec 035 («FarmaIA con fichas revisadas»): habilita fichas educativas revisadas de
+medicamentos individuales y textos fijos revisados para síntomas comunes, generación de
+borradores internos exportados a Excel para revisión profesional externa sin crear roles
+nuevos, redacción acotada por LLM en capa gratuita (US$0, cero PII/sesión/historial) con
+chequeo automático sobre fichas y texto ampliado más fallback literal, e información
+general no clínica (comparación de precios de misma presentación —aclarando expresamente
+en XIX que mostrar el mismo principio activo, concentración y forma como comparación de
+precios sin recomendación personal NO es sustituir medicamentos—, consejos generales de
+almacenamiento/vencimiento, condición de receta y horario público desde PostgreSQL),
+manteniendo intactas las prohibiciones de dosis, diagnóstico, combinar medicamentos,
+recomendación para niños o embarazadas y promesas de curación. Ratificada expresamente por
+Andre el 2026-12-08 sobre `specs/035-farmaia-fichas/propuesta-enmienda-constitution.md`.
+
 Cada plan y cambio destinado a `main`, sea por pull request o por commit directo
 autorizado, DEBE revisar principios aplicables, continuidad documental, aprobaciones
 y evidencias. Un incumplimiento DEBE corregirse antes de integrar; si exige cambiar
@@ -566,5 +612,9 @@ obligatorias de especificación y plan ni las restricciones de seguridad.
 Enmienda 3.0.0 aprobada expresamente por el responsable el 2026-12-08 sobre
 `specs/034-importacion-directa/propuesta-enmienda-constitution.md` para habilitar
 importación directa atómica por lote de filas válidas con exclusiones visibles y confirmadas.
+Enmienda 3.1.0 aprobada expresamente por el responsable el 2026-12-08 sobre
+`specs/035-farmaia-fichas/propuesta-enmienda-constitution.md` (commit `a3ae707`) para
+habilitar FarmaIA con fichas revisadas, comparación de precios de misma presentación e
+información general no clínica bajo límites clínicos intactos.
 
-**Version**: 3.0.0 | **Ratified**: 2026-11-10 | **Last Amended**: 2026-12-08
+**Version**: 3.1.0 | **Ratified**: 2026-11-10 | **Last Amended**: 2026-12-08
