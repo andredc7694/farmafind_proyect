@@ -110,7 +110,7 @@ export function loadExternalServicesConfig(env: NodeJS.ProcessEnv = process.env)
     model,
     dailyCallLimit: positiveInt(env.FARMAFIND_AI_DAILY_CALL_LIMIT, 250, 1, 10_000, 'FARMAFIND_AI_DAILY_CALL_LIMIT'),
     dailyTokenLimit: positiveInt(env.FARMAFIND_AI_DAILY_TOKEN_LIMIT, 100_000, 100, 5_000_000, 'FARMAFIND_AI_DAILY_TOKEN_LIMIT'),
-    timeoutMs: positiveInt(env.FARMAFIND_AI_TIMEOUT_MS, 5000, 500, 10_000, 'FARMAFIND_AI_TIMEOUT_MS'),
+    timeoutMs: positiveInt(env.FARMAFIND_AI_TIMEOUT_MS, 8000, 500, 10_000, 'FARMAFIND_AI_TIMEOUT_MS'),
     maxConcurrency: positiveInt(env.FARMAFIND_AI_MAX_CONCURRENCY, 2, 1, 10, 'FARMAFIND_AI_MAX_CONCURRENCY'),
   };
 

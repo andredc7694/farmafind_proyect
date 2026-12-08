@@ -98,7 +98,7 @@ export class ConverseAssistant {
     private readonly tools: ConversationPublicTools,
     private readonly now: () => Date = () => new Date(),
     fichas?: ReviewedFichaCatalog,
-    providerTimeoutMs = 5_500,
+    providerTimeoutMs = 8_500,
   ) {
     this.#fichas = fichas;
     this.#providerTimeoutMs = providerTimeoutMs;
@@ -304,6 +304,12 @@ export class ConverseAssistant {
     const now = this.now();
 
     let ficha: MedicationFicha | null = this.#fichas?.lookupMedication(cleanTerm ?? request.consulta, now) ?? null;
+
+    // Spec 035 · Si MEDICATION_INFO no encontró ficha de medicamento, pero la consulta coincide
+    // con una ficha de síntoma aprobada, responder con esa ficha de síntoma (preservando proveedor).
+    if (!ficha && this.#fichas?.lookupSymptom(request.consulta, now)) {
+      return this.symptomCommon(request, decision, reply);
+    }
 
     // Consultar ofertas públicas en PostgreSQL (solo lectura; tolera entornos sin BD como pruebas aisladas).
     const lookupTerm = ficha?.principioActivo ?? cleanTerm;
