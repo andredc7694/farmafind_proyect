@@ -19,14 +19,14 @@ import {
 } from '../../scripts/db/migrate-all.mjs';
 
 describe('scripts/db/migrate-all.mjs (Spec 029 — Migrador único)', () => {
-  it('verifica la integridad SHA-256 sobre LF de las 75 migraciones aprobadas en el repositorio', () => {
+  it('verifica la integridad SHA-256 sobre LF de las 77 migraciones aprobadas en el repositorio', () => {
     const verified = verifyManifest();
     const total = SCHEMA_ORDER.reduce((acc, schema) => acc + verified[schema].length, 0);
-    expect(total).toBe(75);
+    expect(total).toBe(77);
     expect(verified.f01).toHaveLength(18);
-    expect(verified.f02).toHaveLength(9);
+    expect(verified.f02).toHaveLength(10);
     expect(verified.f03).toHaveLength(4);
-    expect(verified.f04).toHaveLength(10);
+    expect(verified.f04).toHaveLength(11);
     expect(verified.f05).toHaveLength(3);
     expect(verified.f07).toHaveLength(12);
     expect(verified.f025).toHaveLength(19);

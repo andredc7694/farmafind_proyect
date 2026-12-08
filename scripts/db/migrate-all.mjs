@@ -55,7 +55,7 @@ const TEMP_SCHEMA_CREATE_ROLES = Object.freeze({
   f025: ['f025_policy', 'f025_activation_executor', 'f025_suspension_executor'],
 });
 
-/** Manifiesto cerrado de SHA-256 sobre LF de las 75 migraciones aprobadas (69 históricas + 6 de spec 029). */
+/** Manifiesto cerrado de SHA-256 sobre LF de las 77 migraciones aprobadas (69 históricas + 6 de spec 029 + 2 de spec 034). */
 export const MIGRATION_MANIFEST = Object.freeze({
   f01: Object.freeze([
     ['001_identity.sql', '437DB96DA45C1FD4E5147B723D584A2D49F5E915BEFE0E0751093AAD60CDD9F1'],
@@ -87,6 +87,7 @@ export const MIGRATION_MANIFEST = Object.freeze({
     ['007_product_identity.sql', 'E3887FDC855514CEB9C9173441BDAB2DD42F1E340B0BE46CC3BEC7B8C196BCD3'],
     ['008_catalog_proposals.sql', '44A92814B8B2EFCEE56B1C701165EA416A45F0466E8430D33825BCE1EC0ED698'],
     ['009_gate6_policy_owner.sql', '16B918A05BC57D22B18173A2EFBCC40154E2829484F69ED92E5D75DDE041F665'],
+    ['010_direct_import.sql', '9303C5A774C59254F09702F6F4EBFE7D9EB7B16CCB92E118D99F3A9495AC0820'],
   ]),
   f03: Object.freeze([
     ['001_public_search.sql', '254B2B8AA20B46E48E0117B7ECC3EE10C1AA4E18585BDEB7B196246774C1CD79'],
@@ -105,6 +106,7 @@ export const MIGRATION_MANIFEST = Object.freeze({
     ['008_pickup_preference.sql', '76B1920729F1740669C343BD7954D2CCBE6A5486FAB3F37B5A09E5EC276707D5'],
     ['009_worker_delegation.sql', '4329778D45737B3AF7668A4F81F40146A7D2D4883ABAA2D6C59310AEC11BAFF3'],
     ['010_gate6_policy_owner.sql', '8056F6DEB9B64556BB4792558E23145E5EFA177F818A4C7FBA76A791F3E23415'],
+    ['011_reserve_active_medication.sql', '7F77615C6D267D6C36F8843A89C62E0AB11AD560557DE21BFEDEB77BBDA2275E'],
   ]),
   f05: Object.freeze([
     ['001_notifications.sql', '2D8873438148C35474BD0ACAAB332C307AC42B28C3BED968C23BF634FE872E9A'],
@@ -443,7 +445,7 @@ export async function runMigrations({
   const roleSpecs = args.provisionRoles ? parseRoleSpecs(env) : [];
   const protectedDatabases = collectProtectedDatabases(protectedRoots);
 
-  // 1) Verificación previa de integridad SHA-256 sobre LF de las 75 migraciones antes de tocar la BD.
+  // 1) Verificación previa de integridad SHA-256 sobre LF de las 77 migraciones antes de tocar la BD.
   const verifiedManifest = verifyManifest(migrationsRoot);
 
   const client = await connect(conn.pgConfig);
