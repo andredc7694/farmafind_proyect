@@ -3,7 +3,7 @@
 **Fecha**: 2026-12-08  
 **Rama**: `feat/034-importacion-directa`  
 **Propuestas SQL asociadas (NO aplicadas)**:
-- `specs/034-importacion-directa/sql/f02_010_direct_import.sql` (SHA-256 LF: `FD8CA07035BEDB7A09B010AAE492146FC7859D95C7AECD1E83F3F5AC4C854371`)
+- `specs/034-importacion-directa/sql/f02_010_direct_import.sql` (SHA-256 LF: `084D3C19846657C515FEC2CE9CF037F5D1F5EEB70924A50FA2BF891D945ADCB5`)
 - `specs/034-importacion-directa/sql/f04_011_reserve_active_medication.sql` (SHA-256 LF: `7F77615C6D267D6C36F8843A89C62E0AB11AD560557DE21BFEDEB77BBDA2275E`)
 
 ---
@@ -68,7 +68,8 @@ Cada fila evaluada en `POST .../importaciones/directa/vista-previa` (solo lectur
 
 | Objeto | Owner (`NOBYPASSRLS`) | Quién puede ejecutar / leer | Garantía de seguridad |
 |---|---|---|---|
-| `f02.can_direct_import(scope_id)` | `f01_policy_owner` | `f01_runtime`, `f022_catalog` | Exige sesión vigente no restringida, `app.farmacia_id = scope_id`, farmacia y membresía `ACTIVA`, y `rol = 'DUENO'` o (`rol = 'TRABAJADOR'` + delegación `ACTIVA` `'inventory.import.confirm'`). |
+| `f02.is_active_pharmacy_owner(scope_id)` | `f01_policy_owner` | `f01_runtime` | Exige sesión vigente no restringida, `app.farmacia_id = scope_id`, farmacia y membresía `ACTIVA`, y `rol = 'DUENO'`. |
+| `f02.can_direct_import(scope_id)` | `f01_policy_owner` | `f01_runtime`, `f022_catalog` | Exige sesión vigente no restringida, `app.farmacia_id = scope_id`, farmacia y membresía `ACTIVA`, y `rol = 'DUENO'` o (`rol IN ('ADMINISTRADOR','TRABAJADOR')` + delegación `ACTIVA` `'inventory.import.confirm'`). Las políticas nuevas de `f02.inventario` exigen además `is_active_pharmacy_owner` o `inventory.read`/`inventory.write`; `f02.movimiento` exige vínculo con importación `modo='DIRECTA'`. |
 | `f02.resolve_direct_import_catalog(p_farmacia, p_importacion, p_items)` | `f022_catalog` | `f01_runtime` | Valida `can_direct_import(p_farmacia)` y propiedad de `p_importacion`; tope duro de `1000` productos nuevos (`22023`); nunca reactiva `INACTIVO`; autocompleta `principio_activo` si estaba `NULL`. |
 | `f02.list_admin_imports(p_limit, p_offset, p_farmacia_id)` | `f022_catalog` | `f01_runtime` | Exige `f02.can_review_catalog(NULL)` (rol plataforma + `catalogo_revisor` + 2FA) y filtra `can_review_catalog(farmacia_id)`. **Cero acceso a `f02.inventario` o `f02.movimiento`.** |
 | `f02.deactivate_catalog_product(p_medicamento_id, p_motivo, p_correlation)` | `f022_catalog` | `f01_runtime` | Exige `f02.can_review_catalog(NULL)` + motivo 5..500 chars; actualiza `estado='INACTIVO'` y registra auditoría inmutable. |

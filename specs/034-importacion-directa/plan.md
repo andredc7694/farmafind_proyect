@@ -53,7 +53,7 @@ specs/034-importacion-directa/
 ├── contracts/
 │   └── direct-import.openapi.yaml       # Contratos OpenAPI de 034a y 034b
 ├── sql/
-│   ├── f02_010_direct_import.sql        # SHA-256 LF: FD8CA07035BEDB7A09B010AAE492146FC7859D95C7AECD1E83F3F5AC4C854371
+│   ├── f02_010_direct_import.sql        # SHA-256 LF: 084D3C19846657C515FEC2CE9CF037F5D1F5EEB70924A50FA2BF891D945ADCB5
 │   └── f04_011_reserve_active_medication.sql # SHA-256 LF: 7F77615C6D267D6C36F8843A89C62E0AB11AD560557DE21BFEDEB77BBDA2275E
 └── tasks.md                             # Tareas numeradas separadas en Bloque A (034a) y Bloque B (034b)
 ```
@@ -113,7 +113,7 @@ scripts/
 
 | Propuesta | Destino tras aprobación | SHA-256 sobre LF |
 |---|---|---|
-| `specs/034-importacion-directa/sql/f02_010_direct_import.sql` | `backend/migrations/f02/010_direct_import.sql` | `FD8CA07035BEDB7A09B010AAE492146FC7859D95C7AECD1E83F3F5AC4C854371` |
+| `specs/034-importacion-directa/sql/f02_010_direct_import.sql` | `backend/migrations/f02/010_direct_import.sql` | `084D3C19846657C515FEC2CE9CF037F5D1F5EEB70924A50FA2BF891D945ADCB5` |
 | `specs/034-importacion-directa/sql/f04_011_reserve_active_medication.sql` | `backend/migrations/f04/011_reserve_active_medication.sql` | `7F77615C6D267D6C36F8843A89C62E0AB11AD560557DE21BFEDEB77BBDA2275E` |
 
 ## Complexity Tracking

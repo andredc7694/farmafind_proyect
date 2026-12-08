@@ -1,14 +1,21 @@
 # Estado del proyecto FarmaFind
 
-## Spec 034 — Importación directa al inventario (Etapa 1) · 2026-12-08
+## Spec 034 — Importación directa al inventario (034a implementado + SQL 034b revisado) · 2026-12-08
 
 - **Rama y worktree:** `feat/034-importacion-directa` en `.cache/wt-034-importacion-directa` desde `main` (`a191280`).
-- **Diagnóstico reproducido (`FAR001_Vida_Salud.xlsx` con `@excel.js/exceljs@0.15.0`):** (a) prefijo XML `x:` provoca `TypeError: Cannot read properties of undefined (reading 'sheets')` en `XLSX.load`; (b) ruta absoluta `/xl/tables/table1.xml` en `xl/worksheets/_rels/sheet1.xml.rels` provoca `TypeError: Cannot read properties of undefined (reading 'name')` en `set model`. Normalizando ambos en memoria, ExcelJS lee `Medicamentos` (1 000 filas en tabla) e `Información` (8 filas). Además se verificó que `(Principio activo, Concentración, Forma)` tiene 200 combinaciones únicas y con `Unidades por envase` alcanza las 1 000 únicas.
-- **División en incrementos (`specs/034-importacion-directa/`):** `034a` (lectura normalizada + detector determinista + ayuda opcional Gemini en puerto propio, US$0, sin SQL ni enmienda) y `034b` (carga directa sin aprobación previa + panel del administrador).
-- **Entregables en borrador (sin código ni SQL aplicado):** `spec.md`, `plan.md`, `research.md`, `data-model.md`, `quickstart.md`, `contracts/direct-import.openapi.yaml`, `tasks.md` (T001–T029), `propuesta-enmienda-constitution.md` (candidata v3.0.0) y propuestas SQL aditivas con LF:
-  - `specs/034-importacion-directa/sql/f02_010_direct_import.sql` (SHA-256 LF: `FD8CA07035BEDB7A09B010AAE492146FC7859D95C7AECD1E83F3F5AC4C854371`)
-  - `specs/034-importacion-directa/sql/f04_011_reserve_active_medication.sql` (SHA-256 LF: `7F77615C6D267D6C36F8843A89C62E0AB11AD560557DE21BFEDEB77BBDA2275E`)
-- **Pendiente (Etapa 2):** revisión y aprobación expresa de Andre sobre la división `034a`/`034b`, `spec.md`, `plan.md`, `tasks.md`, dudas `D-01`..`D-04`, enmienda v3.0.0 y propuestas SQL antes de programar o aplicar SQL.
+- **Aprobación registrada (`specs/034-importacion-directa/approval.md`):** Andre aprobó `034a` (`T001`–`T014`) con `D-01` (solo encabezado en columnas de precio/cantidad/moneda/farmacia/código/contacto/persona, interruptor apagado por defecto, sub-límite Redis propio de `50`/día bajo `import_ai`), `D-02` (`DUENO` siempre; `ADMINISTRADOR` y `TRABAJADOR` solo con `inventory.import.confirm` activo) y `D-03` (presentación compuesta `<forma o envase> x <unidades>`). `034b`, los dos SQL y la enmienda v3.0.0 siguen pendientes de aprobación expresa.
+- **Implementación `034a` (`T001`–`T014`):**
+  - Normalizador OOXML en memoria con `node:zlib` (`xlsx-normalizer.ts`, `file-parser.ts`) que retira prefijo `x:`, resuelve rutas absolutas `/xl/...` en `.rels` y lee el valor guardado de fórmulas sin evaluarlas, conservando límites, anti-zip-bomb y rechazo de macros/vínculos/TargetMode External.
+  - Fixture sintético tipo `FAR001` (`backend/tests/inventory/helpers/synthetic-far001.ts`, 1 000 filas en tabla + hoja `Información`, sin datos reales).
+  - Detector determinista mejorado (`column-detector.ts`, `importacion.ts`, `inspect-import.ts`, `import-router.ts`, `ImportPreview.jsx`): 3 campos obligatorios (`nombre`, `precioReferencial`, `cantidadFisica`), `Principio activo` -> `nombre`, `Stock` > `Unidades por envase`, `Precio envase (PEN)`, `Moneda` como metadato, limpieza de precios/decimales/espacios, `"No especificada"`, presentación compuesta `<forma o envase> x <unidades>`, vista de columnas detectadas editable y reutilización de perfiles compatibles.
+  - Consejero opcional Gemini (`column-advisor.ts`, `gemini-column-advisor.ts`, `config.ts`, `daily-quota.ts`, `identity-app.ts`): puerto independiente en `inventario`, apagado por defecto (`mock`, `US$0`), sub-límite diario Redis propio (`import_ai`, `50`/día), sanitización D-01 y respaldo determinista.
+- **Verificación local `034a`:** compilación TS del backend correcta; `check:architecture --integrated` 0 violaciones; Vitest 13 suites / 50 pruebas en verde (`xlsx-normalizer.unit.test.ts` 4/4, `column-detector-034.unit.test.ts` 3/3, `gemini-column-advisor.unit.test.ts` 5/5, regresión `f021`/`import-preview`/`catalog-domain`/`external-services-quota`/frontend `ImportPreview`).
+- **Ajustes pre-034b sobre propuestas SQL (sin copiar a `backend/migrations/` ni aplicar fuera de ensayo efímero):**
+  - Restringidas `inventario_*_directa` (solo `DUENO` activo o quien posea además `inventory.read`/`inventory.write`) y `movimiento_alta_directa` (solo inserciones ligadas a una importación `modo='DIRECTA'` del mismo actor y farmacia); añadido `ADMINISTRADOR` con delegación en `f02.can_direct_import`.
+  - Confirmado en PostgreSQL efímero (eliminado al cerrar): existen `medicamento_concentracion_check` y `medicamento_presentacion_check`; ensayo de ambos SQL pasó con 0 violaciones Gate 6, alta sin concentración/presentación OK, matriz de roles en `f02.can_direct_import` OK, y trabajador con solo `inventory.import.confirm` rechazado (`404`) en todos los endpoints no-importación (`GET /inventario`, `GET /inventario/resumen`, `GET /inventario/movimientos`, `PUT /inventario/:id`).
+  - `specs/034-importacion-directa/sql/f02_010_direct_import.sql` — SHA-256 LF actualizado: `084D3C19846657C515FEC2CE9CF037F5D1F5EEB70924A50FA2BF891D945ADCB5`
+  - `specs/034-importacion-directa/sql/f04_011_reserve_active_medication.sql` — SHA-256 LF sin cambios: `7F77615C6D267D6C36F8843A89C62E0AB11AD560557DE21BFEDEB77BBDA2275E`
+- **Pendiente:** aprobación expresa de Andre para `034b` (`T015`–`T029`), enmienda constitucional v3.0.0 y ambas propuestas SQL; sin PR a `main` todavía.
 
 ## Corrección de parsers JSON compartidos · 2026-12-01
 
@@ -89,7 +96,7 @@
 | 027 F01.3 Quitar avatar | ✔ 2026-11-28 | ✔ D-01=400 | ✔ | ✔ 14/14 | ✔ | ✔ | — | ✔ ACEPTO 2026-11-28 (#25, #26) |
 | 028 F08.3 Formularios dir. | ✔ 2026-11-28 | ✔ D-01..05 | ✔ | ✔ 20/20 | ✔ | ✔ | — | ✔ ACEPTO 2026-11-28 (#27) |
 | 029 F09.0 BD producción | ✔ 2026-11-29 | ✔ D-01..08 (6 SQL aprobados) | ✔ 2026-11-29 | ✔ 13/13 | — | ✔ Etapa 2A+2B | — | ✔ ACEPTO 2026-11-29 (#30) |
-| 034 Importación directa | Borrador 2026-12-08 | D-01..04 abiertas | Borrador 2026-12-08 | Borrador 29 | — | Pendiente aprobación | — | Pendiente |
+| 034 Importación directa | ✔ 034a (034b pend.) | ✔ D-01..04 | ✔ 034a (034b pend.) | 14/29 (034a ✔) | — | 034a ✔ (034b pend.) | — | Pendiente |
 
 ## Estado de las funcionalidades
 | Fase | Estado |

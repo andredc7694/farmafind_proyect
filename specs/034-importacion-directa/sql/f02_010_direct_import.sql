@@ -1,13 +1,18 @@
 -- Spec 034 (034b · Importación directa y panel de administración) · PROPUESTA SQL para revisión de Andre (NO aplicada).
 -- Destino tras aprobación: backend/migrations/f02/010_direct_import.sql (copia literal, verificada por SHA-256 sobre LF).
--- Migración aditiva:
+-- Migración aditiva (revisión 2 tras observaciones de Andre):
 --   1) Permite productos sin concentración o presentación explícita en f02.medicamento (manteniendo normalización),
 --      registra origen_importacion_id y metadatos auditables de desactivación (sin reactivación al reimportar).
+--      Nombres de restricciones verificados en PostgreSQL efímero: medicamento_concentracion_check y medicamento_presentacion_check.
 --   2) Crea f02.medicamento_estado_auditoria (ENABLE + FORCE RLS).
 --   3) Añade modo ('CONCILIACION'|'DIRECTA'), idempotency_key y conteos de resultado a f02.importacion.
---   4) Añade f02.can_direct_import(uuid) (SECURITY DEFINER, owner f01_policy_owner, sin BYPASSRLS) para DUENO o
---      TRABAJADOR con delegación ACTIVA 'inventory.import.confirm' validada en BD.
---   5) Añade funciones SECURITY DEFINER (owner f022_catalog, NOLOGIN NOSUPERUSER NOBYPASSRLS) para:
+--   4) Añade f02.can_direct_import(uuid) y f02.is_active_pharmacy_owner(uuid) (SECURITY DEFINER, owner f01_policy_owner,
+--      sin BYPASSRLS): DUENO entra siempre; ADMINISTRADOR y TRABAJADOR únicamente con delegación ACTIVA 'inventory.import.confirm'.
+--   5) Restringe las políticas nuevas sobre f02.inventario y f02.movimiento:
+--      - En f02.inventario: solo DUENO activo o actor con delegación explícita inventory.read / inventory.write según operación.
+--      - En f02.movimiento: solo inserciones vinculadas a una importación modo='DIRECTA' existente de la misma farmacia y actor.
+--      - Ningún trabajador con solo inventory.import.confirm gana acceso amplio por estas políticas fuera de importación.
+--   6) Añade funciones SECURITY DEFINER (owner f022_catalog, NOLOGIN NOSUPERUSER NOBYPASSRLS) para:
 --      - f02.resolve_direct_import_catalog(uuid, uuid, jsonb) [máx. 1000 nuevos/lote, autocompleta principio activo, nunca reactiva INACTIVO]
 --      - f02.list_admin_imports(integer, integer, uuid) [sin precios ni stock de farmacia]
 --      - f02.deactivate_catalog_product(uuid, text, uuid) [desactivación auditada por administrador con 2FA]
@@ -121,9 +126,33 @@ ALTER TABLE f02.importacion_incidencia ADD CONSTRAINT importacion_incidencia_cod
   ));
 
 -- ---------------------------------------------------------------------------
--- 4) Autorización en BD para importación directa: DUENO o TRABAJADOR con inventory.import.confirm.
+-- 4) Autorización en BD para importación directa (D-02):
+--    DUENO entra siempre; ADMINISTRADOR y TRABAJADOR solo con delegación ACTIVA 'inventory.import.confirm'.
 -- ---------------------------------------------------------------------------
 GRANT USAGE, CREATE ON SCHEMA f02 TO f01_policy_owner;
+
+CREATE OR REPLACE FUNCTION f02.is_active_pharmacy_owner(scope_id uuid)
+RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = pg_catalog, f01, f02
+AS $policy$
+  SELECT
+    scope_id IS NOT NULL
+    AND scope_id::text = NULLIF(current_setting('app.farmacia_id', true), '')
+    AND EXISTS (
+      SELECT 1
+      FROM f01.sesion AS s
+      JOIN f01.usuario AS u ON u.id = s.usuario_id
+      JOIN f01.usuario_farmacia AS m ON m.usuario_id = u.id AND m.farmacia_id = scope_id
+      JOIN f01.farmacia_referencia AS f ON f.id = m.farmacia_id
+      WHERE s.token_fingerprint = decode(NULLIF(current_setting('app.session_fingerprint', true), ''), 'hex')
+        AND s.usuario_id = NULLIF(current_setting('app.actor_user_id', true), '')::uuid
+        AND s.estado = 'VIGENTE' AND s.idle_expires_at > now() AND s.absolute_expires_at > now()
+        AND s.restringida_motivo IS NULL
+        AND u.estado = 'ACTIVO' AND m.estado = 'ACTIVA' AND f.estado = 'ACTIVA'
+        AND m.rol = 'DUENO'
+    );
+$policy$;
 
 CREATE OR REPLACE FUNCTION f02.can_direct_import(scope_id uuid)
 RETURNS boolean
@@ -147,7 +176,7 @@ AS $policy$
         AND (
           m.rol = 'DUENO'
           OR (
-            m.rol = 'TRABAJADOR'
+            m.rol IN ('ADMINISTRADOR', 'TRABAJADOR')
             AND EXISTS (
               SELECT 1 FROM f01.delegacion AS d
               WHERE d.membresia_id = m.id AND d.farmacia_id = scope_id
@@ -158,60 +187,100 @@ AS $policy$
     );
 $policy$;
 
-REVOKE ALL ON FUNCTION f02.can_direct_import(uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION f02.is_active_pharmacy_owner(uuid), f02.can_direct_import(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION f02.is_active_pharmacy_owner(uuid) TO f01_runtime;
 GRANT EXECUTE ON FUNCTION f02.can_direct_import(uuid) TO f01_runtime, f022_catalog;
+ALTER FUNCTION f02.is_active_pharmacy_owner(uuid) OWNER TO f01_policy_owner;
 ALTER FUNCTION f02.can_direct_import(uuid) OWNER TO f01_policy_owner;
 REVOKE CREATE ON SCHEMA f02 FROM f01_policy_owner;
 
--- Políticas RLS aditivas para que DUENO y TRABAJADOR autorizado operen en importación directa
--- sin ampliar acceso a otros roles ni cruzar entre farmacias.
+-- Políticas RLS acotadas sobre f02.inventario y f02.movimiento:
+--   - f02.inventario: solo DUENO activo o quien posea además inventory.read / inventory.write según operación.
+--   - f02.movimiento: solo inserciones cuyo motivo corresponda a una importación modo='DIRECTA' del mismo actor y farmacia.
 CREATE POLICY inventario_lectura_directa ON f02.inventario FOR SELECT TO f01_runtime
-  USING (f02.can_direct_import(farmacia_id));
+  USING (
+    f02.is_active_pharmacy_owner(farmacia_id)
+    OR (f02.can_direct_import(farmacia_id) AND f02.can_inventory_action(farmacia_id, 'inventory.read'))
+  );
 CREATE POLICY inventario_alta_directa ON f02.inventario FOR INSERT TO f01_runtime
-  WITH CHECK (f02.can_direct_import(farmacia_id));
+  WITH CHECK (
+    f02.is_active_pharmacy_owner(farmacia_id)
+    OR (f02.can_direct_import(farmacia_id) AND f02.can_inventory_action(farmacia_id, 'inventory.write'))
+  );
 CREATE POLICY inventario_cambio_directo ON f02.inventario FOR UPDATE TO f01_runtime
-  USING (f02.can_direct_import(farmacia_id))
-  WITH CHECK (f02.can_direct_import(farmacia_id));
+  USING (
+    f02.is_active_pharmacy_owner(farmacia_id)
+    OR (f02.can_direct_import(farmacia_id) AND f02.can_inventory_action(farmacia_id, 'inventory.write'))
+  )
+  WITH CHECK (
+    f02.is_active_pharmacy_owner(farmacia_id)
+    OR (f02.can_direct_import(farmacia_id) AND f02.can_inventory_action(farmacia_id, 'inventory.write'))
+  );
 
 CREATE POLICY movimiento_alta_directa ON f02.movimiento FOR INSERT TO f01_runtime
   WITH CHECK (
     actor_usuario_id = NULLIF(current_setting('app.actor_user_id', true), '')::uuid
     AND f02.can_direct_import(farmacia_id)
+    AND motivo ~ '^Importación directa [0-9a-f-]{36}$'
+    AND EXISTS (
+      SELECT 1 FROM f02.importacion i
+      WHERE i.id = substring(motivo FROM 21)::uuid
+        AND i.farmacia_id = movimiento.farmacia_id
+        AND i.actor_usuario_id = movimiento.actor_usuario_id
+        AND i.modo = 'DIRECTA'
+    )
   );
 
 CREATE POLICY importacion_lectura_directa ON f02.importacion FOR SELECT TO f01_runtime
-  USING (f02.can_direct_import(farmacia_id));
+  USING (
+    modo = 'DIRECTA'
+    AND actor_usuario_id = NULLIF(current_setting('app.actor_user_id', true), '')::uuid
+    AND f02.can_direct_import(farmacia_id)
+  );
 CREATE POLICY importacion_alta_directa ON f02.importacion FOR INSERT TO f01_runtime
   WITH CHECK (
-    actor_usuario_id = NULLIF(current_setting('app.actor_user_id', true), '')::uuid
+    modo = 'DIRECTA'
+    AND actor_usuario_id = NULLIF(current_setting('app.actor_user_id', true), '')::uuid
     AND f02.can_direct_import(farmacia_id)
   );
 CREATE POLICY importacion_cambio_directo ON f02.importacion FOR UPDATE TO f01_runtime
   USING (
-    estado = 'VISTA_PREVIA'
+    modo = 'DIRECTA'
+    AND estado = 'VISTA_PREVIA'
     AND actor_usuario_id = NULLIF(current_setting('app.actor_user_id', true), '')::uuid
     AND f02.can_direct_import(farmacia_id)
   )
   WITH CHECK (
-    estado IN ('CONFIRMADA', 'RECHAZADA', 'EXPIRADA')
+    modo = 'DIRECTA'
+    AND estado IN ('CONFIRMADA', 'RECHAZADA', 'EXPIRADA')
     AND actor_usuario_id = NULLIF(current_setting('app.actor_user_id', true), '')::uuid
     AND f02.can_direct_import(farmacia_id)
   );
 
 CREATE POLICY importacion_fila_lectura_directa ON f02.importacion_fila FOR SELECT TO f01_runtime
-  USING (f02.can_direct_import(farmacia_id));
+  USING (
+    actor_usuario_id = NULLIF(current_setting('app.actor_user_id', true), '')::uuid
+    AND f02.can_direct_import(farmacia_id)
+    AND EXISTS (SELECT 1 FROM f02.importacion i WHERE i.id = importacion_id AND i.modo = 'DIRECTA')
+  );
 CREATE POLICY importacion_fila_alta_directa ON f02.importacion_fila FOR INSERT TO f01_runtime
   WITH CHECK (
     actor_usuario_id = NULLIF(current_setting('app.actor_user_id', true), '')::uuid
     AND f02.can_direct_import(farmacia_id)
+    AND EXISTS (SELECT 1 FROM f02.importacion i WHERE i.id = importacion_id AND i.modo = 'DIRECTA')
   );
 
 CREATE POLICY importacion_incidencia_lectura_directa ON f02.importacion_incidencia FOR SELECT TO f01_runtime
-  USING (f02.can_direct_import(farmacia_id));
+  USING (
+    actor_usuario_id = NULLIF(current_setting('app.actor_user_id', true), '')::uuid
+    AND f02.can_direct_import(farmacia_id)
+    AND EXISTS (SELECT 1 FROM f02.importacion i WHERE i.id = importacion_id AND i.modo = 'DIRECTA')
+  );
 CREATE POLICY importacion_incidencia_alta_directa ON f02.importacion_incidencia FOR INSERT TO f01_runtime
   WITH CHECK (
     actor_usuario_id = NULLIF(current_setting('app.actor_user_id', true), '')::uuid
     AND f02.can_direct_import(farmacia_id)
+    AND EXISTS (SELECT 1 FROM f02.importacion i WHERE i.id = importacion_id AND i.modo = 'DIRECTA')
   );
 
 CREATE POLICY perfil_importacion_lectura_directa ON f02.perfil_importacion FOR SELECT TO f01_runtime
@@ -282,7 +351,8 @@ BEGIN
   END IF;
   IF p_importacion IS NULL OR NOT EXISTS (
     SELECT 1 FROM f02.importacion i
-    WHERE i.id = p_importacion AND i.farmacia_id = p_farmacia AND i.actor_usuario_id = v_actor
+    WHERE i.id = p_importacion AND i.farmacia_id = p_farmacia
+      AND i.actor_usuario_id = v_actor AND i.modo = 'DIRECTA'
   ) THEN
     RAISE EXCEPTION 'Importación no visible' USING ERRCODE = '42501';
   END IF;
