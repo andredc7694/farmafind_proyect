@@ -2,6 +2,7 @@ import ExcelJS from '@excel.js/exceljs';
 import { parse } from 'csv-parse/sync';
 import { createHash } from 'node:crypto';
 import type { ParsedInventoryFile, InspectedInventoryFile, InventoryFileSelection, CellIssue } from '../domain/importacion.js';
+import { normalizeXlsxPackage } from './xlsx-normalizer.js';
 
 const maxBytes = 5 * 1024 * 1024;
 const maxRows = 5000;
@@ -48,14 +49,25 @@ function checkZip(bytes: Buffer): void {
   if (position !== bytes.readUInt32LE(end + 16) + size) throw new Error('XLSX inválido');
 }
 
+function readCachedFormulaResult(value: { result?: unknown }): { text: string; issue?: string } {
+  const cached = value.result;
+  if (typeof cached === 'string') return { text: cached };
+  if (typeof cached === 'number' && Number.isFinite(cached)) return { text: String(cached) };
+  return { text: '', issue: 'una fórmula sin valor guardado' };
+}
+
 function cellText(value: unknown): string {
   if (value === null || value === undefined) return '';
   if (typeof value === 'string' || typeof value === 'number') return String(value);
-  // Formulas, hyperlinks, rich text, dates and external values are never evaluated or coerced.
+  if (typeof value === 'object' && ('formula' in value || 'sharedFormula' in value)) {
+    const read = readCachedFormulaResult(value as { result?: unknown });
+    if (!read.issue) return read.text;
+  }
+  // Formulas without cached scalar results, hyperlinks, rich text, dates and external values are never evaluated.
   throw new Error('Celda XLSX no permitida');
 }
 
-/** Ruta F02.1 (hoja elegida): lee solo texto y números; lo demás se marca, nunca se evalúa ni se usa su valor guardado. */
+/** Ruta F02.1/034a: lee texto, números y valor guardado de fórmulas (sin ejecutar fórmulas); lo demás se señala. */
 function readCell(value: unknown): { text: string; issue?: string } {
   if (value === null || value === undefined) return { text: '' };
   if (typeof value === 'string' || typeof value === 'number') return { text: String(value) };
@@ -63,7 +75,7 @@ function readCell(value: unknown): { text: string; issue?: string } {
   if (typeof value === 'object') {
     const rich = (value as { richText?: readonly { text?: unknown }[] }).richText;
     if (Array.isArray(rich)) return { text: rich.map(part => typeof part.text === 'string' ? part.text : '').join('') };
-    if ('formula' in value || 'sharedFormula' in value) return { text: '', issue: 'una fórmula' };
+    if ('formula' in value || 'sharedFormula' in value) return readCachedFormulaResult(value as { result?: unknown });
     if ('hyperlink' in value) return { text: '', issue: 'un enlace' };
   }
   return { text: '', issue: 'un tipo de dato no admitido' };
@@ -106,8 +118,9 @@ async function readSheets(bytes: Buffer, filename: string): Promise<readonly {
   }
   if (!/\.xlsx$/i.test(filename)) throw new Error('Formato no permitido');
   checkZip(bytes);
+  const normalizedBytes = normalizeXlsxPackage(bytes);
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(bytes);
+  await workbook.xlsx.load(normalizedBytes);
   if (workbook.worksheets.length < 1 || workbook.worksheets.length > 20) {
     throw new Error('XLSX excede límite de hojas');
   }
@@ -182,8 +195,9 @@ export async function parseInventoryFile(bytes: Buffer, filename: string): Promi
   }
   if (!/\.xlsx$/i.test(filename)) throw new Error('Formato no permitido');
   checkZip(bytes);
+  const normalizedBytes = normalizeXlsxPackage(bytes);
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(bytes);
+  await workbook.xlsx.load(normalizedBytes);
   if (workbook.worksheets.length !== 1) throw new Error('XLSX debe tener una hoja');
   const sheet = workbook.worksheets[0];
   if (sheet.actualRowCount < 2 || sheet.actualRowCount > maxRows + 1 || sheet.columnCount > 50) {

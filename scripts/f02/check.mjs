@@ -13,7 +13,11 @@ const files = mode === 'unit' ? [
   'backend/tests/inventory/inventory-domain.test.ts',
   'backend/tests/inventory/import-preview.test.ts',
   'backend/tests/inventory/import-confirm.test.ts',
-] : ['backend/tests/inventory/rls-foundation.test.ts'];
+  'backend/tests/inventory/direct-import.unit.test.ts',
+] : [
+  'backend/tests/inventory/rls-foundation.test.ts',
+  'backend/tests/inventory/direct-import.rls.test.ts',
+];
 const env = { ...process.env };
 if (mode === 'rls') {
   // Solo fixture TEST marcado; nunca la base persistente farmafind_f01_test.

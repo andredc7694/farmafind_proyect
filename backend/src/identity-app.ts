@@ -38,7 +38,13 @@ import { ConfirmImport } from './modules/inventario/application/confirm-import.j
 import { createImportRouter } from './modules/inventario/presentation/import-router.js';
 import { ImportProfiles } from './modules/inventario/application/import-profiles.js';
 import { InspectImport } from './modules/inventario/application/inspect-import.js';
-import { inspectInventoryFile, selectInventoryFile } from './modules/inventario/infrastructure/file-parser.js';
+import { DirectImportUseCase } from './modules/inventario/application/direct-import.js';
+import { PgDirectImportRepository } from './modules/inventario/infrastructure/direct-import-repository.js';
+import { AdminCatalogImports } from './modules/inventario/application/admin-catalog-imports.js';
+import { PgAdminImportsRepository } from './modules/inventario/infrastructure/admin-imports-repository.js';
+import { createAdminImportsRouter } from './modules/inventario/presentation/admin-imports-router.js';
+import { inspectInventoryFile, parseInventoryFile, selectInventoryFile } from './modules/inventario/infrastructure/file-parser.js';
+import { selectColumnMappingAdvisor } from './modules/inventario/infrastructure/gemini-column-advisor.js';
 import { createClient, type RedisClientType } from 'redis';
 import type { SearchRuntimeConfig } from './config/search.js';
 import { PgPublicOfferRepository } from './modules/busqueda/infrastructure/public-offer-repository.js';
@@ -316,10 +322,30 @@ export async function createLocalIdentityApp(config: LocalIdentityRuntimeConfig,
         new ReadPublicOpeningHours(new PgPublicOpeningHours(tenantPool), hoursCache), http));
     }
     app.use('/api/v1', createInventoryRouter(new ManualInventory(inventoryTransactions, invalidator), http));
+    const importExternalCfg = loadExternalServicesConfig(process.env).importAi;
+    const importQuota = new RedisDailyQuotaStore(redisClient as unknown as RedisLikeClient | null);
+    const allowExternalImportAi = process.env.FARMAFIND_EXTERNAL_SERVICES_ENABLED === 'true';
+    const columnAdvisor = allowExternalImportAi
+      ? selectColumnMappingAdvisor(importExternalCfg, importQuota).advisor
+      : selectColumnMappingAdvisor({ ...importExternalCfg, provider: 'mock' }, importQuota).advisor;
     const previewImport = new PreviewImport(inventoryTransactions);
+    const directImport = new DirectImportUseCase(
+      new PgDirectImportRepository(tenantTransactions),
+      { parseFile: parseInventoryFile, inspectFile: inspectInventoryFile, selectFile: selectInventoryFile },
+      invalidator
+    );
+    const inspectAuthorizer = {
+      authorize: async (secret: string, pharmacyId: string) => {
+        try { await previewImport.authorize(secret, pharmacyId); }
+        catch { await directImport.authorize(secret, pharmacyId); }
+      },
+    };
     app.use('/api/v1', createImportRouter(previewImport,
       new ConfirmImport(inventoryTransactions, invalidator), http, new ImportProfiles(inventoryTransactions),
-      new InspectImport(previewImport, { inspect: inspectInventoryFile, select: selectInventoryFile })));
+      new InspectImport(inspectAuthorizer, { inspect: inspectInventoryFile, select: selectInventoryFile }, columnAdvisor),
+      directImport));
+    app.use('/api/v1', createAdminImportsRouter(
+      new AdminCatalogImports(new PgAdminImportsRepository(tenantTransactions), invalidator), http));
     if (config.reservations) {
       const reservationTransactions = new PgReservationUnitOfWork(tenantTransactions);
       const clock = { now: () => new Date() };

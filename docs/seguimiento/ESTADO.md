@@ -1,5 +1,26 @@
 # Estado del proyecto FarmaFind
 
+## Spec 034 — Importación directa al inventario (034a + 034b implementados y verificados) · 2026-12-08
+
+- **Rama y worktree:** `feat/034-importacion-directa` en `.cache/wt-034-importacion-directa` desde `main` (`a191280`).
+- **Aprobaciones registradas (`specs/034-importacion-directa/approval.md`):**
+  - `034a` (`T001`–`T014`) aceptado por Andre (`D-01` solo encabezado en columnas sensibles + `mock` por defecto + cuota Redis `50`/día `import_ai`; `D-02` `DUENO` siempre y `ADMINISTRADOR`/`TRABAJADOR` con `inventory.import.confirm`; `D-03` presentación `<forma o envase> x <unidades>`).
+  - `034b` (`T015`–`T029`), enmienda constitucional `v3.0.0` y ambas migraciones SQL aprobados expresamente por Andre el 2026-12-08, incluyendo Opción A (`ADD COLUMN IF NOT EXISTS principio_activo text` en `f02/010`, propuesta commit `3ba2f22`).
+- **Gobernanza y migraciones aplicadas en el repositorio (sin tocar producción ni `.env.production`):**
+  - `.specify/memory/constitution.md` actualizada a `v3.0.0` (fecha `2026-12-08`).
+  - `backend/migrations/f02/010_direct_import.sql` (copia literal, SHA-256 LF `9303C5A774C59254F09702F6F4EBFE7D9EB7B16CCB92E118D99F3A9495AC0820`).
+  - `backend/migrations/f04/011_reserve_active_medication.sql` (copia literal, SHA-256 LF `7F77615C6D267D6C36F8843A89C62E0AB11AD560557DE21BFEDEB77BBDA2275E`).
+  - Registradas en `scripts/db/migrate-all.mjs` (77 migraciones cerradas), `backend/src/modules/inventario/infrastructure/migrate.ts` y `tests/bootstrap/migrate-all.test.mjs`.
+- **Implementación `034a` + `034b`:**
+  - Normalización OOXML + valor guardado de fórmulas (`xlsx-normalizer.ts`, `file-parser.ts`), detector determinista con 3 obligatorios y limpieza automática, consejero opcional Gemini apagado por defecto (`mock`, US$0).
+  - Importación directa atómica e idempotente (`domain/direct-import.ts`, `application/direct-import.ts`, `infrastructure/direct-import-repository.ts`, `import-router.ts`): vista previa solo lectura con 4 estados (`Nuevo`, `Se actualizará`, `Sin cambios`, `Excluida` con motivo), confirmación explícita de exclusiones, tope 1 000 nuevos/lote, conflicto de reservas intacto, `"Por completar"` oculto en búsqueda pública hasta autocompletarse, conservación de propuestas F02.2 e invalidación de caché post-commit.
+  - Panel administrativo (`application/admin-catalog-imports.ts`, `infrastructure/admin-imports-repository.ts`, `admin-imports-router.ts`, `AdminImportsPanel.jsx`, `CatalogReview.jsx`): listado de importaciones y productos nuevos sin precios ni stock (exige 2FA) y acción `"Desactivar producto"` con motivo auditado que bloquea búsqueda pública, reservas nuevas (`f04/011`) y reactivación al reimportar.
+- **Verificación real ejecutada:**
+  - `tsc --noEmit` OK, `check:architecture --integrated` 0 violaciones, build Vite OK.
+  - PostgreSQL efímero desde base vacía con las 77 migraciones en orden de CI + Gate 6 (`0` violaciones): `direct-import.rls.test.ts` **5/5** (incluyendo `FAR001` sintético 1 000 filas, matriz de roles D-02, idempotencia, conflicto de reservas, `"Por completar"` + búsqueda pública y desactivación admin + `f04.reserve_stock`), `f022-rls.test.ts` **3/3**.
+  - Suites unitarias y frontend afectadas (incluyendo `direct-import.unit.test.ts`, `direct-import-034b.test.jsx`, `inventory-interaction.test.jsx`, `migrate-all.test.mjs` y regresión `f021`/`f022`/`034a`): todas en verde.
+- **Pendiente de autorización aparte:** despliegue a producción (aplicar `f02/010` y `f04/011` en producción tras respaldo y sin tocar `.env.production` hasta autorización expresa de Andre).
+
 ## Corrección de parsers JSON compartidos · 2026-12-01
 
 - Rama `fix/json-router-scope`: los parsers JSON y sus manejadores de error de 18 routers se acotaron a sus rutas de escritura. Se conservaron los límites y mensajes existentes; no se modificó SQL ni la base de datos.
@@ -79,6 +100,7 @@
 | 027 F01.3 Quitar avatar | ✔ 2026-11-28 | ✔ D-01=400 | ✔ | ✔ 14/14 | ✔ | ✔ | — | ✔ ACEPTO 2026-11-28 (#25, #26) |
 | 028 F08.3 Formularios dir. | ✔ 2026-11-28 | ✔ D-01..05 | ✔ | ✔ 20/20 | ✔ | ✔ | — | ✔ ACEPTO 2026-11-28 (#27) |
 | 029 F09.0 BD producción | ✔ 2026-11-29 | ✔ D-01..08 (6 SQL aprobados) | ✔ 2026-11-29 | ✔ 13/13 | — | ✔ Etapa 2A+2B | — | ✔ ACEPTO 2026-11-29 (#30) |
+| 034 Importación directa | ✔ 034a+034b | ✔ D-01..04 | ✔ 034a+034b | 27/29 (prod. pend.) | — | ✔ 034a+034b | — | 034a ACEPTADO · 034b en PR/CI |
 
 ## Estado de las funcionalidades
 | Fase | Estado |

@@ -47,8 +47,8 @@ function cleanForm(value: string | undefined): DosageForm | '' {
 export function catalogKey(value: MedicationAttributes): string {
   return [
     clean(value.name, 160).toLocaleLowerCase('es-PE'),
-    clean(value.concentration, 80).toLocaleLowerCase('es-PE'),
-    clean(value.presentation, 120).toLocaleLowerCase('es-PE'),
+    cleanOptional(value.concentration, 80),
+    cleanOptional(value.presentation, 120),
     cleanForm(value.dosageForm),
     clean(value.classification, 120).toLocaleLowerCase('es-PE'),
     cleanOptional(value.laboratory, 120),
@@ -58,15 +58,18 @@ export function catalogKey(value: MedicationAttributes): string {
 
 /** Clave heredada de 4 campos (para emparejar el producto «sin laboratorio» en D-08). */
 export function legacyCatalogKey(value: Pick<MedicationAttributes, 'name' | 'concentration' | 'presentation' | 'classification'>): string {
-  return [clean(value.name, 160), clean(value.concentration, 80),
-    clean(value.presentation, 120), clean(value.classification, 120)]
-    .map(part => part.toLocaleLowerCase('es-PE')).join('\u001f');
+  return [
+    clean(value.name, 160).toLocaleLowerCase('es-PE'),
+    cleanOptional(value.concentration, 80),
+    cleanOptional(value.presentation, 120),
+    clean(value.classification, 120).toLocaleLowerCase('es-PE'),
+  ].join('\u001f');
 }
 
 export function createMedicationReference(value: MedicationAttributes): MedicationReference {
   const name = clean(value.name, 160);
-  const concentration = clean(value.concentration, 80);
-  const presentation = clean(value.presentation, 120);
+  const concentration = value.concentration.trim() === '' ? '' : clean(value.concentration, 80);
+  const presentation = value.presentation.trim() === '' ? '' : clean(value.presentation, 120);
   const classification = clean(value.classification, 120);
   const dosageForm = cleanForm(value.dosageForm);
   const laboratory = cleanOptional(value.laboratory, 120);

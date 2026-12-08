@@ -142,5 +142,8 @@ export function createCatalogProposalsClient(fetchImpl = apiFetch) {
     markSample: (revisionId, propuestaId, resultado) =>
       mutate(`/plataforma/catalogo/revisiones/${encodeURIComponent(revisionId)}/muestra/${encodeURIComponent(propuestaId)}`, 'PUT', { resultado }),
     decide: body => mutate('/plataforma/catalogo/decisiones', 'POST', body),
+    listAdminImports: (params = {}) => get(`/plataforma/catalogo/importaciones${toQuery(params)}`),
+    deactivateProduct: (medicamentoId, motivo) =>
+      mutate(`/plataforma/catalogo/medicamentos/${encodeURIComponent(medicamentoId)}/desactivar`, 'POST', { motivo }),
   };
 }

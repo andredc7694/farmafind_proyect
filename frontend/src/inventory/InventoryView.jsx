@@ -23,6 +23,7 @@ export function InventoryView({ pharmacyId, capabilities = null, section = null 
   const [message, setMessage] = useState('');
   const [notice, setNotice] = useState('');
   const [preview, setPreview] = useState(null);
+  const [directPreview, setDirectPreview] = useState(null);
   const [importTab, setImportTab] = useState('archivo');
   const [busy, setBusy] = useState(false);
   const reads = section ? sectionReads[section] : allReads;
@@ -37,7 +38,7 @@ export function InventoryView({ pharmacyId, capabilities = null, section = null 
 
   useEffect(() => {
     let active = true;
-    setData(null); setPreview(null); setMessage(''); setNotice(''); setNames({});
+    setData(null); setPreview(null); setDirectPreview(null); setMessage(''); setNotice(''); setNames({});
     void load().then(next => { if (active) setData(next); });
     // Los nombres del personal solo los entrega el servidor a quien lo administra.
     if (shows('importaciones') && capabilities?.includes('membership.manage')) {
@@ -66,10 +67,13 @@ export function InventoryView({ pharmacyId, capabilities = null, section = null 
   if (data === null) return <p role="status">Cargando inventario autorizado…</p>;
   const denied = <p role="alert">No tienes acceso al inventario de esta farmacia.</p>;
   if (reads.length > 0 && reads.every(key => !data[key].ok)) return denied;
-  if (!holds(section ? requiredCapability[section] : 'inventory.read')) return denied;
+  if (!holds(section ? requiredCapability[section] : 'inventory.read') &&
+      !(section === 'importar' && (holds('inventory.import.confirm') || holds('inventory.import.preview')))) return denied;
   if (section === null && !data.inventory.ok && capabilities !== null) return denied;
 
-  const canImport = holds('inventory.import.preview');
+  const canDirectImport = holds('inventory.import.confirm');
+  const useDirectImport = canDirectImport && typeof client.directPreview === 'function' && typeof client.directExecute === 'function';
+  const canImport = canDirectImport || holds('inventory.import.preview');
   const title = section ? titles[section] : 'Catálogo e inventario de la farmacia';
   return <section aria-label={title ? undefined : 'Inventario de la farmacia'} aria-labelledby={title ? 'inventory-title' : undefined}>
     {title && <h2 id="inventory-title">{title}</h2>}
@@ -84,12 +88,25 @@ export function InventoryView({ pharmacyId, capabilities = null, section = null 
         <button type="button" aria-pressed={importTab === 'archivo'} onClick={() => setImportTab('archivo')}>Subir archivo</button>
         <button type="button" aria-pressed={importTab === 'propuestas'} onClick={() => setImportTab('propuestas')}>Mis propuestas</button>
       </div>
-      {importTab === 'propuestas' ? <MyProposals pharmacyId={pharmacyId} /> : <ImportPreview pharmacyId={pharmacyId} preview={preview} busy={busy} error={message}
-        onReset={() => { setPreview(null); setNotice(''); }}
-        canConfirm={holds('inventory.import.confirm')}
+      {importTab === 'propuestas' ? <MyProposals pharmacyId={pharmacyId} /> : <ImportPreview pharmacyId={pharmacyId}
+        preview={preview} directPreview={directPreview} busy={busy} error={message}
+        onReset={() => { setPreview(null); setDirectPreview(null); setNotice(''); }}
+        canConfirm={canDirectImport}
         onInspect={inspectFile}
         onProfiles={() => client.profiles(pharmacyId)}
         onSaveProfile={(importId, name) => client.saveProfile(pharmacyId, importId, name)}
+        onDirectPreview={useDirectImport ? ((file, mapping, selection) => action(async () => {
+          setDirectPreview(await client.directPreview(pharmacyId, file, mapping, selection));
+        })) : undefined}
+        onDirectExecute={useDirectImport ? ((file, mapping, selection, idempotencyKey, confirmarExclusiones) => action(async () => {
+          const result = await client.directExecute(pharmacyId, file, mapping, selection, idempotencyKey, confirmarExclusiones);
+          setDirectPreview(null);
+          setNotice(
+            `Importación directa completada: ${result.agregados} agregado(s), ${result.actualizados} actualizado(s), ` +
+            `${result.sinCambios} sin cambios, ${result.excluidas} excluida(s)` +
+            `${result.conflictosReserva ? ` (${result.conflictosReserva} conflicto(s) de reserva intacto(s))` : ''}.`
+          );
+        })) : undefined}
         onPreview={(file, mapping, selection) => action(async () => {
           setPreview(await (selection ? client.previewSelected(pharmacyId, file, mapping, selection)
             : client.preview(pharmacyId, file, mapping)));

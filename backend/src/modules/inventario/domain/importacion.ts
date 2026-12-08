@@ -1,6 +1,7 @@
 import { catalogKey, type MedicationReference } from '../../medicamentos/contracts/reference.js';
 import { dosageForm, normalizeDosageFormInput, type DosageForm } from '../../medicamentos/contracts/dosage-form.js';
-import { detectColumns, type AnyDetectableField, type DetectableField } from './column-detector.js';
+import { formatDosageFormLabel } from '../../medicamentos/contracts/display.js';
+import { detectColumns, type AnyDetectableField, type RequiredDetectableField } from './column-detector.js';
 
 export interface ParsedInventoryFile {
   readonly headers: readonly string[];
@@ -30,9 +31,9 @@ export interface InventoryFileSelection {
 
 export interface ImportMapping {
   readonly nombre: string;
-  readonly concentracion: string;
-  readonly presentacion: string;
-  readonly clasificacion: string;
+  readonly concentracion?: string;
+  readonly presentacion?: string;
+  readonly clasificacion?: string;
   readonly precioReferencial: string;
   readonly cantidadFisica: string;
   readonly farmaciaId?: string;
@@ -41,6 +42,8 @@ export interface ImportMapping {
   readonly marca?: string;
   readonly formaFarmaceutica?: string;
   readonly principioActivo?: string;
+  readonly unidadesPorEnvase?: string;
+  readonly moneda?: string;
 }
 
 export interface PreviewRowProduct {
@@ -156,27 +159,87 @@ export function isImportProfileCompatible(profile: {
 export function suggestImportMapping(headers: readonly string[], rows: readonly (readonly string[])[] = []): {
   readonly mapping: Partial<Record<AnyDetectableField, string>>;
   readonly ambiguous: readonly AnyDetectableField[];
-  readonly missing: readonly DetectableField[];
+  readonly missing: readonly RequiredDetectableField[];
   readonly headerMatches: number;
 } {
   return detectColumns(headers, rows);
 }
 
-function priceCents(value: string): number | null {
-  if (!/^\d{1,12}(?:[.,]\d{1,2})?$/.test(value.trim())) return null;
-  const [units, decimals = ''] = value.trim().replace(',', '.').split('.');
-  const result = Number(units) * 100 + Number(decimals.padEnd(2, '0'));
+export const DEFAULT_CLASSIFICATION = 'No especificada';
+
+/** Limpia precios con símbolos/moneda ("S/ 10,50", "10.5 PEN", separadores de miles y >2 decimales redondeados half-up). */
+export function parsePriceCents(value: string): number | null {
+  let text = value.normalize('NFKC').trim();
+  if (!text) return null;
+  text = text.replace(/^(?:s\/\.?|pen|sol(?:es)?)\s*/i, '').replace(/\s*(?:pen|s\/\.?|sol(?:es)?)$/i, '').trim();
+  if (!text || text.startsWith('-')) return null;
+
+  // Normalizar separadores de miles y decimales (p. ej. "1,250.50" o "1.250,50" o "10,50").
+  const lastDot = text.lastIndexOf('.');
+  const lastComma = text.lastIndexOf(',');
+  if (lastDot >= 0 && lastComma >= 0) {
+    if (lastComma > lastDot) {
+      text = text.replace(/\./g, '').replace(',', '.');
+    } else {
+      text = text.replace(/,/g, '');
+    }
+  } else if (lastComma >= 0) {
+    const parts = text.split(',');
+    if (parts.length === 2 && parts[1].length >= 1 && parts[1].length <= 6) {
+      text = `${parts[0]}.${parts[1]}`;
+    } else if (parts.length > 1 && parts.slice(1).every(p => p.length === 3)) {
+      text = parts.join('');
+    } else {
+      return null;
+    }
+  } else if (lastDot >= 0) {
+    const parts = text.split('.');
+    if (parts.length > 2) {
+      if (parts.slice(1).every(p => p.length === 3)) text = parts.join('');
+      else return null;
+    }
+  }
+
+  if (!/^\d{1,12}(?:\.\d{1,6})?$/.test(text)) return null;
+  const [unitsStr, decRaw = ''] = text.split('.');
+  const units = Number(unitsStr);
+  let cents = Number(decRaw.slice(0, 2).padEnd(2, '0'));
+  if (decRaw.length > 2 && Number(decRaw[2]) >= 5) cents += 1;
+  const result = units * 100 + cents;
   return Number.isSafeInteger(result) ? result : null;
 }
 
+export function normalizeCurrency(raw: string | undefined): 'PEN' | '' | 'INVALID' {
+  const cleaned = String(raw ?? '').normalize('NFKC').trim();
+  if (!cleaned || /^[-—–]+$/.test(cleaned)) return '';
+  if (/^(?:pen|s\/\.?|sol(?:es)?)$/i.test(cleaned)) return 'PEN';
+  return 'INVALID';
+}
+
+export function composePresentation(rawPresentation: string, resolvedForm: DosageForm | '', rawUnits: string): string {
+  const explicit = optionalCell(rawPresentation);
+  if (explicit) return explicit;
+  const units = optionalCell(rawUnits);
+  if (units && /^[1-9]\d{0,5}$/.test(units)) {
+    const label = resolvedForm ? formatDosageFormLabel(resolvedForm) : 'envase';
+    return `${label} x ${units}`;
+  }
+  return '';
+}
+
 function quantity(value: string): number | null {
-  if (!/^(?:0|[1-9]\d{0,9})$/.test(value.trim())) return null;
-  const result = Number(value.trim());
+  const cleaned = value.normalize('NFKC').trim();
+  if (!/^(?:0|[1-9]\d{0,9})$/.test(cleaned)) return null;
+  const result = Number(cleaned);
   return Number.isInteger(result) && result <= 2147483647 ? result : null;
 }
 
+function cleanTextCell(raw: string | undefined): string {
+  return String(raw ?? '').normalize('NFKC').trim().replace(/\s+/gu, ' ');
+}
+
 function optionalCell(raw: string | undefined): string {
-  const cleaned = String(raw ?? '').normalize('NFKC').trim().replace(/\s+/gu, ' ');
+  const cleaned = cleanTextCell(raw);
   if (!cleaned || /^[-—–]+$/.test(cleaned) || /^(?:n\/?a|ningun[ao])$/i.test(cleaned)) return '';
   return cleaned;
 }
@@ -185,8 +248,7 @@ export function reconcileImportRows(parsed: ParsedInventoryFile, mapping: Import
   catalog: readonly MedicationReference[], pharmacyId: string): readonly ReconciledImportRow[] {
   const headers = parsed.headers.map(normalizedHeader);
   if (new Set(headers).size !== headers.length) throw new Error('Encabezados duplicados');
-  const required = ['nombre', 'concentracion', 'presentacion', 'clasificacion',
-    'precioReferencial', 'cantidadFisica'] as const;
+  const required = ['nombre', 'precioReferencial', 'cantidadFisica'] as const;
   const indexes = Object.fromEntries(required.map(key => [key, headers.indexOf(normalizedHeader(mapping[key]))])) as
     Record<(typeof required)[number], number>;
   if (Object.values(indexes).some(index => index < 0) || new Set(Object.values(indexes)).size !== required.length) {
@@ -196,9 +258,14 @@ export function reconcileImportRows(parsed: ParsedInventoryFile, mapping: Import
     : headers.indexOf(normalizedHeader(mapping.farmaciaId));
   if (mapping.farmaciaId !== undefined && declaredPharmacy < 0) throw new Error('Mapeo de farmacia inválido');
 
-  const optionalKeys = ['codigo', 'laboratorio', 'marca', 'formaFarmaceutica', 'principioActivo'] as const;
+  const optionalKeys = [
+    'concentracion', 'presentacion', 'clasificacion',
+    'codigo', 'laboratorio', 'marca', 'formaFarmaceutica', 'principioActivo', 'unidadesPorEnvase', 'moneda',
+  ] as const;
   const optIndexes: Record<(typeof optionalKeys)[number], number> = {
+    concentracion: -1, presentacion: -1, clasificacion: -1,
     codigo: -1, laboratorio: -1, marca: -1, formaFarmaceutica: -1, principioActivo: -1,
+    unidadesPorEnvase: -1, moneda: -1,
   };
   for (const field of optionalKeys) {
     const colName = mapping[field];
@@ -226,16 +293,19 @@ export function reconcileImportRows(parsed: ParsedInventoryFile, mapping: Import
     let medicationId: string | null = null;
     let key = '';
 
-    const rawName = row[indexes.nombre] ?? '';
-    const rawConc = row[indexes.concentracion] ?? '';
-    const rawPres = row[indexes.presentacion] ?? '';
-    const rawClas = row[indexes.clasificacion] ?? '';
+    const rawName = cleanTextCell(row[indexes.nombre]);
+    const rawConc = optIndexes.concentracion >= 0 ? optionalCell(row[optIndexes.concentracion]) : '';
+    const rawPresCell = optIndexes.presentacion >= 0 ? cleanTextCell(row[optIndexes.presentacion]) : '';
+    const rawClasCell = optIndexes.clasificacion >= 0 ? optionalCell(row[optIndexes.clasificacion]) : '';
+    const rawClas = rawClasCell || DEFAULT_CLASSIFICATION;
     const rawCode = optIndexes.codigo >= 0 ? optionalCell(row[optIndexes.codigo]) : '';
     const rawLab = optIndexes.laboratorio >= 0 ? optionalCell(row[optIndexes.laboratorio]) : '';
     const rawBrand = optIndexes.marca >= 0 ? optionalCell(row[optIndexes.marca]) : '';
     const rawIngredient = optIndexes.principioActivo >= 0 ? optionalCell(row[optIndexes.principioActivo]) : '';
+    const rawUnits = optIndexes.unidadesPorEnvase >= 0 ? optionalCell(row[optIndexes.unidadesPorEnvase]) : '';
+    const rawCurrency = optIndexes.moneda >= 0 ? cleanTextCell(row[optIndexes.moneda]) : '';
     const hasFormColumn = optIndexes.formaFarmaceutica >= 0;
-    const rawFormCell = hasFormColumn ? String(row[optIndexes.formaFarmaceutica] ?? '').trim() : '';
+    const rawFormCell = hasFormColumn ? cleanTextCell(row[optIndexes.formaFarmaceutica]) : '';
 
     // D-06 A + D-13 A + validación fila por fila de forma farmacéutica
     let resolvedForm: DosageForm | '' = '';
@@ -257,16 +327,15 @@ export function reconcileImportRows(parsed: ParsedInventoryFile, mapping: Import
         resolvedForm = parsedForm;
       }
     } else if (hasFormColumn || rawLab || rawBrand) {
-      // Sin valor en columna de forma (o cuando el archivo trae laboratorio/marca): deducir de presentación y nombre (D-06 A).
-      const deduced = dosageForm(rawPres) ?? dosageForm(`${rawName} ${rawPres}`);
+      const deduced = dosageForm(rawPresCell) ?? dosageForm(`${rawName} ${rawPresCell}`);
       if (deduced) resolvedForm = deduced;
       else avisoForma = 'SIN_FORMA';
     } else {
-      // Archivo heredado (solo 4 campos sin lab/marca/forma): mantener forma '' para conciliar con los 518 productos legacy (D-03/D-07).
-      // Si no coincide con legacy y el usuario propone, igual intentamos deducir en la propuesta.
-      const deduced = dosageForm(rawPres) ?? dosageForm(`${rawName} ${rawPres}`);
+      const deduced = dosageForm(rawPresCell) ?? dosageForm(`${rawName} ${rawPresCell}`);
       if (!deduced) avisoForma = 'SIN_FORMA';
     }
+
+    const rawPres = composePresentation(rawPresCell, resolvedForm, rawUnits);
 
     if (!formInvalid) {
       try {
@@ -302,12 +371,22 @@ export function reconcileImportRows(parsed: ParsedInventoryFile, mapping: Import
     if (normalizedCode && !seenCode.has(normalizedCode)) seenCode.set(normalizedCode, line);
     if (key && !seenIdentity.has(key)) seenIdentity.set(key, line);
 
-    const price = priceCents(row[indexes.precioReferencial].replace(/^\s*s\/\.?\s*/i, ''));
-    const physical = quantity(row[indexes.cantidadFisica]);
+    const price = parsePriceCents(row[indexes.precioReferencial] ?? '');
+    const physical = quantity(row[indexes.cantidadFisica] ?? '');
     if (price === null) incidents.push(incident(line, 'precioReferencial', mapping.precioReferencial,
-      row[indexes.precioReferencial].trim() ? 'PRECIO_INVALIDO' : 'PRECIO_REQUERIDO'));
+      (row[indexes.precioReferencial] ?? '').trim() ? 'PRECIO_INVALIDO' : 'PRECIO_REQUERIDO'));
     if (physical === null) incidents.push(incident(line, 'cantidadFisica', mapping.cantidadFisica,
-      row[indexes.cantidadFisica].trim() ? 'CANTIDAD_INVALIDA' : 'CANTIDAD_REQUERIDA'));
+      (row[indexes.cantidadFisica] ?? '').trim() ? 'CANTIDAD_INVALIDA' : 'CANTIDAD_REQUERIDA'));
+    if (optIndexes.moneda >= 0 && normalizeCurrency(rawCurrency) === 'INVALID') {
+      errorCode = 'VALOR_INVALIDO';
+      incidents.push({
+        line, field: 'moneda', column: mapping.moneda!, code: 'PRECIO_INVALIDO',
+        title: 'Moneda no admitida',
+        cause: `Moneda no admitida: «${rawCurrency}» (solo se acepta PEN / S/)`,
+        action: 'Convierte los precios a soles (PEN) antes de importar',
+        supportCode: 'IMP34-MONEDA_NO_ADMITIDA',
+      });
+    }
     if (price === null || physical === null) errorCode = 'VALOR_INVALIDO';
     if (declaredPharmacy >= 0 && row[declaredPharmacy].trim() !== pharmacyId) {
       errorCode = 'FARMACIA_AJENA';

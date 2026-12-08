@@ -27,14 +27,17 @@ export function createInventoryClient(fetchImpl = apiFetch) {
     return data.csrfToken;
   }
 
-  async function change(path, method, body, json = true) {
+  async function change(path, method, body, json = true, extraHeaders = {}) {
     const token = await csrf();
     const response = await fetchImpl(`/api/v1${path}`, {
       method, credentials: 'same-origin', cache: 'no-store',
-      headers: { 'X-CSRF-Token': token, ...(json ? { 'Content-Type': 'application/json' } : {}) },
+      headers: { 'X-CSRF-Token': token, ...(json ? { 'Content-Type': 'application/json' } : {}), ...extraHeaders },
       body: json ? JSON.stringify(body) : body,
     });
-    const fileStep = path.endsWith('/importaciones/analizar') || path.endsWith('/importaciones/vista-previa');
+    const fileStep = path.endsWith('/importaciones/analizar') ||
+      path.endsWith('/importaciones/vista-previa') ||
+      path.endsWith('/importaciones/directa/vista-previa') ||
+      path.endsWith('/importaciones/directa/ejecutar');
     if (!response.ok) throw await failure(response, fileStep);
     return response.json();
   }
@@ -63,6 +66,23 @@ export function createInventoryClient(fetchImpl = apiFetch) {
       form.append('mapeo', JSON.stringify(mapping));
       form.append('seleccion', JSON.stringify(selection));
       return change(`${path(pharmacyId)}/importaciones/vista-previa`, 'POST', form, false);
+    },
+    directPreview: (pharmacyId, file, mapping, selection) => {
+      const form = new FormData();
+      form.append('archivo', file);
+      form.append('mapeo', JSON.stringify(mapping));
+      if (selection) form.append('seleccion', JSON.stringify(selection));
+      return change(`${path(pharmacyId)}/importaciones/directa/vista-previa`, 'POST', form, false);
+    },
+    directExecute: (pharmacyId, file, mapping, selection, idempotencyKey, confirmarExclusiones) => {
+      const form = new FormData();
+      form.append('archivo', file);
+      form.append('mapeo', JSON.stringify(mapping));
+      if (selection) form.append('seleccion', JSON.stringify(selection));
+      if (confirmarExclusiones) form.append('confirmarExclusiones', JSON.stringify(confirmarExclusiones));
+      return change(`${path(pharmacyId)}/importaciones/directa/ejecutar`, 'POST', form, false, {
+        'Idempotency-Key': idempotencyKey,
+      });
     },
     profiles: pharmacyId => get(`${path(pharmacyId)}/importaciones/perfiles`),
     saveProfile: (pharmacyId, importId, name) =>

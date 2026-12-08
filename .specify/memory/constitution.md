@@ -1,4 +1,4 @@
-﻿# FarmaFind Constitution
+# FarmaFind Constitution
 
 Estado: Constitución oficial ratificada el 2026-11-10 y enmendada por aprobación
 humana expresa el 2026-11-22.
@@ -328,13 +328,21 @@ Las especificaciones afectadas DEBEN conservar estas reglas históricas:
   incidencia, movimiento y alerta Outbox en una transacción. La corrección física exige
   conciliación de compromisos restantes. Alertas y recordatorios NO DEBEN alterar stock.
 - Inventario DEBE incluir registro manual e importación obligatoria .xlsx/.csv con vista
-  previa, validación y mapeo al catálogo general sin duplicidades. La plantilla propuesta
-  contiene nombre, concentración, presentación, precio referencial y stock físico;
-  las columnas reales DEBEN validarse con farmacias, sin suponer uniformidad.
-  La importación DEBE ser atómica por archivo: una fila inválida o no conciliada impide
-  guardar todas y exige un reporte de errores. Al confirmar se DEBEN revalidar compromisos
-  concurrentes sin guardar físico inferior al comprometido. movimientos_inventario DEBE
-  conservar producto, farmacia, cantidades anterior y nueva, motivo, responsable y fecha.
+  previa de solo lectura, detección asistida/validación de columnas (mínimo nombre, precio y stock)
+  y mapeo o alta controlada al catálogo general sin duplicidades. Las columnas reales DEBEN
+  validarse con farmacias, sin suponer uniformidad. La importación directa autorizada DEBE
+  ejecutarse de forma atómica por lote de filas válidas confirmadas, con idempotencia frente a
+  reintentos y límite controlado de productos nuevos por lote (hasta 1 000): las filas inválidas,
+  repetidas, desactivadas por administración o con conflicto de reservas NO DEBEN impedir guardar
+  el resto válido, pero DEBEN mostrarse como excluidas con motivo explícito y exigir confirmación
+  humana previa antes de excluirse. Productos nuevos sin principio activo PUEDEN ingresar al
+  inventario como «Por completar», pero NO DEBEN exponerse en la búsqueda pública hasta completarse.
+  Al confirmar se DEBEN revalidar compromisos concurrentes sin guardar físico inferior al
+  comprometido (dejando intacta cualquier fila en conflicto). movimientos_inventario DEBE conservar
+  producto, farmacia, cantidades anterior y nueva, motivo, responsable y fecha, invalidando la caché
+  de búsqueda tras el commit. La administración de plataforma DEBE poder auditar importaciones
+  (sin acceder a precios ni existencias privadas de la farmacia) y desactivar productos erróneos de
+  forma irreversible por reimportación.
 - Cada farmacia DEBE administrar sus precios y existencias; FarmaFind DEBE supervisar.
   Las farmacias desactivadas NO DEBEN admitir nuevas reservas. Cada cliente solo DEBE
   consultar sus propias reservas. Pagos electrónicos y sincronización automática de
@@ -481,8 +489,8 @@ Los planes DEBEN preservar los escenarios históricos aplicables:
   PostgreSQL como punto único de fallo del MVP y no afirmar escalabilidad sin mediciones.
 - AC04–AC05: rechazar el 100 % de intentos no autorizados del conjunto de pruebas.
   Con 10 unidades y 100 solicitudes válidas independientes de una unidad, crear exactamente
-  10 reservas PENDIENTES sin sobreasignación. Probar RLS, delegación, importación atómica,
-  conciliación, concurrencia y liberación única.
+  10 reservas PENDIENTES sin sobreasignación. Probar RLS, delegación, importación atómica por lote
+  válido con exclusiones confirmadas, conciliación, concurrencia y liberación única.
 - AC06–AC08: sustituir adaptadores sin cambiar dominio ni contratos de casos de uso;
   probar contratos y deduplicación. Interrumpir Notificaciones durante 5 minutos,
   conservar eventos y recuperarlos sin pérdida de eventos confirmados. Probar recuperación
@@ -533,6 +541,13 @@ cuando las protecciones efectivas de GitHub los admitan y se cumplan aprobacione
 controles y revisión de secretos; no autoriza eludir un ruleset que exija PR, ni aprueba
 una implementación por sí sola.
 
+La versión 3.0.0 reemplaza la regla de rechazo completo por archivo ante filas inválidas
+o no conciliadas por la importación directa atómica por lote de filas válidas con
+exclusiones visibles y confirmadas, alta controlada en catálogo (hasta 1 000 nuevos por
+lote), estado «Por completar» oculto de búsqueda pública sin principio activo y
+supervisión/desactivación administrativa sin exposición de precios ni stock. Ratificada
+expresamente por Andre el 2026-12-08 sobre `specs/034-importacion-directa/propuesta-enmienda-constitution.md`.
+
 Cada plan y cambio destinado a `main`, sea por pull request o por commit directo
 autorizado, DEBE revisar principios aplicables, continuidad documental, aprobaciones
 y evidencias. Un incumplimiento DEBE corregirse antes de integrar; si exige cambiar
@@ -548,5 +563,8 @@ a la propuesta de secuencia F02.5; se conserva la precedencia general del v3.0.
 Enmienda 2.0.0 aprobada expresamente por el responsable el 2026-11-22 para el flujo
 Git condicionado por las protecciones reales de GitHub; no altera las aprobaciones
 obligatorias de especificación y plan ni las restricciones de seguridad.
+Enmienda 3.0.0 aprobada expresamente por el responsable el 2026-12-08 sobre
+`specs/034-importacion-directa/propuesta-enmienda-constitution.md` para habilitar
+importación directa atómica por lote de filas válidas con exclusiones visibles y confirmadas.
 
-**Version**: 2.0.0 | **Ratified**: 2026-11-10 | **Last Amended**: 2026-11-22
+**Version**: 3.0.0 | **Ratified**: 2026-11-10 | **Last Amended**: 2026-12-08

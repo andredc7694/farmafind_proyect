@@ -2,6 +2,8 @@ import type { InventoryCapability } from '../domain/authorization.js';
 import type { InventoryReview, InventoryState } from '../domain/inventario.js';
 import type { ReconciledImportRow, ParsedInventoryFile, ImportIncident, ImportMapping,
   InspectedInventoryFile, InventoryFileSelection } from '../domain/importacion.js';
+import type { AnyDetectableField } from '../domain/column-detector.js';
+import type { SafeColumnAdvisorInput } from '../domain/column-advisor.js';
 import type { MedicationReference } from '../../medicamentos/contracts/reference.js';
 import type { AuthorizedInventoryContext } from './authorized-context.js';
 
@@ -19,6 +21,8 @@ export interface InventoryRow {
 /** Lectura para pantalla: la fila de inventario con el nombre legible de su producto. */
 export interface InventoryListRow extends InventoryRow {
   readonly nombre: string;
+  readonly principioActivo?: string | null;
+  readonly porCompletar?: boolean;
   readonly concentracion: string;
   readonly presentacion: string;
   readonly clasificacion: string;
@@ -146,6 +150,15 @@ export interface InventoryFileInspectorPort {
   select(bytes: Buffer, filename: string, inspected: InspectedInventoryFile,
     selection: InventoryFileSelection): Promise<ParsedInventoryFile>;
 }
+
+/** Puerto opcional e independiente del asistente para sugerir mapeo solo ante ambigüedad (Spec 034a). */
+export interface ColumnMappingAdvisorPort {
+  suggest(input: SafeColumnAdvisorInput): Promise<Partial<Record<AnyDetectableField, string>> | null>;
+}
+
+export const NOOP_COLUMN_MAPPING_ADVISOR: ColumnMappingAdvisorPort = {
+  suggest: async () => null,
+};
 
 /** Consumer-owned post-commit port; F02 remains independent from Redis/F03. */
 export interface InventorySearchInvalidator { invalidate(): Promise<void>; }
