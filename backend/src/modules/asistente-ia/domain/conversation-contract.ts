@@ -3,8 +3,8 @@ import { isDosageForm, type DosageForm } from './dosage-form.js';
 import type { EmergencyNotice } from './emergency.js';
 import { placeByName } from './places.js';
 
-/** F02.2 / F06.2 · contrato de conversación 2.1 (tarjetas con laboratorio, marca y forma del catálogo). */
-export const CONVERSATION_VERSION = '2.1';
+/** Spec 035 (F06.3) · contrato de conversación 2.2 (fichas revisadas, cita con revisor, proveedor real). */
+export const CONVERSATION_VERSION = '2.2';
 export type ConversationState = 'INFORMATIVA' | 'BUSQUEDA_PUBLICA' | 'ACLARACION' | 'AYUDA' | 'ABSTENCION' | 'CLINICA_RECHAZADA' | 'URGENCIA';
 
 /**
@@ -32,6 +32,7 @@ export interface ConversationCitation {
   readonly tipo: 'FICHA' | 'OFERTA_PUBLICA' | 'FARMACIA_PUBLICA';
   readonly titulo: string;
   readonly referencia: string;
+  readonly revisadoPor?: string;
   readonly revisadoEl: string;
   readonly vigenteHasta?: string;
 }
@@ -57,7 +58,7 @@ export interface ConversationResponse {
   readonly aviso: string;
   readonly fuentes: readonly ConversationCitation[];
   readonly correlationId: string;
-  readonly proveedor: 'mock';
+  readonly proveedor: 'mock' | 'gemini';
   readonly contexto: ConversationContext;
   readonly tarjetas?: readonly AssistantCard[];
   readonly opciones?: readonly AssistantChoice[];
