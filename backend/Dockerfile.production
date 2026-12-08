@@ -30,6 +30,7 @@ COPY --from=production-deps --chown=farmafind:farmafind /workspace/package.json 
 COPY --from=production-deps --chown=farmafind:farmafind /workspace/node_modules ./node_modules
 COPY --from=build --chown=farmafind:farmafind /workspace/backend/package.json ./backend/package.json
 COPY --from=build --chown=farmafind:farmafind /workspace/backend/dist ./backend/dist
+COPY --from=build --chown=farmafind:farmafind /workspace/backend/src/modules/asistente-ia/data ./backend/dist/modules/asistente-ia/data
 COPY --from=build --chown=farmafind:farmafind /workspace/backend/migrations ./backend/migrations
 COPY --from=build --chown=farmafind:farmafind /workspace/notifications/package.json ./notifications/package.json
 COPY --from=build --chown=farmafind:farmafind /workspace/notifications/dist ./notifications/dist
