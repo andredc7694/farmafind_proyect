@@ -9,6 +9,13 @@ import type { ImportMapping, ImportExclusion } from '../domain/importacion.js';
 import type { InspectImport } from '../application/inspect-import.js';
 import type { ImportProfiles } from '../application/import-profiles.js';
 import type { InventoryFileSelection } from '../domain/importacion.js';
+import {
+  DirectImportConflictError,
+  DirectImportInputError,
+  DirectImportNotVisibleError,
+  type DirectImportUseCase,
+} from '../application/direct-import.js';
+import type { DirectExclusionConfirmation } from '../domain/direct-import.js';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const fields = ['nombre','precioReferencial','cantidadFisica'] as const;
@@ -16,9 +23,10 @@ const optionalFields = ['concentracion','presentacion','clasificacion','farmacia
 
 class UploadError extends Error { constructor(readonly tooLarge = false) { super('Archivo inválido'); } }
 
-async function readUpload(request: Request, requireMapping = true): Promise<{
+async function readUpload(request: Request, requireMapping = true, allowExclusionConfirm = false): Promise<{
   bytes: Buffer; filename: string; mapping?: ImportMapping;
-  selection?: InventoryFileSelection & { digest: string } }> {
+  selection?: InventoryFileSelection & { digest: string };
+  confirmarExclusiones?: DirectExclusionConfirmation }> {
   const contentType = request.get('Content-Type') ?? '';
   if (contentType.length > 200 || !/^multipart\/form-data;\s*boundary=/i.test(contentType)) throw new UploadError();
   return new Promise((resolve, reject) => {
@@ -29,9 +37,11 @@ async function readUpload(request: Request, requireMapping = true): Promise<{
     let mapSeen = false;
     let selectionText = '';
     let selectionSeen = false;
+    let exclusionText = '';
+    let exclusionSeen = false;
     const chunks: Buffer[] = [];
     const parser = busboy({ headers: request.headers, limits: {
-      fileSize: 5 * 1024 * 1024, files: 1, fields: 2, parts: 4,
+      fileSize: 5 * 1024 * 1024, files: 1, fields: allowExclusionConfirm ? 3 : 2, parts: allowExclusionConfirm ? 5 : 4,
       fieldSize: 4096, headerPairs: 20,
     } });
     parser.on('file', (name, stream, info) => {
@@ -46,6 +56,9 @@ async function readUpload(request: Request, requireMapping = true): Promise<{
       if (info.valueTruncated) failed = new UploadError();
       if (name === 'mapeo' && !mapSeen) { mapSeen = true; mapText = value; }
       else if (name === 'seleccion' && !selectionSeen) { selectionSeen = true; selectionText = value; }
+      else if (allowExclusionConfirm && name === 'confirmarExclusiones' && !exclusionSeen) {
+        exclusionSeen = true; exclusionText = value;
+      }
       else failed = new UploadError();
     });
     parser.on('filesLimit', () => { failed = new UploadError(); });
@@ -57,7 +70,7 @@ async function readUpload(request: Request, requireMapping = true): Promise<{
       if (failed) { reject(failed); return; }
       if (!fileSeen || (requireMapping && !mapSeen)) { reject(new UploadError()); return; }
       try {
-        if (!mapSeen && !selectionSeen) { resolve({ bytes: Buffer.concat(chunks), filename }); return; }
+        if (!mapSeen && !selectionSeen && !exclusionSeen) { resolve({ bytes: Buffer.concat(chunks), filename }); return; }
         const unknown = JSON.parse(mapText) as unknown;
         if (!unknown || typeof unknown !== 'object' || Array.isArray(unknown)) throw new Error();
         const values = unknown as Record<string, unknown>;
@@ -74,7 +87,20 @@ async function readUpload(request: Request, requireMapping = true): Promise<{
               !/^[0-9a-f]{64}$/.test(raw.digest)) throw new Error();
           selection = raw as unknown as InventoryFileSelection & { digest: string };
         }
-        resolve({ bytes: Buffer.concat(chunks), filename, mapping: values as unknown as ImportMapping, selection });
+        let confirmarExclusiones: DirectExclusionConfirmation | undefined;
+        if (exclusionSeen) {
+          const raw = JSON.parse(exclusionText) as Record<string, unknown>;
+          if (!raw || typeof raw !== 'object' || Array.isArray(raw) ||
+              Object.keys(raw).sort().join(',') !== 'confirmar,totalExcluidas' ||
+              typeof raw.confirmar !== 'boolean' ||
+              !Number.isInteger(raw.totalExcluidas) ||
+              (raw.totalExcluidas as number) < 0 || (raw.totalExcluidas as number) > 5000) throw new Error();
+          confirmarExclusiones = {
+            confirmar: raw.confirmar,
+            totalExcluidas: raw.totalExcluidas as number,
+          };
+        }
+        resolve({ bytes: Buffer.concat(chunks), filename, mapping: values as unknown as ImportMapping, selection, confirmarExclusiones });
       } catch { reject(new UploadError()); }
     });
     request.pipe(parser);
@@ -104,7 +130,8 @@ function uploadMessage(tooLarge: boolean): string {
 export function createImportRouter(preview: Pick<PreviewImport, 'authorize' | 'run'>,
   confirm: Pick<ConfirmImport, 'confirm' | 'history' | 'status'>,
   options: AuthHttpOptions, profiles?: Pick<ImportProfiles, 'list' | 'save'>,
-  inspect?: Pick<InspectImport, 'run'>): Router {
+  inspect?: Pick<InspectImport, 'run'>,
+  directImport?: Pick<DirectImportUseCase, 'authorize' | 'preview' | 'execute'>): Router {
   const router = Router();
   const security = authHttpSecurity(options);
   router.use((_request, response, next) => { response.set('Cache-Control', 'no-store'); next(); });
@@ -117,8 +144,15 @@ export function createImportRouter(preview: Pick<PreviewImport, 'authorize' | 'r
       if (typeof pharmacyId !== 'string' || !uuid.test(pharmacyId)) {
         sendIdentityError(response, 404, 'NOT_VISIBLE', 'Recurso no visible'); return;
       }
-      try { await preview.authorize(secret, pharmacyId); }
-      catch { sendIdentityError(response, 404, 'NOT_VISIBLE', 'Recurso no visible'); return; }
+      let authorized = false;
+      try { await preview.authorize(secret, pharmacyId); authorized = true; }
+      catch {
+        if (directImport) {
+          try { await directImport.authorize(secret, pharmacyId); authorized = true; }
+          catch { authorized = false; }
+        }
+      }
+      if (!authorized) { sendIdentityError(response, 404, 'NOT_VISIBLE', 'Recurso no visible'); return; }
       try {
         const upload = await readUpload(request, false);
         response.status(200).json(await inspect.run(secret, pharmacyId, upload.bytes, upload.filename));
@@ -128,6 +162,76 @@ export function createImportRouter(preview: Pick<PreviewImport, 'authorize' | 'r
         } else { sendIdentityError(response, 400, 'BAD_REQUEST', describeFileError(error)); }
       }
     });
+
+  if (directImport) {
+    router.post('/farmacias/:pharmacyId/importaciones/directa/vista-previa', security.requireCsrf,
+      async (request: Request, response: Response) => {
+        const secret = readSessionCookie(request, options);
+        if (!secret) { sendIdentityError(response, 401, 'UNAUTHENTICATED', 'Sesión no válida'); return; }
+        const pharmacyId = request.params.pharmacyId;
+        if (typeof pharmacyId !== 'string' || !uuid.test(pharmacyId)) {
+          sendIdentityError(response, 404, 'NOT_VISIBLE', 'Recurso no visible'); return;
+        }
+        try { await directImport.authorize(secret, pharmacyId); }
+        catch { sendIdentityError(response, 404, 'NOT_VISIBLE', 'Recurso no visible'); return; }
+        try {
+          const upload = await readUpload(request, true, false);
+          if (!upload.mapping) throw new UploadError();
+          response.status(200).json(await directImport.preview(
+            secret, pharmacyId, upload.bytes, upload.filename, upload.mapping, upload.selection
+          ));
+        } catch (error) {
+          if (error instanceof UploadError) {
+            sendIdentityError(response, error.tooLarge ? 413 : 400, 'BAD_REQUEST', uploadMessage(error.tooLarge));
+          } else if (error instanceof DirectImportInputError) {
+            sendIdentityError(response, 400, 'BAD_REQUEST', error.message);
+          } else if (error instanceof DirectImportConflictError) {
+            sendIdentityError(response, 409, 'CONFLICT', error.message);
+          } else if (error instanceof DirectImportNotVisibleError) {
+            sendIdentityError(response, 404, 'NOT_VISIBLE', 'Recurso no visible');
+          } else {
+            sendIdentityError(response, 404, 'NOT_VISIBLE', 'Recurso no visible');
+          }
+        }
+      });
+
+    router.post('/farmacias/:pharmacyId/importaciones/directa/ejecutar', security.requireCsrf,
+      async (request: Request, response: Response) => {
+        const secret = readSessionCookie(request, options);
+        if (!secret) { sendIdentityError(response, 401, 'UNAUTHENTICATED', 'Sesión no válida'); return; }
+        const pharmacyId = request.params.pharmacyId;
+        if (typeof pharmacyId !== 'string' || !uuid.test(pharmacyId)) {
+          sendIdentityError(response, 404, 'NOT_VISIBLE', 'Recurso no visible'); return;
+        }
+        try { await directImport.authorize(secret, pharmacyId); }
+        catch { sendIdentityError(response, 404, 'NOT_VISIBLE', 'Recurso no visible'); return; }
+        const idempotencyKey = request.get('Idempotency-Key') ?? '';
+        try {
+          const upload = await readUpload(request, true, true);
+          if (!upload.mapping) throw new UploadError();
+          response.status(200).json(await directImport.execute(secret, pharmacyId, {
+            bytes: upload.bytes,
+            filename: upload.filename,
+            mapping: upload.mapping,
+            selection: upload.selection,
+            idempotencyKey,
+            confirmarExclusiones: upload.confirmarExclusiones,
+          }));
+        } catch (error) {
+          if (error instanceof UploadError) {
+            sendIdentityError(response, error.tooLarge ? 413 : 400, 'BAD_REQUEST', uploadMessage(error.tooLarge));
+          } else if (error instanceof DirectImportInputError) {
+            sendIdentityError(response, 400, 'BAD_REQUEST', error.message);
+          } else if (error instanceof DirectImportConflictError) {
+            sendIdentityError(response, 409, 'CONFLICT', error.message);
+          } else if (error instanceof DirectImportNotVisibleError) {
+            sendIdentityError(response, 404, 'NOT_VISIBLE', 'Recurso no visible');
+          } else {
+            sendIdentityError(response, 404, 'NOT_VISIBLE', 'Recurso no visible');
+          }
+        }
+      });
+  }
   router.post('/farmacias/:pharmacyId/importaciones/vista-previa', security.requireCsrf,
     async (request: Request, response: Response) => {
       const secret = readSessionCookie(request, options);

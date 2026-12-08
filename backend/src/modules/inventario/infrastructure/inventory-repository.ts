@@ -25,12 +25,16 @@ export class PgInventoryRepository {
   async list(): Promise<readonly InventoryListRow[]> {
     const result = await this.client.query(`SELECT i.id,i.farmacia_id,i.medicamento_id,i.precio_centavos,
       i.cantidad_fisica,i.cantidad_comprometida,i.ultima_revision_at,i.version,
-      m.nombre,m.concentracion,m.presentacion,m.clasificacion,m.forma_farmaceutica,m.laboratorio,m.marca
+      m.nombre,m.principio_activo,m.concentracion,m.presentacion,m.clasificacion,m.forma_farmaceutica,m.laboratorio,m.marca
       FROM f02.inventario i JOIN f02.medicamento m ON m.id=i.medicamento_id
       WHERE i.farmacia_id=$1 ORDER BY m.nombre,m.concentracion,m.presentacion,m.laboratorio,m.marca,i.id LIMIT 5000`, [this.pharmacyId]);
     return result.rows.map(row => ({
       ...mapRow(row),
       nombre: String(row.nombre),
+      ...(row.principio_activo !== undefined ? {
+        principioActivo: row.principio_activo === null ? null : String(row.principio_activo),
+        porCompletar: row.principio_activo === null,
+      } : {}),
       concentracion: String(row.concentracion),
       presentacion: String(row.presentacion),
       clasificacion: String(row.clasificacion),

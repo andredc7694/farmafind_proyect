@@ -21,6 +21,8 @@ export interface InventoryRow {
 /** Lectura para pantalla: la fila de inventario con el nombre legible de su producto. */
 export interface InventoryListRow extends InventoryRow {
   readonly nombre: string;
+  readonly principioActivo?: string | null;
+  readonly porCompletar?: boolean;
   readonly concentracion: string;
   readonly presentacion: string;
   readonly clasificacion: string;
