@@ -11,6 +11,61 @@ import type { DailyQuotaStore } from '../../../shared/external-services/daily-qu
 
 type Transport = typeof fetch;
 
+export type GeminiFallbackReason =
+  | 'modelo_no_disponible'
+  | 'clave_invalida'
+  | 'cuota_agotada'
+  | 'proveedor_ocupado'
+  | 'timeout'
+  | 'error_red'
+  | 'consulta_no_apta'
+  | 'respuesta_invalida'
+  | 'servicio_no_disponible';
+
+export interface GeminiFallbackEvent {
+  readonly operation: 'classify' | 'compose';
+  readonly reason: GeminiFallbackReason;
+  readonly model?: string;
+  readonly httpStatus?: number;
+}
+
+export class GeminiFallbackError extends Error {
+  constructor(
+    readonly reason: GeminiFallbackReason,
+    message: string,
+    readonly httpStatus?: number,
+    readonly model?: string,
+  ) {
+    super(message);
+    this.name = 'GeminiFallbackError';
+  }
+}
+
+export function formatGeminiFallbackLog(event: GeminiFallbackEvent): string {
+  const parts = [`FarmaIA Gemini fallback: op=${event.operation}`, `causa=${event.reason}`];
+  if (event.httpStatus !== undefined) parts.push(`http=${event.httpStatus}`);
+  if (event.model) parts.push(`modelo=${event.model}`);
+  return parts.join(' ');
+}
+
+function mapHttpStatusToReason(status: number): GeminiFallbackReason {
+  if (status === 404) return 'modelo_no_disponible';
+  if (status === 401 || status === 403) return 'clave_invalida';
+  if (status === 429) return 'cuota_agotada';
+  if (status === 400) return 'respuesta_invalida';
+  return 'servicio_no_disponible';
+}
+
+function classifyCaughtError(error: unknown, model: string): GeminiFallbackError {
+  if (error instanceof GeminiFallbackError) {
+    return error.model ? error : new GeminiFallbackError(error.reason, error.message, error.httpStatus, model);
+  }
+  if (error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
+    return new GeminiFallbackError('timeout', 'Proveedor no disponible', undefined, model);
+  }
+  return new GeminiFallbackError('error_red', 'Proveedor no disponible', undefined, model);
+}
+
 const ALLOWED_GEMINI_INTENTS: readonly ConversationIntent[] = [
   'SOURCE',
   'MEDICATION_INFO',
@@ -41,6 +96,7 @@ export class GeminiConversationProvider implements ConversationProvider {
       maxTotalTokens?: number;
       maxConcurrency?: number;
       quotaStore?: DailyQuotaStore;
+      onFallback?: (event: GeminiFallbackEvent) => void;
     },
     private readonly transport: Transport = fetch,
   ) {
@@ -70,27 +126,31 @@ export class GeminiConversationProvider implements ConversationProvider {
   }
 
   private assertSafetyAndBudget(query: string): void {
-    if (this.activeRequests >= this.maxConcurrency) throw new Error('Proveedor ocupado');
+    if (this.activeRequests >= this.maxConcurrency) {
+      throw new GeminiFallbackError('proveedor_ocupado', 'Proveedor ocupado', undefined, this.config.model);
+    }
     if (typeof query !== 'string' || query.length < 1 || query.length > 500) {
-      throw new Error('Consulta o cuota no válida');
+      throw new GeminiFallbackError('consulta_no_apta', 'Consulta o cuota no válida', undefined, this.config.model);
     }
     if (!this.config.quotaStore) {
       if (this.config.maxTotalTokens !== undefined && this.totalTokens >= this.config.maxTotalTokens) {
-        throw new Error('Presupuesto agotado');
+        throw new GeminiFallbackError('cuota_agotada', 'Presupuesto agotado', undefined, this.config.model);
       }
       if (this.calls >= this.config.maxCalls) {
-        throw new Error('Consulta o cuota no válida');
+        throw new GeminiFallbackError('cuota_agotada', 'Consulta o cuota no válida', undefined, this.config.model);
       }
     }
     if (classifyConversationSafety(query).kind !== 'ALLOW' || containsSensitivePii(query)) {
-      throw new Error('Consulta no apta para proveedor externo');
+      throw new GeminiFallbackError('consulta_no_apta', 'Consulta no apta para proveedor externo', undefined, this.config.model);
     }
   }
 
   private async reserveCallQuota(): Promise<void> {
     if (this.config.quotaStore) {
       const callQuota = await this.config.quotaStore.consume('ai', 'calls', 1, this.config.maxCalls);
-      if (!callQuota.allowed) throw new Error('Presupuesto agotado');
+      if (!callQuota.allowed) {
+        throw new GeminiFallbackError('cuota_agotada', 'Presupuesto agotado', undefined, this.config.model);
+      }
     }
   }
 
@@ -101,14 +161,16 @@ export class GeminiConversationProvider implements ConversationProvider {
       if (!this.config.quotaStore) {
         this.totalTokens = this.config.maxTotalTokens;
       }
-      throw new Error('Consumo no informado');
+      throw new GeminiFallbackError('respuesta_invalida', 'Consumo no informado', undefined, this.config.model);
     }
     this.totalTokens += usage as number;
     if (this.config.quotaStore) {
       const tokenQuota = await this.config.quotaStore.consume('ai', 'tokens', usage as number, this.config.maxTotalTokens);
-      if (!tokenQuota.allowed) throw new Error('Presupuesto agotado');
+      if (!tokenQuota.allowed) {
+        throw new GeminiFallbackError('cuota_agotada', 'Presupuesto agotado', undefined, this.config.model);
+      }
     } else if (this.totalTokens > this.config.maxTotalTokens) {
-      throw new Error('Presupuesto agotado');
+      throw new GeminiFallbackError('cuota_agotada', 'Presupuesto agotado', undefined, this.config.model);
     }
   }
 
@@ -131,8 +193,17 @@ export class GeminiConversationProvider implements ConversationProvider {
       });
       if (response.ok || ![429, 502, 503, 504].includes(response.status)) break;
     }
-    if (!response) throw new Error('Presupuesto agotado');
-    if (!response.ok) throw new Error('Proveedor no disponible');
+    if (!response) {
+      throw new GeminiFallbackError('cuota_agotada', 'Presupuesto agotado', undefined, this.config.model);
+    }
+    if (!response.ok) {
+      throw new GeminiFallbackError(
+        mapHttpStatusToReason(response.status),
+        'Proveedor no disponible',
+        response.status,
+        this.config.model,
+      );
+    }
     const payload: unknown = await response.json();
     await this.recordTokenUsage(payload);
     return payload;
@@ -157,22 +228,32 @@ export class GeminiConversationProvider implements ConversationProvider {
       const payload = await this.callGemini(request);
       const text = (payload as { candidates?: { content?: { parts?: { text?: unknown }[] } }[] })
         ?.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (typeof text !== 'string' || text.length > 1_000) throw new Error('Respuesta de proveedor no válida');
-      const parsed: unknown = JSON.parse(text);
-      if (!parsed || typeof parsed !== 'object') throw new Error('Respuesta de proveedor no válida');
+      if (typeof text !== 'string' || text.length > 1_000) {
+        throw new GeminiFallbackError('respuesta_invalida', 'Respuesta de proveedor no válida', undefined, this.config.model);
+      }
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(text);
+      } catch {
+        throw new GeminiFallbackError('respuesta_invalida', 'Respuesta de proveedor no válida', undefined, this.config.model);
+      }
+      if (!parsed || typeof parsed !== 'object') {
+        throw new GeminiFallbackError('respuesta_invalida', 'Respuesta de proveedor no válida', undefined, this.config.model);
+      }
       const { intent, term } = parsed as Record<string, unknown>;
       if (!ALLOWED_GEMINI_INTENTS.includes(String(intent) as ConversationIntent) ||
           (term !== null && (typeof term !== 'string' || term.length > 500))) {
-        throw new Error('Respuesta de proveedor no válida');
+        throw new GeminiFallbackError('respuesta_invalida', 'Respuesta de proveedor no válida', undefined, this.config.model);
       }
       return {
         intent: intent as ConversationIntent,
         term: term as string | null,
         providerUsed: 'gemini',
       };
-    } catch {
-      // Nunca exponer detalles del proveedor, clave ni texto de la consulta.
-      throw new Error('Proveedor no disponible');
+    } catch (error) {
+      // Nunca exponer detalles del proveedor, clave ni texto de la consulta; solo causa codificada.
+      const safe = classifyCaughtError(error, this.config.model);
+      throw new GeminiFallbackError(safe.reason, 'Proveedor no disponible', safe.httpStatus, this.config.model);
     } finally {
       this.activeRequests = Math.max(0, this.activeRequests - 1);
     }
@@ -190,7 +271,9 @@ export class GeminiConversationProvider implements ConversationProvider {
   ): Promise<string | null> {
     try {
       this.assertSafetyAndBudget(query);
-    } catch {
+    } catch (error) {
+      const safe = classifyCaughtError(error, this.config.model);
+      this.config.onFallback?.({ operation: 'compose', reason: safe.reason, model: this.config.model, httpStatus: safe.httpStatus });
       return null;
     }
 
@@ -235,12 +318,20 @@ export class GeminiConversationProvider implements ConversationProvider {
       const payload = await this.callGemini(request);
       const text = (payload as { candidates?: { content?: { parts?: { text?: unknown }[] } }[] })
         ?.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (typeof text !== 'string') return null;
+      if (typeof text !== 'string') {
+        this.config.onFallback?.({ operation: 'compose', reason: 'respuesta_invalida', model: this.config.model });
+        return null;
+      }
       const trimmed = text.trim();
       const check = validateGeneratedTextSafety(trimmed, { maxLength: 1_800, ignoreProductStrength: true });
-      if (!check.ok) return null;
+      if (!check.ok) {
+        this.config.onFallback?.({ operation: 'compose', reason: 'respuesta_invalida', model: this.config.model });
+        return null;
+      }
       return trimmed;
-    } catch {
+    } catch (error) {
+      const safe = classifyCaughtError(error, this.config.model);
+      this.config.onFallback?.({ operation: 'compose', reason: safe.reason, model: this.config.model, httpStatus: safe.httpStatus });
       return null;
     } finally {
       this.activeRequests = Math.max(0, this.activeRequests - 1);

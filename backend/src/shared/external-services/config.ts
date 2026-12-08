@@ -100,7 +100,7 @@ export function loadExternalServicesConfig(env: NodeJS.ProcessEnv = process.env)
   if (aiRaw !== 'mock' && aiRaw !== 'gemini') {
     throw new Error('FARMAFIND_AI_PROVIDER inválido (use mock o gemini)');
   }
-  const model = clean(env.GEMINI_MODEL) ?? 'gemini-2.5-flash-lite';
+  const model = clean(env.GEMINI_MODEL) ?? 'gemini-3.5-flash-lite';
   if (!/^gemini-[a-z0-9.-]+$/u.test(model)) {
     throw new Error('GEMINI_MODEL inválido');
   }
