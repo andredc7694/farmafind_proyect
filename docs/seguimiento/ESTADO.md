@@ -1,5 +1,12 @@
 # Estado del proyecto FarmaFind
 
+## Spec 035 — FarmaIA con fichas revisadas (Etapa 1: solo documentación en borrador) · 2026-12-08
+
+- **Rama y worktree:** `feat/035-farmaia-fichas` en `.cache/wt-035-farmaia-fichas` desde `main` (`c3f765e`).
+- **Artefactos Spec Kit creados (`specs/035-farmaia-fichas/`):** `spec.md`, `plan.md`, `research.md`, `data-model.md`, `tasks.md` (`T001`–`T022`), `quickstart.md`, `checklists/requirements.md`, `contracts/conversation-v2.2.openapi.yaml`, `contracts/fichas-excel-contract.md` y propuesta aparte `propuesta-enmienda-constitution.md` (MINOR `v3.1.0`, sin aplicar).
+- **SQL nuevo:** No requerido bajo la recomendación `D-01 = A` (archivo JSON versionado de fichas aprobadas); 0 cambios en `backend/migrations/`, `.specify/memory/constitution.md`, código de producción o `.env.production`.
+- **Pendiente (puerta de aprobación de Andre):** revisar y aprobar `spec.md`, `plan.md`, `tasks.md`, las decisiones `D-01`–`D-05` y (si elige `D-02 = A`) `propuesta-enmienda-constitution.md` antes de iniciar Etapa 2. Sin PR a `main`.
+
 ## Spec 034 — Importación directa al inventario (034a + 034b implementados y verificados) · 2026-12-08
 
 - **Rama y worktree:** `feat/034-importacion-directa` en `.cache/wt-034-importacion-directa` desde `main` (`a191280`).
@@ -101,6 +108,7 @@
 | 028 F08.3 Formularios dir. | ✔ 2026-11-28 | ✔ D-01..05 | ✔ | ✔ 20/20 | ✔ | ✔ | — | ✔ ACEPTO 2026-11-28 (#27) |
 | 029 F09.0 BD producción | ✔ 2026-11-29 | ✔ D-01..08 (6 SQL aprobados) | ✔ 2026-11-29 | ✔ 13/13 | — | ✔ Etapa 2A+2B | — | ✔ ACEPTO 2026-11-29 (#30) |
 | 034 Importación directa | ✔ 034a+034b | ✔ D-01..04 | ✔ 034a+034b | 27/29 (prod. pend.) | — | ✔ 034a+034b | — | 034a ACEPTADO · 034b en PR/CI |
+| 035 FarmaIA fichas | borrador (pend. aprob.) | D-01..05 pend. | borrador (pend. aprob.) | 0/22 (pend. aprob.) | — | — | — | Etapa 1 solo docs |
 
 ## Estado de las funcionalidades
 | Fase | Estado |
