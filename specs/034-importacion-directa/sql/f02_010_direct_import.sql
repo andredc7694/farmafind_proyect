@@ -27,6 +27,7 @@ ALTER TABLE f02.medicamento
   ADD CONSTRAINT medicamento_presentacion_check CHECK (char_length(btrim(presentacion)) <= 120);
 
 ALTER TABLE f02.medicamento
+  ADD COLUMN IF NOT EXISTS principio_activo text,
   ADD COLUMN IF NOT EXISTS origen_importacion_id uuid REFERENCES f02.importacion(id) ON DELETE RESTRICT,
   ADD COLUMN IF NOT EXISTS desactivado_por uuid REFERENCES f01.usuario(id) ON DELETE RESTRICT,
   ADD COLUMN IF NOT EXISTS desactivado_at timestamptz,
