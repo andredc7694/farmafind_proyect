@@ -7,7 +7,7 @@ const NEARBY = /(farmacias?(?=\s).*\s(?:cercanas?|cerca)(?=$|[^\p{L}])|cerca de 
 const SYMPTOM = /\b(clases?|categor[ií]as?|molestias? comunes|uso habitual)\b/iu;
 const SOURCE = /\b(ficha|principio activo|presentaci[oó]n)\b/iu;
 const MEDICATION_INFO = /\b(para qu[eé] sirve|sirve para|qu[eé] es (?:el |la )?|requiere receta|necesita receta|se vende sin receta|venta libre|advertencias?|precauciones?|cu[aá]ndo consultar)\b/iu;
-const SYMPTOM_COMMON = /\b(fiebre|calentura|febr[ií]cula|dolor de cabeza|me duele la cabeza|cefalea|congesti[oó]n nasal|nariz tapada|mocos|resfr[ií]o|resfriado|dolor de garganta|me duele la garganta|carraspera|acidez|ardor de est[oó]mago|agruras|reflujo|alergia|estornudos|dolor muscular|me duele el cuerpo|contractura|gases|est[oó]mago hinchado|pesadez estomacal|malestar estomacal)\b/iu;
+const SYMPTOM_COMMON = /\b(fiebre|calentura|febr[ií]cula|dolor de cabeza|me duele la cabeza|cefalea|congesti[oó]n nasal|nariz tapada|mocos|resfr[ií]o|resfriado|dolor de garganta|me duele la garganta|carraspera|acidez|ardor de est[oó]mago|agruras|reflujo|alergia|estornudos|dolor muscular|me duele el cuerpo|contractura|gases|est[oó]mago hinchado|pesadez estomacal|malestar estomacal|tos|tengo tos|tos seca|tos con flema|diarrea|deposiciones sueltas|est[oó]mago suelto|me hace mal el est[oó]mago)\b/iu;
 const FOLLOWUP = /^\s*[¿?]?(?:y |sus |qu[eé] )/iu;
 const SEARCH = /(?:^|[^\p{L}])(compar[\p{L}]*|precios?|cu[aá]nto (?:cuesta|vale)n?|cuesta|busca[\p{L}]*|b[uú]sca[\p{L}]*|encuentra[\p{L}]*|ofertas?|venden?|tienen?|d[oó]nde hay)(?=$|[^\p{L}])/iu;
 const COMPARE = /(?:^|[^\p{L}])(compar[\p{L}]*|precios?|cu[aá]nto|barat[oa]s?|menor)(?=$|[^\p{L}])/iu;

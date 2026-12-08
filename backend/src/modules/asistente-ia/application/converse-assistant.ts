@@ -65,7 +65,7 @@ function localClassifyWhenPii(query: string): ConversationDecision {
   if (/\b(para qu[eé] sirve|sirve para|qu[eé] es|requiere receta|necesita receta|advertencias?|precauciones?)\b/iu.test(query)) {
     return { intent: 'MEDICATION_INFO', term: query, providerUsed: 'mock' };
   }
-  if (/\b(fiebre|calentura|dolor de cabeza|congesti[oó]n nasal|dolor de garganta|acidez|alergia|dolor muscular|gases)\b/iu.test(query)) {
+  if (/\b(fiebre|calentura|dolor de cabeza|congesti[oó]n nasal|dolor de garganta|acidez|alergia|dolor muscular|gases|tos|diarrea|deposiciones sueltas|est[oó]mago suelto|me hace mal el est[oó]mago)\b/iu.test(query)) {
     return { intent: 'SYMPTOM_COMMON', term: query, providerUsed: 'mock' };
   }
   return { intent: 'HELP', term: null, providerUsed: 'mock' };

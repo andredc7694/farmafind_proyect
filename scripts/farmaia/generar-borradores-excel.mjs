@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Spec 035 · Genera borradores deterministas de 20-30 medicamentos comunes + 8 molestias comunes,
+ * Spec 035 · Genera borradores deterministas de 20-30 medicamentos comunes + 10 molestias comunes,
  * aplica el chequeo automático clínico-editorial y exporta un .xlsx legible para el revisor externo.
  * Nunca escribe ni publica borradores en `fichas-aprobadas.json`.
  *
