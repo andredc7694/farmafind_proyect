@@ -24,7 +24,9 @@ describe('vista previa de importación F02', () => {
     const xlsx = Buffer.from(await workbook.xlsx.writeBuffer());
     expect((await parseInventoryFile(xlsx, 'inventario.xlsx')).rows).toHaveLength(1);
     sheet.getCell('E2').value = { formula: '1+1', result: 2 };
-    await expect(parseInventoryFile(Buffer.from(await workbook.xlsx.writeBuffer()), 'formula.xlsx')).rejects.toThrow();
+    expect((await parseInventoryFile(Buffer.from(await workbook.xlsx.writeBuffer()), 'formula.xlsx')).rows[0][4]).toBe('2');
+    sheet.getCell('E2').value = { formula: '1+1' };
+    await expect(parseInventoryFile(Buffer.from(await workbook.xlsx.writeBuffer()), 'formula-sin-valor.xlsx')).rejects.toThrow();
   });
 
   it('rechaza filas duplicadas, ambiguas, farmacia ajena y rangos inválidos sin stock', () => {

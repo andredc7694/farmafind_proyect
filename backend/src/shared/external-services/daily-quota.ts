@@ -4,7 +4,7 @@
  *   para respetar los límites modulares del proyecto.
  * - Política fail-closed: si Redis falla o vence el timeout, devuelve allowed=false (cae a simulado).
  */
-export type ExternalServiceName = 'mail' | 'maps' | 'ai';
+export type ExternalServiceName = 'mail' | 'maps' | 'ai' | 'import_ai';
 
 export interface QuotaDecision {
   readonly allowed: boolean;

@@ -82,14 +82,18 @@ describe('F02.1 enmienda: detector por nombre y contenido', () => {
     expect(rows[0]).toMatchObject({ priceCents: 1050, physicalQuantity: 0, producto: { nombre: 'Carvedilol', concentracion: '5 mg' } });
   });
 
-  it('una fórmula o fecha en una columna usada señala solo esa celda, con hoja, celda, causa y solución', async () => {
-    const bytes = await realistic(sheet => { sheet.getRow(3).getCell(12).value = { formula: '1+1', result: 2 }; });
+  it('una fórmula con valor guardado se lee sin evaluarse; una fórmula sin valor guardado o una fecha señala solo esa celda', async () => {
+    const bytes = await realistic(sheet => {
+      sheet.getRow(2).getCell(12).value = { formula: '10+0.5', result: 10.5 };
+      sheet.getRow(3).getCell(12).value = { formula: '1+1' };
+    });
     const inspected = await inspectInventoryFile(bytes, 'farma.xlsx');
     const parsed = await selectInventoryFile(bytes, 'farma.xlsx', inspected, { sheet: 'Precios', headerRow: 1 });
     const rows = reconcileImportRows(parsed, expected as ImportMapping, [], 'alfa');
+    expect(rows[0].priceCents).toBe(1050);
     const flagged = rows.flatMap(row => row.incidents ?? []).filter(item => item.title === 'Celda no admitida');
     expect(flagged).toHaveLength(1); // las 48 fechas de una columna no usada no molestan
-    expect(flagged[0]).toMatchObject({ line: 3, field: 'precioReferencial', cause: 'Hoja «Precios», celda L3: contiene una fórmula' });
+    expect(flagged[0]).toMatchObject({ line: 3, field: 'precioReferencial', cause: 'Hoja «Precios», celda L3: contiene una fórmula sin valor guardado' });
     expect(flagged[0].action).toContain('texto o número');
   });
 

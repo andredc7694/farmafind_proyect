@@ -4,20 +4,28 @@ import { ExclusionConfirm } from './ExclusionConfirm.jsx';
 import { ProposePending } from './ProposePending.jsx';
 
 export const fieldLabels = {
-  nombre: 'Producto', concentracion: 'Concentración', presentacion: 'Presentación',
-  clasificacion: 'Clasificación (condición de venta)', precioReferencial: 'Precio', cantidadFisica: 'Stock',
+  nombre: 'Producto', precioReferencial: 'Precio', cantidadFisica: 'Stock',
 };
 export const optionalFieldLabels = {
-  codigo: 'Código (opcional)', laboratorio: 'Laboratorio (opcional)', marca: 'Marca / Nombre comercial (opcional)',
-  formaFarmaceutica: 'Forma farmacéutica (opcional)', principioActivo: 'Principio activo (opcional)',
+  concentracion: 'Concentración (opcional)',
+  presentacion: 'Presentación (opcional)',
+  clasificacion: 'Clasificación / condición de venta (opcional)',
+  formaFarmaceutica: 'Forma farmacéutica (opcional)',
+  unidadesPorEnvase: 'Unidades por envase (opcional)',
+  principioActivo: 'Principio activo (opcional)',
+  codigo: 'Código (opcional)',
+  laboratorio: 'Laboratorio (opcional)',
+  marca: 'Marca / Nombre comercial (opcional)',
+  moneda: 'Moneda (metadato, opcional)',
 };
 const allFieldLabels = { ...fieldLabels, ...optionalFieldLabels };
 const fields = Object.keys(fieldLabels);
 const optionalFields = Object.keys(optionalFieldLabels);
 
 /**
- * Importación en un paso (enmienda F02.1 + F02.2): al elegir el archivo se analiza solo y se muestra la vista previa.
- * Solo se pregunta por el dato que falte o sea ambiguo; el ajuste manual queda oculto en «Ajustar columnas».
+ * Importación en un paso (F02.1 + F02.2 + Spec 034a):
+ * - Solo son obligatorios Producto, Precio y Stock; el resto es opcional.
+ * - Muestra claramente qué columna se entendió como qué, con opción de corregir y reutilizar perfiles guardados.
  */
 export function ImportPreview({ pharmacyId = null, onInspect, onProfiles, onSaveProfile, onPreview, onConfirm, onReset,
   preview, busy, canConfirm = true, error = '' }) {
@@ -49,9 +57,18 @@ export function ImportPreview({ pharmacyId = null, onInspect, onProfiles, onSave
       setInspection(analysis);
       const first = analysis.candidatos[0];
       if (!first) return;
-      setMapping(first.mapping);
-      if (onProfiles) { try { setProfiles(await onProfiles()); } catch { setProfiles([]); } }
-      if (first.preguntas.length === 0) await onPreview(next, first.mapping, selectionFor(analysis, first));
+      let loadedProfiles = [];
+      if (onProfiles) {
+        try { loadedProfiles = await onProfiles(); setProfiles(loadedProfiles); }
+        catch { setProfiles([]); }
+      }
+      const matchedProfile = loadedProfiles.find(profile => profile.version === 1 &&
+        profile.headerDigest === first.headerDigest && profile.sheet === first.sheet && profile.headerRow === first.headerRow);
+      const effectiveMapping = matchedProfile ? matchedProfile.mapping : first.mapping;
+      setMapping(effectiveMapping);
+      if (matchedProfile || first.preguntas.length === 0) {
+        await onPreview(next, effectiveMapping, selectionFor(analysis, first));
+      }
     } finally { setWorking(false); }
   }
   async function revalidate(nextMapping = mapping) {
@@ -69,7 +86,7 @@ export function ImportPreview({ pharmacyId = null, onInspect, onProfiles, onSave
     try {
       const saved = await onSaveProfile(preview.importacionId, profileName.trim());
       setProfiles(current => [...current, saved]); setProfileName('');
-    } catch (error) { setProfileError(error.message || 'No se pudo guardar el perfil.'); }
+    } catch (err) { setProfileError(err.message || 'No se pudo guardar el perfil.'); }
   }
   const columnSelect = (field, label, optional = false) => <label key={field}>{label}
     <select aria-label={label} value={mapping[field] ?? ''} onChange={event => {
@@ -85,11 +102,14 @@ export function ImportPreview({ pharmacyId = null, onInspect, onProfiles, onSave
     </select>
   </label>;
 
+  const detectedSummary = candidate
+    ? [...fields, ...optionalFields].filter(field => mapping[field]).map(field => `${allFieldLabels[field]}: ${mapping[field]}`)
+    : [];
   const pending = preview ? preview.filas.filter(row => row.errorCode === 'REFERENCIA_NO_CONCILIADA').length : 0;
 
   return <section aria-labelledby="import-title">
     <h2 id="import-title">Importar inventario</h2>
-    <p>Elige tu archivo: lo analizamos solos y te mostramos los productos antes de guardar nada.</p>
+    <p>Elige tu archivo: lo analizamos solos y te mostramos qué columna entendimos como cada dato antes de guardar nada.</p>
     <label htmlFor="inventory-file">Archivo CSV o XLSX</label>
     <input id="inventory-file" type="file" accept=".csv,.xlsx" disabled={busy}
       onChange={event => void choose(event.target.files?.[0] ?? null)} />
@@ -97,8 +117,14 @@ export function ImportPreview({ pharmacyId = null, onInspect, onProfiles, onSave
     {!working && error && <p role="status" className="import-error">{error}</p>}
 
     {inspection && !candidate && <p role="alert">No encontramos columnas de inventario en ninguna hoja
-      ({inspection.hojasIgnoradas?.join(', ')}). La hoja debe tener una fila de encabezados con producto, concentración,
-      presentación, condición de venta, precio y stock.</p>}
+      ({inspection.hojasIgnoradas?.join(', ')}). La hoja debe tener al menos una fila de encabezados con producto (o principio activo),
+      precio y stock.</p>}
+
+    {candidate && detectedSummary.length > 0 && <div className="surface-card" aria-label="Columnas detectadas">
+      <p><strong>Columnas detectadas en «{candidate.sheet}» (fila {candidate.headerRow}):</strong> {detectedSummary.join(' · ')}
+        {!mapping.clasificacion && ' · Clasificación: No especificada (por defecto)'}
+        {candidate.origenDeteccion === 'GEMINI_ASISTIDO' && ' · Sugerencia asistida por IA (revisable)'}</p>
+    </div>}
 
     {candidate && questions.length > 0 && !preview && <fieldset>
       <legend>Solo falta esto para continuar</legend>

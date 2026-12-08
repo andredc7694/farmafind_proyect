@@ -11,8 +11,8 @@ import type { ImportProfiles } from '../application/import-profiles.js';
 import type { InventoryFileSelection } from '../domain/importacion.js';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const fields = ['nombre','concentracion','presentacion','clasificacion','precioReferencial','cantidadFisica'] as const;
-const optionalFields = ['farmaciaId','codigo','laboratorio','marca','formaFarmaceutica','principioActivo'] as const;
+const fields = ['nombre','precioReferencial','cantidadFisica'] as const;
+const optionalFields = ['concentracion','presentacion','clasificacion','farmaciaId','codigo','laboratorio','marca','formaFarmaceutica','principioActivo','unidadesPorEnvase','moneda'] as const;
 
 class UploadError extends Error { constructor(readonly tooLarge = false) { super('Archivo inválido'); } }
 

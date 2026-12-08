@@ -38,16 +38,18 @@ describe('F02.1: inspección acotada de archivos', () => {
     expect(parsed.sourceLines).toEqual([4]);
   });
 
-  it('mantiene límites; fórmulas y fechas nunca se evalúan: se marcan solo en la hoja elegida (enmienda 2026-11-25)', async () => {
+  it('mantiene límites; fórmulas nunca se evalúan, pero se lee su valor guardado y se marcan si no tienen valor (Spec 034a)', async () => {
     const workbook = new ExcelJS.Workbook();
-    workbook.addWorksheet('No seleccionada').addRow([{ formula: '1+1', result: 2 }]);
+    workbook.addWorksheet('No seleccionada').addRow([{ formula: '1+1' }]);
     const sheet = workbook.addWorksheet('Inventario');
-    sheet.addRow(['Producto', 'Precio']); sheet.addRow(['Ejemplo', { formula: '1+1', result: 2 }]);
+    sheet.addRow(['Producto', 'Precio']);
+    sheet.addRow(['Con cache', { formula: '1+1', result: 2 }]);
+    sheet.addRow(['Sin cache', { formula: '1+1' }]);
     const bytes = Buffer.from(await workbook.xlsx.writeBuffer());
     const inspected = await inspectInventoryFile(bytes, 'formula.xlsx');
     const selected = await selectInventoryFile(bytes, 'formula.xlsx', inspected, { sheet: 'Inventario', headerRow: 1 });
-    expect(selected.rows).toEqual([['Ejemplo', '']]); // ni se evalúa ni se usa el valor guardado
-    expect(selected.cellIssues).toEqual([{ sheet: 'Inventario', line: 2, column: 1, address: 'B2', kind: 'una fórmula' }]);
+    expect(selected.rows).toEqual([['Con cache', '2'], ['Sin cache', '']]);
+    expect(selected.cellIssues).toEqual([{ sheet: 'Inventario', line: 3, column: 1, address: 'B3', kind: 'una fórmula sin valor guardado' }]);
     await expect(inspectInventoryFile(Buffer.alloc(5 * 1024 * 1024 + 1), 'grande.csv'))
       .rejects.toThrow('Archivo excede límites');
     const wide = new ExcelJS.Workbook();

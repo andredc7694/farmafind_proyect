@@ -36,10 +36,20 @@ export interface AiServiceConfig {
   readonly timeoutMs: number;
 }
 
+export interface ImportAiServiceConfig {
+  readonly provider: AiProviderKind;
+  readonly apiKey: string | null;
+  readonly model: string;
+  readonly dailyCallLimit: number;
+  readonly dailyTokenLimit: number;
+  readonly timeoutMs: number;
+}
+
 export interface ExternalServicesConfig {
   readonly mail: MailServiceConfig;
   readonly maps: MapsServiceConfig;
   readonly ai: AiServiceConfig;
+  readonly importAi: ImportAiServiceConfig;
 }
 
 function positiveInt(raw: string | undefined, fallback: number, min: number, max: number, name: string): number {
@@ -102,5 +112,18 @@ export function loadExternalServicesConfig(env: NodeJS.ProcessEnv = process.env)
     timeoutMs: positiveInt(env.FARMAFIND_AI_TIMEOUT_MS, 5000, 500, 10_000, 'FARMAFIND_AI_TIMEOUT_MS'),
   };
 
-  return { mail, maps, ai };
+  const importAiRaw = (env.FARMAFIND_IMPORT_AI_ADVISOR ?? 'mock').trim().toLowerCase();
+  if (importAiRaw !== 'mock' && importAiRaw !== 'gemini') {
+    throw new Error('FARMAFIND_IMPORT_AI_ADVISOR inválido (use mock o gemini)');
+  }
+  const importAi: ImportAiServiceConfig = {
+    provider: importAiRaw,
+    apiKey: clean(env.GEMINI_API_KEY),
+    model,
+    dailyCallLimit: positiveInt(env.FARMAFIND_IMPORT_AI_DAILY_CALL_LIMIT, 50, 1, 10_000, 'FARMAFIND_IMPORT_AI_DAILY_CALL_LIMIT'),
+    dailyTokenLimit: positiveInt(env.FARMAFIND_IMPORT_AI_DAILY_TOKEN_LIMIT, 25_000, 100, 5_000_000, 'FARMAFIND_IMPORT_AI_DAILY_TOKEN_LIMIT'),
+    timeoutMs: positiveInt(env.FARMAFIND_IMPORT_AI_TIMEOUT_MS, 5000, 500, 10_000, 'FARMAFIND_IMPORT_AI_TIMEOUT_MS'),
+  };
+
+  return { mail, maps, ai, importAi };
 }

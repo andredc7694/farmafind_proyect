@@ -84,4 +84,30 @@ describe('F02.1 (enmienda 2026-11-25): importación en un paso', () => {
       .mockResolvedValueOnce({ ok: false, status: 400, json: async () => ({ code: 'BAD_REQUEST', message }) });
     await expect(createInventoryClient(fetcher).inspect('alfa', new File(['x'], 'a.xlsx'))).rejects.toThrow(message);
   });
+
+  it('Spec 034a: muestra qué columna se entendió como qué con solo 3 campos obligatorios y reutiliza perfil guardado compatible', async () => {
+    const minimalHeaders = ['Principio activo', 'Precio envase (PEN)', 'Stock simulado', 'Moneda'];
+    const minimalMapping = { nombre: 'Principio activo', precioReferencial: 'Precio envase (PEN)', cantidadFisica: 'Stock simulado', moneda: 'Moneda' };
+    const savedMapping = { ...minimalMapping, principioActivo: 'Principio activo' };
+    const onInspect = vi.fn().mockResolvedValue({
+      huella: 'c'.repeat(64),
+      candidatos: [{
+        sheet: 'Medicamentos', headerRow: 1, headers: minimalHeaders, headerDigest: 'd'.repeat(64),
+        matchedFields: 3, mapping: minimalMapping, preguntas: [], ambiguous: [], origenDeteccion: 'DETERMINISTA',
+      }],
+      hojasConStock: [],
+      hojasIgnoradas: ['Información'],
+    });
+    const onProfiles = vi.fn().mockResolvedValue([{
+      id: 'prof-1', name: 'Perfil FAR001', version: 1, headerDigest: 'd'.repeat(64),
+      sheet: 'Medicamentos', headerRow: 1, mapping: savedMapping,
+    }]);
+    const onPreview = vi.fn();
+    render(<ImportPreview busy={false} onInspect={onInspect} onProfiles={onProfiles} onPreview={onPreview} onConfirm={() => {}} />);
+    const file = choose();
+    await waitFor(() => expect(onPreview).toHaveBeenCalledWith(file, savedMapping, { sheet: 'Medicamentos', headerRow: 1, digest: 'c'.repeat(64) }));
+    expect(screen.getByText(/Columnas detectadas en «Medicamentos»/)).toBeTruthy();
+    expect(screen.getByText(/Producto: Principio activo/)).toBeTruthy();
+    expect(screen.getByText(/Clasificación: No especificada \(por defecto\)/)).toBeTruthy();
+  });
 });
