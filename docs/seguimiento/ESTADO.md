@@ -1,6 +1,6 @@
 # Estado del proyecto FarmaFind
 
-## Spec 034 — Importación directa al inventario (034a implementado + SQL 034b revisado) · 2026-12-08
+## Spec 034 — Importación directa al inventario (034a aceptado + SQL 034b revisado) · 2026-12-08
 
 - **Rama y worktree:** `feat/034-importacion-directa` en `.cache/wt-034-importacion-directa` desde `main` (`a191280`).
 - **Aprobación registrada (`specs/034-importacion-directa/approval.md`):** Andre aprobó `034a` (`T001`–`T014`) con `D-01` (solo encabezado en columnas de precio/cantidad/moneda/farmacia/código/contacto/persona, interruptor apagado por defecto, sub-límite Redis propio de `50`/día bajo `import_ai`), `D-02` (`DUENO` siempre; `ADMINISTRADOR` y `TRABAJADOR` solo con `inventory.import.confirm` activo) y `D-03` (presentación compuesta `<forma o envase> x <unidades>`). `034b`, los dos SQL y la enmienda v3.0.0 siguen pendientes de aprobación expresa.
@@ -11,9 +11,9 @@
   - Consejero opcional Gemini (`column-advisor.ts`, `gemini-column-advisor.ts`, `config.ts`, `daily-quota.ts`, `identity-app.ts`): puerto independiente en `inventario`, apagado por defecto (`mock`, `US$0`), sub-límite diario Redis propio (`import_ai`, `50`/día), sanitización D-01 y respaldo determinista.
 - **Verificación local `034a`:** compilación TS del backend correcta; `check:architecture --integrated` 0 violaciones; Vitest 13 suites / 50 pruebas en verde (`xlsx-normalizer.unit.test.ts` 4/4, `column-detector-034.unit.test.ts` 3/3, `gemini-column-advisor.unit.test.ts` 5/5, regresión `f021`/`import-preview`/`catalog-domain`/`external-services-quota`/frontend `ImportPreview`).
 - **Ajustes pre-034b sobre propuestas SQL (sin copiar a `backend/migrations/` ni aplicar fuera de ensayo efímero):**
-  - Restringidas `inventario_*_directa` (solo `DUENO` activo o quien posea además `inventory.read`/`inventory.write`) y `movimiento_alta_directa` (solo inserciones ligadas a una importación `modo='DIRECTA'` del mismo actor y farmacia); añadido `ADMINISTRADOR` con delegación en `f02.can_direct_import`.
-  - Confirmado en PostgreSQL efímero (eliminado al cerrar): existen `medicamento_concentracion_check` y `medicamento_presentacion_check`; ensayo de ambos SQL pasó con 0 violaciones Gate 6, alta sin concentración/presentación OK, matriz de roles en `f02.can_direct_import` OK, y trabajador con solo `inventory.import.confirm` rechazado (`404`) en todos los endpoints no-importación (`GET /inventario`, `GET /inventario/resumen`, `GET /inventario/movimientos`, `PUT /inventario/:id`).
-  - `specs/034-importacion-directa/sql/f02_010_direct_import.sql` — SHA-256 LF actualizado: `084D3C19846657C515FEC2CE9CF037F5D1F5EEB70924A50FA2BF891D945ADCB5`
+  - Retiradas las 4 políticas redundantes sobre `f02.inventario`/`f02.movimiento` y `f02.is_active_pharmacy_owner` (el acceso de `inventory.import.confirm` sobre `f02.inventario`/`f02.movimiento` ya existía en `f02/003_inventory.sql` y se protege fuera de importación en la capa HTTP); conservados `f02.can_direct_import` (D-02) y las políticas acotadas de `importacion`, `importacion_fila`, `importacion_incidencia` y `perfil_importacion`.
+  - Confirmado directamente en PostgreSQL efímero con rol `f01_runtime` (sin HTTP, eliminado al cerrar): con solo las políticas de `003` + las acotadas de `010`, `DUENO` (delegaciones estándar de activación), `ADMINISTRADOR` con `inventory.import.confirm` y `TRABAJADOR` con `inventory.import.confirm` completan el flujo directo (`importacion`, `importacion_fila`, `importacion_incidencia`, `resolve_direct_import_catalog`, lectura/alta/cambio en `f02.inventario`, alta en `f02.movimiento` y confirmación); roles sin `inventory.import.confirm` y dueño de otra farmacia quedan bloqueados; `0` violaciones Gate 6; existen `medicamento_concentracion_check` y `medicamento_presentacion_check`.
+  - `specs/034-importacion-directa/sql/f02_010_direct_import.sql` — SHA-256 LF actualizado: `BF5CD31A3F42F0D52C12BD961AD35DE362D9996E4B0D5EDBD2E07223026C94A3`
   - `specs/034-importacion-directa/sql/f04_011_reserve_active_medication.sql` — SHA-256 LF sin cambios: `7F77615C6D267D6C36F8843A89C62E0AB11AD560557DE21BFEDEB77BBDA2275E`
 - **Pendiente:** aprobación expresa de Andre para `034b` (`T015`–`T029`), enmienda constitucional v3.0.0 y ambas propuestas SQL; sin PR a `main` todavía.
 
@@ -96,7 +96,7 @@
 | 027 F01.3 Quitar avatar | ✔ 2026-11-28 | ✔ D-01=400 | ✔ | ✔ 14/14 | ✔ | ✔ | — | ✔ ACEPTO 2026-11-28 (#25, #26) |
 | 028 F08.3 Formularios dir. | ✔ 2026-11-28 | ✔ D-01..05 | ✔ | ✔ 20/20 | ✔ | ✔ | — | ✔ ACEPTO 2026-11-28 (#27) |
 | 029 F09.0 BD producción | ✔ 2026-11-29 | ✔ D-01..08 (6 SQL aprobados) | ✔ 2026-11-29 | ✔ 13/13 | — | ✔ Etapa 2A+2B | — | ✔ ACEPTO 2026-11-29 (#30) |
-| 034 Importación directa | ✔ 034a (034b pend.) | ✔ D-01..04 | ✔ 034a (034b pend.) | 14/29 (034a ✔) | — | 034a ✔ (034b pend.) | — | Pendiente |
+| 034 Importación directa | ✔ 034a (034b pend.) | ✔ D-01..04 | ✔ 034a (034b pend.) | 14/29 (034a ✔) | — | 034a ✔ (034b pend.) | — | 034a ACEPTADO (034b pend.) |
 
 ## Estado de las funcionalidades
 | Fase | Estado |

@@ -3,7 +3,7 @@
 **Input**: Design documents from `specs/034-importacion-directa/`  
 **Prerequisites**: `spec.md`, `plan.md`, `research.md`, `data-model.md`, `contracts/direct-import.openapi.yaml`
 
-> **ESTADO**: Incremento `034a` (`T001`–`T014`) aprobado por Andre el 2026-12-08 e implementado/probado. Incremento `034b` (`T015`–`T029`), la enmienda v3.0.0 y las propuestas SQL siguen **pendientes de aprobación expresa** antes de ejecutarse.
+> **ESTADO**: Incremento `034a` (`T001`–`T014`) **ACEPTADO** por Andre el 2026-12-08. Incremento `034b` (`T015`–`T029`), la enmienda v3.0.0 y las propuestas SQL siguen **pendientes de aprobación expresa** antes de ejecutarse.
 
 ## Bloque A — Incremento 034a (Lectura XLSX normalizada, detección inteligente y ayuda opcional Gemini)
 
@@ -46,7 +46,7 @@
 ### Phase 5: Gobernanza y migraciones aprobadas (034b)
 
 - [ ] T015 Aplicar enmienda v3.0.0 aprobada en `.specify/memory/constitution.md`
-- [ ] T016 Copiar literalmente las propuestas SQL aprobadas a `backend/migrations/f02/010_direct_import.sql` (SHA-256 `084D3C19846657C515FEC2CE9CF037F5D1F5EEB70924A50FA2BF891D945ADCB5`) y `backend/migrations/f04/011_reserve_active_medication.sql` (SHA-256 `7F77615C6D267D6C36F8843A89C62E0AB11AD560557DE21BFEDEB77BBDA2275E`) y registrarlas en `scripts/db/migrate-all.mjs` y `backend/src/modules/inventario/infrastructure/migrate.ts`
+- [ ] T016 Copiar literalmente las propuestas SQL aprobadas a `backend/migrations/f02/010_direct_import.sql` (SHA-256 `BF5CD31A3F42F0D52C12BD961AD35DE362D9996E4B0D5EDBD2E07223026C94A3`) y `backend/migrations/f04/011_reserve_active_medication.sql` (SHA-256 `7F77615C6D267D6C36F8843A89C62E0AB11AD560557DE21BFEDEB77BBDA2275E`) y registrarlas en `scripts/db/migrate-all.mjs` y `backend/src/modules/inventario/infrastructure/migrate.ts`
 
 ### Phase 6: User Story 4 — Carga directa al inventario sin aprobación previa (P1)
 

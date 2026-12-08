@@ -3,13 +3,13 @@
 **Branch**: `feat/034-importacion-directa` | **Date**: 2026-12-08 | **Spec**: [spec.md](file:///c:/Users/andre/Desktop/farmafind_proyect/.cache/wt-034-importacion-directa/specs/034-importacion-directa/spec.md)  
 **Input**: Feature specification from `specs/034-importacion-directa/spec.md`
 
-> **ESTADO ACTUAL (Etapa 1)**: Solo documentos, diagnóstico, propuestas SQL y propuesta de enmienda constitucional. No se ha escrito código ejecutable ni aplicado SQL.
+> **ESTADO ACTUAL**: `034a` (`T001`–`T014`) aceptado por Andre. `034b` (`T015`–`T029`), ambas propuestas SQL y la enmienda constitucional `v3.0.0` están **pendientes de aprobación expresa**. No se ha aplicado SQL ni abierto PR a `main`.
 
 ## Summary
 
 Dividir la entrega en dos incrementos verificables:
 1. **`034a` (Lectura y detección)**: Normalizar paquetes `.xlsx` en memoria (retirar prefijo `x:` en XML SpreadsheetML y resolver rutas absolutas de tablas en `.rels`, leer valor guardado de fórmulas sin evaluarlas, conservando límites, anti-zip-bomb y rechazo de macros/vínculos), mejorar el detector determinista (`column-detector.ts` con solo 3 campos obligatorios, limpieza automática, `Moneda`, `Unidades por envase`, `"No especificada"`), mostrar/editar mapeo previo reutilizando perfiles, y añadir un puerto independiente de ayuda opcional con Gemini (apagado por defecto, US$0, privacidad estricta y cuotas Redis).
-2. **`034b` (Carga directa y panel del administrador)**: Tras aprobación de la enmienda constitucional v3.0.0 y de las propuestas SQL aditivas (`f02/010` y `f04/011`), habilitar vista previa directa de solo lectura, botón único `"Importar al inventario"` para `DUEÑO` y `TRABAJADOR` con `inventory.import.confirm` validado en PostgreSQL, creación automática de catálogo hasta 1 000 nuevos/lote, estado `"Por completar"` sin principio activo y autocompletado posterior, exclusiones confirmadas sin frenar el resto, protección de reservas, idempotencia, invalidación de caché Redis, conservación de propuestas F02.2, y panel del administrador (sin precios ni stock) con acción `"Desactivar producto"`.
+2. **`034b` (Carga directa y panel del administrador)**: Tras aprobación de la enmienda constitucional v3.0.0 y de las propuestas SQL aditivas (`f02/010` y `f04/011`), habilitar vista previa directa de solo lectura, botón único `"Importar al inventario"` para `DUEÑO`, `ADMINISTRADOR` con `inventory.import.confirm` y `TRABAJADOR` con `inventory.import.confirm` validado en PostgreSQL (D-02), creación automática de catálogo hasta 1 000 nuevos/lote, estado `"Por completar"` sin principio activo y autocompletado posterior, exclusiones confirmadas sin frenar el resto, protección de reservas, idempotencia, invalidación de caché Redis, conservación de propuestas F02.2, y panel del administrador (sin precios ni stock) con acción `"Desactivar producto"`.
 
 ## Technical Context
 
@@ -53,7 +53,7 @@ specs/034-importacion-directa/
 ├── contracts/
 │   └── direct-import.openapi.yaml       # Contratos OpenAPI de 034a y 034b
 ├── sql/
-│   ├── f02_010_direct_import.sql        # SHA-256 LF: 084D3C19846657C515FEC2CE9CF037F5D1F5EEB70924A50FA2BF891D945ADCB5
+│   ├── f02_010_direct_import.sql        # SHA-256 LF: BF5CD31A3F42F0D52C12BD961AD35DE362D9996E4B0D5EDBD2E07223026C94A3
 │   └── f04_011_reserve_active_medication.sql # SHA-256 LF: 7F77615C6D267D6C36F8843A89C62E0AB11AD560557DE21BFEDEB77BBDA2275E
 └── tasks.md                             # Tareas numeradas separadas en Bloque A (034a) y Bloque B (034b)
 ```
@@ -113,8 +113,14 @@ scripts/
 
 | Propuesta | Destino tras aprobación | SHA-256 sobre LF |
 |---|---|---|
-| `specs/034-importacion-directa/sql/f02_010_direct_import.sql` | `backend/migrations/f02/010_direct_import.sql` | `084D3C19846657C515FEC2CE9CF037F5D1F5EEB70924A50FA2BF891D945ADCB5` |
+| `specs/034-importacion-directa/sql/f02_010_direct_import.sql` | `backend/migrations/f02/010_direct_import.sql` | `BF5CD31A3F42F0D52C12BD961AD35DE362D9996E4B0D5EDBD2E07223026C94A3` |
 | `specs/034-importacion-directa/sql/f04_011_reserve_active_medication.sql` | `backend/migrations/f04/011_reserve_active_medication.sql` | `7F77615C6D267D6C36F8843A89C62E0AB11AD560557DE21BFEDEB77BBDA2275E` |
+
+### Nota sobre alcance RLS en `f02.inventario` y `f02.movimiento`
+
+- La migración aprobada `backend/migrations/f02/003_inventory.sql` ya otorga a `inventory.import.confirm` lectura, alta y cambio en `f02.inventario` (`inventario_lectura`, `inventario_alta`, `inventario_cambio`) y alta en `f02.movimiento` (`movimiento_alta`). En PostgreSQL las políticas RLS permisivas se combinan con `OR`, por lo que `010` **no** añade políticas nuevas sobre `f02.inventario` ni `f02.movimiento` (se eliminaron las 4 políticas redundantes y `f02.is_active_pharmacy_owner` para mantener la superficie mínima).
+- El acceso fuera de importación para un actor que solo posee `inventory.import.confirm` ya existía a nivel RLS desde `003` y está protegido por la capa de autorización HTTP (`authorizeInventoryContext`, que exige `inventory.read`, `inventory.write` o `inventory.history` según el endpoint). Esto no es una corrección introducida por la spec 034.
+- **Mejora futura opcional (fuera de spec 034):** encapsular o acotar las escrituras de `f02.inventario`/`f02.movimiento` durante importaciones mediante una migración dedicada si más adelante se decide retirar `inventory.import.confirm` de las políticas base de `003`.
 
 ## Complexity Tracking
 

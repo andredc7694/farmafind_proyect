@@ -9,3 +9,12 @@
   - **D-02:** Incluir también al rol `ADMINISTRADOR` de la farmacia **solo** si tiene delegación activa `inventory.import.confirm` (`DUENO` entra siempre; `TRABAJADOR` solo con delegación activa).
   - **D-03:** Sí — componer `<forma o envase> x <unidades>` cuando falte columna `Presentación`.
   - **D-04:** `034a` (`T001`–`T014`) **APROBADO**. `034b`, las dos propuestas SQL (`f02_010_direct_import.sql` y `f04_011_reserve_active_medication.sql`) y la propuesta de enmienda constitucional (`v3.0.0`) **NO están aprobados todavía** y requieren revisión de los ajustes solicitados y aprobación expresa antes de ejecutarse.
+
+## 2026-12-08 — Revisión de `034a` y ajuste final de superficie RLS en `f02_010_direct_import.sql`
+
+- **`034a` (`T001`–`T014`):** **ACEPTADO** por Andre tras revisión.
+- **Superficie RLS de `f02_010_direct_import.sql`:** Se retiraron las 4 políticas redundantes sobre `f02.inventario` y `f02.movimiento` (`inventario_lectura_directa`, `inventario_alta_directa`, `inventario_cambio_directo`, `movimiento_alta_directa`) y la función `f02.is_active_pharmacy_owner(uuid)`, conservando `f02.can_direct_import(uuid)` (D-02) y las políticas acotadas sobre `f02.importacion`, `f02.importacion_fila`, `f02.importacion_incidencia` y `f02.perfil_importacion`.
+- **Aclaración RLS (sin presentarlo como corrección nueva):** El acceso de lectura y escritura sobre `f02.inventario` y alta en `f02.movimiento` para `inventory.import.confirm` ya existía en la migración aprobada `f02/003_inventory.sql` y está protegido fuera de importación por la capa HTTP (`authorizeInventoryContext`). Retirar o encapsular ese alcance en `003` queda anotado únicamente como mejora futura opcional, fuera de la spec 034.
+- **SHA-256 (LF) vigentes pendientes de aprobación expresa para `034b`:**
+  - `specs/034-importacion-directa/sql/f02_010_direct_import.sql`: `BF5CD31A3F42F0D52C12BD961AD35DE362D9996E4B0D5EDBD2E07223026C94A3`
+  - `specs/034-importacion-directa/sql/f04_011_reserve_active_medication.sql`: `7F77615C6D267D6C36F8843A89C62E0AB11AD560557DE21BFEDEB77BBDA2275E`
