@@ -303,6 +303,10 @@ export async function createLocalIdentityApp(config: LocalIdentityRuntimeConfig,
       const approvedFichas = !isProduction && config.reviewedFichas
         ? config.reviewedFichas
         : loadApprovedFichasCatalog({ productionMode: isProduction });
+      if (approvedFichas.counts) {
+        const total = approvedFichas.counts.medicamentos + approvedFichas.counts.sintomas;
+        console.log(`FarmaIA fichas cargadas: total=${total} medicamentos=${approvedFichas.counts.medicamentos} sintomas=${approvedFichas.counts.sintomas}`);
+      }
       app.use('/api/v1', createConversationRouter(new ConverseAssistant(conversationProvider,
         new InMemoryReviewedSourceCatalog([]), new F03ConversationPublicTools(publicGateway,
           // F06.2: lugar (F07) y horario público (F07.1) solo con F07 activo; siempre lectura pública.

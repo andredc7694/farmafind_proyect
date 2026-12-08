@@ -24,6 +24,7 @@ export interface ReviewedSourceCatalog {
 }
 
 export interface ReviewedFichaCatalog {
+  readonly counts?: { readonly medicamentos: number; readonly sintomas: number };
   lookupMedication(term: string, now: Date): MedicationFicha | null;
   lookupSymptom(query: string, now: Date): SymptomFicha | null;
 }
