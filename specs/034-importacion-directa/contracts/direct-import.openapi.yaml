@@ -1,0 +1,253 @@
+openapi: 3.1.0
+info:
+  title: FarmaFind — Importación directa al inventario (Spec 034)
+  version: 0.1.0
+  description: Contratos HTTP para 034a (análisis normalizado + ayuda opcional IA) y 034b (vista previa directa de solo lectura, carga directa idempotente y panel de administración).
+paths:
+  /api/v1/farmacias/{pharmacyId}/importaciones/analizar:
+    post:
+      summary: Analiza archivo .xlsx/.csv (034a), normalizando OOXML y detectando columnas
+      parameters:
+        - name: pharmacyId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [archivo]
+              properties:
+                archivo: { type: string, format: binary }
+      responses:
+        '200':
+          description: Hojas candidatas, mapeo sugerido (determinista u opcional IA) y preguntas por ambigüedad
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [huella, hojas, candidatos]
+                properties:
+                  huella: { type: string, pattern: '^[0-9a-f]{64}$' }
+                  hojas: { type: array, items: { type: object } }
+                  candidatos:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        sheet: { type: string }
+                        headerRow: { type: integer }
+                        headers: { type: array, items: { type: string } }
+                        filas: { type: integer }
+                        headerDigest: { type: string }
+                        mapping: { type: object, additionalProperties: { type: string } }
+                        ambiguous: { type: array, items: { type: string } }
+                        missing: { type: array, items: { type: string } }
+                        origenDeteccion: { type: string, enum: [DETERMINISTA, GEMINI_ASISTIDO] }
+        '400': { description: Archivo inválido, formato no admitido o excede límites }
+        '401': { description: No autenticado }
+        '404': { description: Farmacia no visible o sin permiso }
+
+  /api/v1/farmacias/{pharmacyId}/importaciones/directa/vista-previa:
+    post:
+      summary: Vista previa de solo lectura para carga directa (034b, no escribe en BD)
+      parameters:
+        - name: pharmacyId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [archivo, mapeo]
+              properties:
+                archivo: { type: string, format: binary }
+                mapeo: { type: string, description: JSON de ImportMapping (nombre, precioReferencial, cantidadFisica obligatorios; resto opcional) }
+                seleccion: { type: string, description: JSON { sheet, headerRow, digest } }
+      responses:
+        '200':
+          description: Clasificación por fila sin mutar inventario ni catálogo
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [huella, resumen, filas, requiereConfirmacionExclusiones]
+                properties:
+                  huella: { type: string, pattern: '^[0-9a-f]{64}$' }
+                  requiereConfirmacionExclusiones: { type: boolean }
+                  resumen:
+                    type: object
+                    required: [total, nuevos, actualizaran, sinCambios, excluidas, conflictosReserva, porCompletar, nuevosEnCatalogo]
+                    properties:
+                      total: { type: integer }
+                      nuevos: { type: integer }
+                      actualizaran: { type: integer }
+                      sinCambios: { type: integer }
+                      excluidas: { type: integer }
+                      conflictosReserva: { type: integer }
+                      porCompletar: { type: integer }
+                      nuevosEnCatalogo: { type: integer }
+                  filas:
+                    type: array
+                    items:
+                      type: object
+                      required: [fila, estado]
+                      properties:
+                        fila: { type: integer }
+                        estado: { type: string, enum: [NUEVO, SE_ACTUALIZARA, SIN_CAMBIOS, EXCLUIDA] }
+                        motivoExclusion: { type: string, nullable: true }
+                        porCompletar: { type: boolean }
+                        producto: { type: object }
+                        precioCentavos: { type: integer, nullable: true }
+                        cantidadFisica: { type: integer, nullable: true }
+                        cantidadComprometida: { type: integer, nullable: true }
+        '400': { description: Archivo, mapeo o límite de >1000 nuevos inválido }
+        '401': { description: No autenticado }
+        '404': { description: No autorizado en BD para carga directa o recurso no visible }
+
+  /api/v1/farmacias/{pharmacyId}/importaciones/directa/ejecutar:
+    post:
+      summary: Ejecuta atómicamente la importación directa al inventario (034b)
+      parameters:
+        - name: pharmacyId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, minLength: 16, maxLength: 200 }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [archivo, mapeo]
+              properties:
+                archivo: { type: string, format: binary }
+                mapeo: { type: string }
+                seleccion: { type: string }
+                confirmarExclusiones: { type: string, description: JSON { totalExcluidas, confirmar: true } cuando existan filas excluidas }
+      responses:
+        '200':
+          description: Resultado de importación aplicada (o respuesta idempotente si ya fue ejecutada con la misma Idempotency-Key)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [importacionId, estado, agregados, actualizados, sinCambios, excluidas, conflictosReserva, nuevosCatalogo, idempotente]
+                properties:
+                  importacionId: { type: string, format: uuid }
+                  estado: { type: string, enum: [CONFIRMADA] }
+                  agregados: { type: integer }
+                  actualizados: { type: integer }
+                  sinCambios: { type: integer }
+                  excluidas: { type: integer }
+                  conflictosReserva: { type: integer }
+                  nuevosCatalogo: { type: integer }
+                  idempotente: { type: boolean }
+        '400': { description: Entrada inválida, falta confirmar exclusiones o >1000 nuevos }
+        '401': { description: No autenticado }
+        '404': { description: Sin permiso en BD (no es DUEÑO ni TRABAJADOR con inventory.import.confirm) }
+        '409': { description: Idempotency-Key reutilizada con archivo/parámetros distintos o conflicto concurrente }
+
+  /api/v1/plataforma/catalogo/importaciones:
+    get:
+      summary: Lista importaciones para el administrador de plataforma (034b, sin precios ni stock)
+      parameters:
+        - name: pagina
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: tamano
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+        - name: farmaciaId
+          in: query
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Listado de importaciones con productos nuevos creados, sin precios ni existencias
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, pagina, tamano]
+                properties:
+                  pagina: { type: integer }
+                  tamano: { type: integer }
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [importacionId, farmaciaId, farmaciaNombre, usuarioId, usuarioEtiqueta, fecha, agregados, actualizados, excluidas, productosNuevos]
+                      properties:
+                        importacionId: { type: string, format: uuid }
+                        farmaciaId: { type: string, format: uuid }
+                        farmaciaNombre: { type: string }
+                        usuarioId: { type: string, format: uuid }
+                        usuarioEtiqueta: { type: string }
+                        fecha: { type: string, format: date-time }
+                        agregados: { type: integer }
+                        actualizados: { type: integer }
+                        sinCambios: { type: integer }
+                        excluidas: { type: integer }
+                        conflictosReserva: { type: integer }
+                        productosNuevos:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              id: { type: string, format: uuid }
+                              nombre: { type: string }
+                              principioActivo: { type: string, nullable: true }
+                              concentracion: { type: string }
+                              presentacion: { type: string }
+                              formaFarmaceutica: { type: string }
+                              clasificacion: { type: string }
+                              laboratorio: { type: string }
+                              marca: { type: string }
+                              estado: { type: string, enum: [ACTIVO, INACTIVO] }
+                              porCompletar: { type: boolean }
+        '401': { description: No autenticado }
+        '403': { description: Falta segundo factor o permiso de revisor de catálogo }
+
+  /api/v1/plataforma/catalogo/medicamentos/{medicamentoId}/desactivar:
+    post:
+      summary: Desactiva un producto erróneo del catálogo e invalida la búsqueda pública (034b)
+      parameters:
+        - name: medicamentoId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [motivo]
+              properties:
+                motivo: { type: string, minLength: 5, maxLength: 500 }
+      responses:
+        '200':
+          description: Producto desactivado y auditado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [medicamentoId, estado, yaDesactivado, desactivadoAt]
+                properties:
+                  medicamentoId: { type: string, format: uuid }
+                  estado: { type: string, enum: [INACTIVO] }
+                  yaDesactivado: { type: boolean }
+                  desactivadoAt: { type: string, format: date-time }
+        '400': { description: Motivo o identificador inválido }
+        '401': { description: No autenticado }
+        '403': { description: Falta segundo factor o permiso }
+        '404': { description: Producto no encontrado }

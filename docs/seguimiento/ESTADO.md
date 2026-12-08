@@ -1,5 +1,15 @@
 # Estado del proyecto FarmaFind
 
+## Spec 034 — Importación directa al inventario (Etapa 1) · 2026-12-08
+
+- **Rama y worktree:** `feat/034-importacion-directa` en `.cache/wt-034-importacion-directa` desde `main` (`a191280`).
+- **Diagnóstico reproducido (`FAR001_Vida_Salud.xlsx` con `@excel.js/exceljs@0.15.0`):** (a) prefijo XML `x:` provoca `TypeError: Cannot read properties of undefined (reading 'sheets')` en `XLSX.load`; (b) ruta absoluta `/xl/tables/table1.xml` en `xl/worksheets/_rels/sheet1.xml.rels` provoca `TypeError: Cannot read properties of undefined (reading 'name')` en `set model`. Normalizando ambos en memoria, ExcelJS lee `Medicamentos` (1 000 filas en tabla) e `Información` (8 filas). Además se verificó que `(Principio activo, Concentración, Forma)` tiene 200 combinaciones únicas y con `Unidades por envase` alcanza las 1 000 únicas.
+- **División en incrementos (`specs/034-importacion-directa/`):** `034a` (lectura normalizada + detector determinista + ayuda opcional Gemini en puerto propio, US$0, sin SQL ni enmienda) y `034b` (carga directa sin aprobación previa + panel del administrador).
+- **Entregables en borrador (sin código ni SQL aplicado):** `spec.md`, `plan.md`, `research.md`, `data-model.md`, `quickstart.md`, `contracts/direct-import.openapi.yaml`, `tasks.md` (T001–T029), `propuesta-enmienda-constitution.md` (candidata v3.0.0) y propuestas SQL aditivas con LF:
+  - `specs/034-importacion-directa/sql/f02_010_direct_import.sql` (SHA-256 LF: `FD8CA07035BEDB7A09B010AAE492146FC7859D95C7AECD1E83F3F5AC4C854371`)
+  - `specs/034-importacion-directa/sql/f04_011_reserve_active_medication.sql` (SHA-256 LF: `7F77615C6D267D6C36F8843A89C62E0AB11AD560557DE21BFEDEB77BBDA2275E`)
+- **Pendiente (Etapa 2):** revisión y aprobación expresa de Andre sobre la división `034a`/`034b`, `spec.md`, `plan.md`, `tasks.md`, dudas `D-01`..`D-04`, enmienda v3.0.0 y propuestas SQL antes de programar o aplicar SQL.
+
 ## Corrección de parsers JSON compartidos · 2026-12-01
 
 - Rama `fix/json-router-scope`: los parsers JSON y sus manejadores de error de 18 routers se acotaron a sus rutas de escritura. Se conservaron los límites y mensajes existentes; no se modificó SQL ni la base de datos.
@@ -79,6 +89,7 @@
 | 027 F01.3 Quitar avatar | ✔ 2026-11-28 | ✔ D-01=400 | ✔ | ✔ 14/14 | ✔ | ✔ | — | ✔ ACEPTO 2026-11-28 (#25, #26) |
 | 028 F08.3 Formularios dir. | ✔ 2026-11-28 | ✔ D-01..05 | ✔ | ✔ 20/20 | ✔ | ✔ | — | ✔ ACEPTO 2026-11-28 (#27) |
 | 029 F09.0 BD producción | ✔ 2026-11-29 | ✔ D-01..08 (6 SQL aprobados) | ✔ 2026-11-29 | ✔ 13/13 | — | ✔ Etapa 2A+2B | — | ✔ ACEPTO 2026-11-29 (#30) |
+| 034 Importación directa | Borrador 2026-12-08 | D-01..04 abiertas | Borrador 2026-12-08 | Borrador 29 | — | Pendiente aprobación | — | Pendiente |
 
 ## Estado de las funcionalidades
 | Fase | Estado |
