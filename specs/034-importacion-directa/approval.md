@@ -18,3 +18,12 @@
 - **SHA-256 (LF) vigentes pendientes de aprobación expresa para `034b`:**
   - `specs/034-importacion-directa/sql/f02_010_direct_import.sql`: `BF5CD31A3F42F0D52C12BD961AD35DE362D9996E4B0D5EDBD2E07223026C94A3`
   - `specs/034-importacion-directa/sql/f04_011_reserve_active_medication.sql`: `7F77615C6D267D6C36F8843A89C62E0AB11AD560557DE21BFEDEB77BBDA2275E`
+
+## 2026-12-08 — Aprobación expresa de Andre para `034b` (`T015`–`T029`)
+
+- **Aprobado por:** Andre (aprobación expresa en conversación el 2026-12-08).
+- **Elementos aprobados:**
+  - `backend/migrations/f02/010_direct_import.sql` (copia literal verificada tras ajuste de 1 línea `ADD COLUMN IF NOT EXISTS principio_activo text` aprobado como Opción A para compatibilidad de orden en bases nuevas/CI antes de `f03/001`, commit propuesta `3ba2f22`, SHA-256 LF `9303C5A774C59254F09702F6F4EBFE7D9EB7B16CCB92E118D99F3A9495AC0820`).
+  - `backend/migrations/f04/011_reserve_active_medication.sql` (copia literal verificada, sin cambios, SHA-256 LF `7F77615C6D267D6C36F8843A89C62E0AB11AD560557DE21BFEDEB77BBDA2275E`).
+  - Enmienda constitucional `v3.0.0` (`propuesta-enmienda-constitution.md`), ratificada en `.specify/memory/constitution.md` con fecha `2026-12-08`.
+- **Límite de despliegue:** Prohibido aplicar SQL en producción o modificar `.env.production` sin autorización expresa posterior.

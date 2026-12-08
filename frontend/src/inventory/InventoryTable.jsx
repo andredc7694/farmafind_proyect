@@ -46,6 +46,7 @@ export function InventoryTable({ items, client, busy, canWrite, onSave }) {
           <tr>
             <td>
               {productName(item.nombre)}
+              {item.porCompletar && <> <span className="status-badge">Por completar</span></>}
               {(item.marca || item.laboratorio) && <><br /><small>{[item.marca, item.laboratorio].filter(Boolean).join(' · ')}</small></>}
             </td><td>{item.concentracion}</td><td>{item.presentacion}</td>
             <td>S/ {Number(item.precioReferencial).toFixed(2)}</td><td>{item.cantidadFisica}</td>
@@ -60,6 +61,7 @@ export function InventoryTable({ items, client, busy, canWrite, onSave }) {
               {item.laboratorio && <><dt>Laboratorio</dt><dd>{item.laboratorio}</dd></>}
               {item.marca && <><dt>Marca</dt><dd>{item.marca}</dd></>}
               <dt>Condición de venta</dt><dd>{item.clasificacion}</dd>
+              {item.porCompletar && <><dt>Estado en búsqueda</dt><dd>Por completar (sin principio activo; no aparece en búsqueda pública hasta completarlo)</dd></>}
               <dt>Disponible para reservar</dt><dd>{available(item)} ({item.cantidadFisica} físicas menos {item.cantidadComprometida} comprometidas)</dd>
               <dt>Última revisión</dt><dd>{dateTime(item.ultimaRevision)}</dd>
             </dl>

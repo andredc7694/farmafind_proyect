@@ -4,6 +4,7 @@ import {
   PROPOSAL_STATE_LABELS, PROPOSAL_WARNING_LABELS,
 } from './catalog-proposals-client.js';
 import { Pager, dateTime, productName } from './format.jsx';
+import { AdminImportsPanel } from './AdminImportsPanel.jsx';
 
 const defaultClient = createCatalogProposalsClient();
 const PAGE_SIZE = 50;
@@ -14,6 +15,7 @@ const PAGE_SIZE = 50;
  */
 export function CatalogReview({ client = defaultClient }) {
   const [access, setAccess] = useState('loading');
+  const [activeTab, setActiveTab] = useState('propuestas');
   const [filters, setFilters] = useState({ farmaciaId: '', laboratorio: '', forma: '', aviso: '', q: '', estado: 'PROPUESTA' });
   const [page, setPage] = useState(0);
   const [data, setData] = useState(null);
@@ -142,8 +144,18 @@ export function CatalogReview({ client = defaultClient }) {
   return <main className="page-stack catalog-review" aria-labelledby="catalog-review-title">
     <header>
       <h1 id="catalog-review-title">Revisar propuestas de catálogo</h1>
-      <p>Aprueba, rechaza o vincula productos nuevos propuestos por farmacias. Nunca se muestran precios, stock ni archivos privados.</p>
+      <p>Aprueba, rechaza o vincula productos nuevos propuestos por farmacias y supervisa las importaciones directas. Nunca se muestran precios, stock ni archivos privados.</p>
+      <div role="group" aria-label="Secciones de catálogo administrativo" className="action-row">
+        <button type="button" aria-pressed={activeTab === 'propuestas'} onClick={() => setActiveTab('propuestas')}>
+          Propuestas históricas
+        </button>
+        <button type="button" aria-pressed={activeTab === 'importaciones'} onClick={() => setActiveTab('importaciones')}>
+          Importaciones de farmacias
+        </button>
+      </div>
     </header>
+
+    {activeTab === 'importaciones' ? <AdminImportsPanel client={client} /> : <>
 
     <section className="summary-strip" aria-label="Resumen de revisión">
       <div className="surface-card"><strong>{counts.pendientes}</strong><span>Pendientes</span></div>
@@ -307,6 +319,7 @@ export function CatalogReview({ client = defaultClient }) {
         </tr>)}</tbody>
       </table></div>
       <Pager label="Páginas de revisión de catálogo" page={page} pages={totalPages} onPage={setPage} />
+    </>}
     </>}
   </main>;
 }

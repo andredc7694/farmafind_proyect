@@ -1,7 +1,15 @@
 import React, { useState } from 'react';
 import { PreviewResults } from './PreviewResults.jsx';
+import { DirectPreviewResults } from './DirectPreviewResults.jsx';
 import { ExclusionConfirm } from './ExclusionConfirm.jsx';
 import { ProposePending } from './ProposePending.jsx';
+
+function makeIdempotencyKey() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `direct-${crypto.randomUUID()}`;
+  }
+  return `direct-${Date.now()}-${Math.random().toString(16).slice(2)}-${Math.random().toString(16).slice(2)}`;
+}
 
 export const fieldLabels = {
   nombre: 'Producto', precioReferencial: 'Precio', cantidadFisica: 'Stock',
@@ -27,7 +35,8 @@ const optionalFields = Object.keys(optionalFieldLabels);
  * - Solo son obligatorios Producto, Precio y Stock; el resto es opcional.
  * - Muestra claramente qué columna se entendió como qué, con opción de corregir y reutilizar perfiles guardados.
  */
-export function ImportPreview({ pharmacyId = null, onInspect, onProfiles, onSaveProfile, onPreview, onConfirm, onReset,
+export function ImportPreview({ pharmacyId = null, onInspect, onProfiles, onSaveProfile, onPreview, onConfirm,
+  onDirectPreview, onDirectExecute, directPreview = null, onReset,
   preview, busy, canConfirm = true, error = '' }) {
   const [file, setFile] = useState(null);
   const [inspection, setInspection] = useState(null);
@@ -38,7 +47,11 @@ export function ImportPreview({ pharmacyId = null, onInspect, onProfiles, onSave
   const [profiles, setProfiles] = useState([]);
   const [profileName, setProfileName] = useState('');
   const [profileError, setProfileError] = useState('');
+  const [confirmExclusions, setConfirmExclusions] = useState(false);
+  const [idempotencyKey, setIdempotencyKey] = useState(() => makeIdempotencyKey());
 
+  const isDirectMode = Boolean(onDirectPreview && onDirectExecute);
+  const activePreview = isDirectMode ? directPreview : preview;
   const candidate = inspection?.candidatos[candidateIndex] ?? null;
   const questions = candidate ? candidate.preguntas : [];
   const complete = fields.every(field => mapping[field]);
@@ -46,8 +59,19 @@ export function ImportPreview({ pharmacyId = null, onInspect, onProfiles, onSave
   const compatibleProfiles = candidate ? profiles.filter(profile => profile.version === 1 &&
     profile.headerDigest === candidate.headerDigest && profile.sheet === candidate.sheet && profile.headerRow === candidate.headerRow) : [];
 
+  async function runPreview(nextFile, nextMapping, selection) {
+    setConfirmExclusions(false);
+    setIdempotencyKey(makeIdempotencyKey());
+    if (isDirectMode) {
+      await onDirectPreview(nextFile, nextMapping, selection);
+    } else if (onPreview) {
+      await onPreview(nextFile, nextMapping, selection);
+    }
+  }
+
   async function choose(next) {
     setFile(next); setInspection(null); setMapping({}); setAdjusting(false); setCandidateIndex(0); setProfileError('');
+    setConfirmExclusions(false); setIdempotencyKey(makeIdempotencyKey());
     onReset?.();
     if (!next || !onInspect) return;
     setWorking(true);
@@ -67,18 +91,20 @@ export function ImportPreview({ pharmacyId = null, onInspect, onProfiles, onSave
       const effectiveMapping = matchedProfile ? matchedProfile.mapping : first.mapping;
       setMapping(effectiveMapping);
       if (matchedProfile || first.preguntas.length === 0) {
-        await onPreview(next, effectiveMapping, selectionFor(analysis, first));
+        await runPreview(next, effectiveMapping, selectionFor(analysis, first));
       }
     } finally { setWorking(false); }
   }
   async function revalidate(nextMapping = mapping) {
     if (!file || !candidate) return;
     setWorking(true);
-    try { await onPreview(file, nextMapping, selectionFor(inspection, candidate)); }
+    try { await runPreview(file, nextMapping, selectionFor(inspection, candidate)); }
     finally { setWorking(false); }
   }
   function chooseSheet(index) {
-    setCandidateIndex(index); setMapping(inspection.candidatos[index].mapping); onReset?.();
+    setCandidateIndex(index); setMapping(inspection.candidatos[index].mapping);
+    setConfirmExclusions(false); setIdempotencyKey(makeIdempotencyKey());
+    onReset?.();
   }
   async function saveProfile() {
     if (!preview?.importacionId || !onSaveProfile || !profileName.trim()) return;
@@ -126,7 +152,7 @@ export function ImportPreview({ pharmacyId = null, onInspect, onProfiles, onSave
         {candidate.origenDeteccion === 'GEMINI_ASISTIDO' && ' · Sugerencia asistida por IA (revisable)'}</p>
     </div>}
 
-    {candidate && questions.length > 0 && !preview && <fieldset>
+    {candidate && questions.length > 0 && !activePreview && <fieldset>
       <legend>Solo falta esto para continuar</legend>
       {questions.map(({ campo, motivo }) => <div key={campo}>
         <p>{motivo === 'AMBIGUO' ? `Hay más de una columna posible para «${allFieldLabels[campo] ?? campo}».`
@@ -159,7 +185,38 @@ export function ImportPreview({ pharmacyId = null, onInspect, onProfiles, onSave
       <button type="button" disabled={busy || working || !complete} onClick={() => void revalidate()}>Actualizar vista previa</button>
     </fieldset>}
 
-    {preview && <div>
+    {isDirectMode && directPreview && (() => {
+      const resumen = directPreview.resumen;
+      const validCount = resumen.nuevos + resumen.actualizaran + resumen.sinCambios;
+      const needsConfirm = directPreview.requiereConfirmacionExclusiones && resumen.excluidas > 0;
+      const canSubmit = canConfirm && !busy && !working && validCount > 0 && (!needsConfirm || confirmExclusions);
+      return <div>
+        <h3>Vista previa directa (sin cambios guardados todavía)</h3>
+        {candidate && <p>Hoja «{candidate.sheet}» · {fields.map(field => `${fieldLabels[field]}: ${mapping[field]}`).join(' · ')}</p>}
+        <DirectPreviewResults key={directPreview.huella} preview={directPreview} />
+        {needsConfirm && <div className="surface-card" role="region" aria-label="Confirmación de exclusiones">
+          <p><strong>Hay {resumen.excluidas} fila(s) excluida(s)</strong> (inválidas, repetidas, desactivadas o con conflicto de reservas). No frenan el resto del archivo, pero debes confirmar su exclusión antes de importar.</p>
+          <label>
+            <input type="checkbox" checked={confirmExclusions}
+              onChange={event => setConfirmExclusions(event.target.checked)} />
+            {' '}Confirmo excluir {resumen.excluidas} fila(s) observada(s) e importar las {validCount} fila(s) válidas.
+          </label>
+        </div>}
+        {canConfirm && <p>
+          <button type="button" disabled={!canSubmit} onClick={() => void onDirectExecute(
+            file,
+            mapping,
+            candidate ? selectionFor(inspection, candidate) : undefined,
+            idempotencyKey,
+            needsConfirm ? { totalExcluidas: resumen.excluidas, confirmar: true } : undefined
+          )}>
+            Importar al inventario
+          </button>
+        </p>}
+      </div>;
+    })()}
+
+    {!isDirectMode && preview && <div>
       <h3>Vista previa: {preview.estado}</h3>
       {candidate && <p>Hoja «{candidate.sheet}» · {fields.map(field => `${fieldLabels[field]}: ${mapping[field]}`).join(' · ')}</p>}
       <p>Caduca: {new Date(preview.caducaEn).toLocaleString('es-PE')}</p>

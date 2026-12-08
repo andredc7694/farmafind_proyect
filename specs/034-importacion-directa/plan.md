@@ -3,7 +3,7 @@
 **Branch**: `feat/034-importacion-directa` | **Date**: 2026-12-08 | **Spec**: [spec.md](file:///c:/Users/andre/Desktop/farmafind_proyect/.cache/wt-034-importacion-directa/specs/034-importacion-directa/spec.md)  
 **Input**: Feature specification from `specs/034-importacion-directa/spec.md`
 
-> **ESTADO ACTUAL**: `034a` (`T001`–`T014`) aceptado por Andre. `034b` (`T015`–`T029`), ambas propuestas SQL y la enmienda constitucional `v3.0.0` están **pendientes de aprobación expresa**. No se ha aplicado SQL ni abierto PR a `main`.
+> **ESTADO ACTUAL**: `034a` (`T001`–`T014`) aceptado por Andre; `034b` (`T015`–`T029`), la enmienda constitucional `v3.0.0` y ambas migraciones SQL (`f02/010` con ajuste Opción A `ADD COLUMN IF NOT EXISTS principio_activo text` y `f04/011`) aprobados expresamente por Andre el 2026-12-08. Despliegue a producción pendiente de autorización aparte.
 
 ## Summary
 
@@ -53,7 +53,7 @@ specs/034-importacion-directa/
 ├── contracts/
 │   └── direct-import.openapi.yaml       # Contratos OpenAPI de 034a y 034b
 ├── sql/
-│   ├── f02_010_direct_import.sql        # SHA-256 LF: BF5CD31A3F42F0D52C12BD961AD35DE362D9996E4B0D5EDBD2E07223026C94A3
+│   ├── f02_010_direct_import.sql        # SHA-256 LF: 9303C5A774C59254F09702F6F4EBFE7D9EB7B16CCB92E118D99F3A9495AC0820
 │   └── f04_011_reserve_active_medication.sql # SHA-256 LF: 7F77615C6D267D6C36F8843A89C62E0AB11AD560557DE21BFEDEB77BBDA2275E
 └── tasks.md                             # Tareas numeradas separadas en Bloque A (034a) y Bloque B (034b)
 ```
@@ -113,8 +113,10 @@ scripts/
 
 | Propuesta | Destino tras aprobación | SHA-256 sobre LF |
 |---|---|---|
-| `specs/034-importacion-directa/sql/f02_010_direct_import.sql` | `backend/migrations/f02/010_direct_import.sql` | `BF5CD31A3F42F0D52C12BD961AD35DE362D9996E4B0D5EDBD2E07223026C94A3` |
+| `specs/034-importacion-directa/sql/f02_010_direct_import.sql` | `backend/migrations/f02/010_direct_import.sql` | `9303C5A774C59254F09702F6F4EBFE7D9EB7B16CCB92E118D99F3A9495AC0820` |
 | `specs/034-importacion-directa/sql/f04_011_reserve_active_medication.sql` | `backend/migrations/f04/011_reserve_active_medication.sql` | `7F77615C6D267D6C36F8843A89C62E0AB11AD560557DE21BFEDEB77BBDA2275E` |
+
+> Nota de orden en bases nuevas/CI: `f02/010_direct_import.sql` incluye `ADD COLUMN IF NOT EXISTS principio_activo text` (Opción A aprobada por Andre el 2026-12-08, propuesta en commit `3ba2f22`) porque `f02` se aplica antes que `f03/001_public_search.sql` al migrar desde cero. Es 100 % idempotente en bases existentes y con `f03/001`.
 
 ### Nota sobre alcance RLS en `f02.inventario` y `f02.movimiento`
 
