@@ -4,7 +4,12 @@ import { normalizeSearchText } from '../../busqueda/contracts/public-search-text
 import { readPhrase, type AssistantIntent } from '../domain/assistant-language.js';
 import { CONVERSATION_VERSION, type AssistantCard, type AssistantChoice, type ConversationCitation, type ConversationContext,
   type ConversationRequest, type ConversationResponse, type ConversationState } from '../domain/conversation-contract.js';
-import { classifyConversationSafety, containsSensitivePii, EDUCATIONAL_NOTICE } from '../domain/conversation-policy.js';
+import {
+  classifyConversationSafety,
+  containsSensitivePii,
+  EDUCATIONAL_NOTICE,
+  isBodilyDiscomfortPhrase,
+} from '../domain/conversation-policy.js';
 import { DOSAGE_FORM_LABEL, dosageForm, type DosageForm } from '../domain/dosage-form.js';
 import { closestWord } from '../domain/edit-distance.js';
 import { EMERGENCY } from '../domain/emergency.js';
@@ -65,7 +70,7 @@ function localClassifyWhenPii(query: string): ConversationDecision {
   if (/\b(para qu[eé] sirve|sirve para|qu[eé] es|requiere receta|necesita receta|advertencias?|precauciones?)\b/iu.test(query)) {
     return { intent: 'MEDICATION_INFO', term: query, providerUsed: 'mock' };
   }
-  if (/\b(fiebre|calentura|dolor de cabeza|congesti[oó]n nasal|dolor de garganta|acidez|alergia|dolor muscular|gases|tos|diarrea|deposiciones sueltas|est[oó]mago suelto|me hace mal el est[oó]mago)\b/iu.test(query)) {
+  if (isBodilyDiscomfortPhrase(query) || /\b(fiebre|calentura|dolor de cabeza|congesti[oó]n nasal|dolor de garganta|acidez|alergia|dolor muscular|gases|tos|diarrea|deposiciones sueltas|est[oó]mago suelto|me hace mal el est[oó]mago)\b/iu.test(query)) {
     return { intent: 'SYMPTOM_COMMON', term: query, providerUsed: 'mock' };
   }
   return { intent: 'HELP', term: null, providerUsed: 'mock' };
@@ -124,8 +129,8 @@ export class ConverseAssistant {
       throw new Error('invalid provider decision');
     }
 
-    // 2. Spec 035 · Síntomas comunes con texto fijo revisado (nunca generación libre).
-    if (decision.intent === 'SYMPTOM_COMMON' && !reading.intent) {
+    // 2. Spec 035 · Síntomas comunes y malestares corporales: texto fijo revisado (nunca búsqueda de producto ni generación libre).
+    if ((decision.intent === 'SYMPTOM_COMMON' || isBodilyDiscomfortPhrase(request.consulta)) && !reading.intent) {
       return this.symptomCommon(request, decision, reply);
     }
 
@@ -249,13 +254,13 @@ export class ConverseAssistant {
   /** Ruta de descarte de F06.1: el servidor ya no guarda nada; se responde 204 por compatibilidad. */
   discard(): void { /* sin estado */ }
 
-  /** Spec 035 · Síntomas comunes: texto fijo revisado (nunca generación libre). */
+  /** Spec 035 · Síntomas comunes: texto fijo revisado (nunca generación libre ni remapeo a otro síntoma). */
   private symptomCommon(
     request: ConversationRequest,
     decision: ConversationDecision,
     reply: (e: ConversationState, r: string, c: ConversationContext, x?: Extra) => ConversationResponse,
   ): ConversationResponse {
-    const symptom = this.#fichas?.lookupSymptom(decision.term ?? request.consulta, this.now()) ?? null;
+    const symptom = this.#fichas?.lookupSymptom(request.consulta, this.now()) ?? null;
     if (symptom) {
       return reply('INFORMATIVA', formatSymptomFichaLiteral(symptom), {}, {
         proveedor: decision.providerUsed ?? 'mock',

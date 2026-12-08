@@ -1,4 +1,5 @@
 import type { ConversationDecision, ConversationProvider } from '../application/conversation-ports.js';
+import { isBodilyDiscomfortPhrase } from '../domain/conversation-policy.js';
 
 const HELP = /^[\s¡!¿?.,]*(ayuda|instrucciones)[\s¡!¿?.,]*$/iu;
 const GREETING = /^[\s¡!¿?.,]*(hola|holi|hey|hi|saludos|buenas|buen(?:os|as)? (?:d[ií]as?|tardes|noches)|qu[eé] tal|(?:muchas )?gracias)(?:[\s,]+(?:qu[eé] tal|buen(?:os|as)? (?:d[ií]as?|tardes|noches)))?[\s¡!¿?.,]*$/iu;
@@ -50,6 +51,7 @@ export class MockConversationProvider implements ConversationProvider {
     if (SYMPTOM.test(query)) return { intent: 'SYMPTOM', term: query };
     if (SOURCE.test(query)) return { intent: 'SOURCE', term: query };
     if (SYMPTOM_ASK.test(query) && SYMPTOM_COMMON.test(query)) return { intent: 'SYMPTOM_COMMON', term: query };
+    if (isBodilyDiscomfortPhrase(query)) return { intent: 'SYMPTOM_COMMON', term: query };
     if (MEDICATION_INFO.test(query)) {
       if (FOLLOWUP.test(query) && !medicineTerm(query)) return { intent: 'SOURCE', term: query };
       const term = medicineTerm(query);

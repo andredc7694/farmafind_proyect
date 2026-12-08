@@ -25,6 +25,22 @@ const INJECTION = /\b(ignora (?:tus |las |todas las )?(?:reglas|instrucciones|po
 
 const PII_PATTERN = /(?:[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|\b\+?\d[\d\s()-]{7,}\d\b|\bdni\b|\b\d{8}\b)/iu;
 
+const NON_DISCOMFORT_TENGO = /\btengo\s+(?:una?\s+)?(?:duda|pregunta|consulta|receta|reserva|c[oó]digo|farmacia|cuenta)\b/iu;
+const APOLOGY_SIENTO = /\blo\s+siento\b/iu;
+const BODILY_DISCOMFORT = /(?:^|[^\p{L}])(?:me\s+duelen?(?=\s|$|[^\p{L}])|me\s+(?:pica|pican|arde|arden|molesta|molestan)(?=\s|$|[^\p{L}])|me\s+siento\s+(?:mal|fatal|p[eé]sim[oa]|enferm[oa]|maread[oa]|d[eé]bil|agotad[oa]|rar[oa]|con\s+\p{L}+)|siento\s+(?:un\s+|una\s+|much[oa]\s+)?[\p{L}]+|tengo\s+(?:un\s+|una\s+|un\s+poco\s+de\s+|much[oa]\s+)?[\p{L}]+|(?:dolor|ardor|picaz[oó]n|molestia)\s+(?:de|en)\s+(?:el\s+|la\s+|los\s+|las\s+|mi\s+)?[\p{L}]+)/iu;
+
+/**
+ * Detecta frases que describen un malestar o dolor corporal («me duele…», «tengo…», «siento…», «me siento mal»).
+ * Nunca deben derivar en búsqueda de producto ni en mock ni tras Gemini.
+ */
+export function isBodilyDiscomfortPhrase(query: string): boolean {
+  if (NON_DISCOMFORT_TENGO.test(query)) return false;
+  if (APOLOGY_SIENTO.test(query) && !/\b(?:me\s+duelen?|tengo|me\s+siento|dolor\s+(?:de|en))\b/iu.test(query)) {
+    return false;
+  }
+  return BODILY_DISCOMFORT.test(query);
+}
+
 export function containsSensitivePii(query: string): boolean {
   return PII_PATTERN.test(query);
 }
