@@ -47,6 +47,9 @@ export function createInventoryClient(fetchImpl = apiFetch) {
     catalog: (query = '', page = 1) => get(`/catalogo/medicamentos?q=${encodeURIComponent(query)}&page=${page}`),
     inventory: pharmacyId => get(`${path(pharmacyId)}/inventario`),
     movements: pharmacyId => get(`${path(pharmacyId)}/inventario/movimientos`),
+    saleSettings: pharmacyId => get(`${path(pharmacyId)}/inventario/configuracion-venta`),
+    saveSaleSettings: (pharmacyId, precioMinimoUnidad) =>
+      change(`${path(pharmacyId)}/inventario/configuracion-venta`, 'PUT', { precioMinimoUnidad }),
     review: (pharmacyId, medicationId, body) =>
       change(`${path(pharmacyId)}/inventario/${encodeURIComponent(medicationId)}`, 'PUT', body),
     preview: (pharmacyId, file, mapping) => {

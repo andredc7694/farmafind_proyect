@@ -5,7 +5,9 @@ export function createReservationsClient(fetchImpl = apiFetch){
   async function csrf(){const r=await fetchImpl('/api/v1/auth/csrf',{credentials:'same-origin',cache:'no-store'});if(!r.ok)throw failure();return (await r.json()).csrfToken;}
   async function get(path){const r=await fetchImpl(path,{credentials:'same-origin',cache:'no-store'});if(!r.ok)throw failure();return r.json();}
   async function mutate(path,body,method='POST'){const token=await csrf();const r=await fetchImpl(path,{method,credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','X-CSRF-Token':token,'Idempotency-Key':crypto.randomUUID()},body:body===undefined?undefined:JSON.stringify(body)});if(!r.ok)throw failure();return r.json();}
-  return { own:()=>get('/api/v1/reservas'),create:(pharmacyId,medicationId,quantity,pickupPreference)=>mutate('/api/v1/reservas',{pharmacyId,medicationId,quantity,...(pickupPreference?{pickupPreference}:{})}),cancel:id=>mutate(`/api/v1/reservas/${id}/cancelar`),
+  return { own:()=>get('/api/v1/reservas'),
+    offerOptions:(pharmacyId,medicationId)=>get(`/api/v1/busquedas/ofertas/${encodeURIComponent(pharmacyId)}/${encodeURIComponent(medicationId)}/opciones`),
+    create:(pharmacyId,medicationId,quantity,pickupPreference,saleLevel)=>mutate('/api/v1/reservas',{pharmacyId,medicationId,quantity,...(saleLevel?{saleLevel}:{}),...(pickupPreference?{pickupPreference}:{})}),cancel:id=>mutate(`/api/v1/reservas/${id}/cancelar`),
     queue:id=>get(`/api/v1/farmacias/${id}/reservas`),
     /* F04.1: instantánea de atención, historial paginado y exportación CSV (solo lectura). */
     center:(id,filters={})=>get(`/api/v1/farmacias/${id}/reservas/centro${query(filters)}`),

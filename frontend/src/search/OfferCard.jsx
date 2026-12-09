@@ -1,25 +1,38 @@
 import React from 'react';
 import { describeToday } from './today-hours.js';
 import { DOSAGE_FORM_LABELS } from '../inventory/catalog-proposals-client.js';
+import { formatSaleOption, formatUnitRefPrice } from '../shared/fractional-format.js';
 
 export const money = cents => `S/ ${(cents / 100).toFixed(2)}`;
 export const reservationHref = offer =>
   `/reservations?pharmacyId=${encodeURIComponent(offer.farmacia.id)}&medicationId=${encodeURIComponent(offer.medicamento.id)}`;
 
 /**
- * F03.1/F02.2: tarjeta de un resultado. Muestra nombre, marca, principio activo, concentración, presentación,
- * forma farmacéutica, laboratorio (con mayúscula inicial), precio, distancia, horario y acciones.
+ * F03.1/F02.2/Spec 036c: tarjeta de un resultado. Muestra opciones reales publicadas y precio unitario de referencia.
  */
 export function OfferCard({ offer, days, comparables, gapCents, compared, compareDisabled, onCompare, selected, onSelect, showMapButton, now }) {
   const located = offer.farmacia.ubicacion !== null && offer.farmacia.ubicacion !== undefined;
   const med = offer.medicamento;
   const formLabel = med.formaFarmaceutica ? (DOSAGE_FORM_LABELS[med.formaFarmaceutica] ?? med.formaFarmaceutica) : '';
   const identityBits = [med.marca, med.laboratorio, formLabel].filter(Boolean);
+  const saleOptions = Array.isArray(offer.opcionesVenta) && offer.opcionesVenta.length > 0 ? offer.opcionesVenta : null;
+  const unitRefText = offer.precioUnitarioRefCentavos !== undefined && offer.precioUnitarioRefCentavos !== null
+    ? formatUnitRefPrice(offer.precioUnitarioRefCentavos)
+    : '';
   return <li className={`offer${selected ? ' is-selected' : ''}`} data-pharmacy={offer.farmacia.id} aria-current={selected ? 'true' : undefined}>
     <h2 className="offer-pharmacy">{offer.farmacia.nombre}</h2>
     <p className="offer-product"><strong>{med.nombreComercial}</strong> · {med.principioActivo} · {med.concentracion} · {med.presentacion}</p>
     {identityBits.length > 0 && <p className="offer-identity">{identityBits.join(' · ')}</p>}
-    <p className="offer-price">{money(offer.precioReferencialCentavos)}</p>
+    {saleOptions ? (
+      <div className="offer-options">
+        <ul aria-label="Opciones de venta disponibles">
+          {saleOptions.map(opt => <li key={opt.nivel} className="offer-option-item">{formatSaleOption(opt)}</li>)}
+        </ul>
+        {unitRefText && <p className="offer-unit-ref"><small>{unitRefText}</small></p>}
+      </div>
+    ) : (
+      <p className="offer-price">{money(offer.precioReferencialCentavos)}</p>
+    )}
     <ul className="offer-facts">
       {offer.distanciaKm !== null && offer.distanciaKm !== undefined && <li>A {offer.distanciaKm.toFixed(1)} km aprox.</li>}
       <li>{describeToday(days, now)}</li>

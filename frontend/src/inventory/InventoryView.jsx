@@ -80,8 +80,14 @@ export function InventoryView({ pharmacyId, capabilities = null, section = null 
     {message && <p role="alert">{message}</p>}
     {notice && <p role="status">{notice}</p>}
     {shows('inventario') && (data.inventory.ok
-      ? <InventoryTable items={data.inventory.value} client={client} busy={busy} canWrite={holds('inventory.write')}
-          onSave={(medicationId, body) => action(async () => { await client.review(pharmacyId, medicationId, body); })} />
+      ? <InventoryTable items={data.inventory.value} pharmacyId={pharmacyId} client={client} busy={busy} canWrite={holds('inventory.write')}
+          onSettingsUpdated={() => void load().then(next => setData(next))}
+          onSave={(medicationId, body) => action(async () => {
+            const saved = await client.review(pharmacyId, medicationId, body);
+            if (Array.isArray(saved?.avisos) && saved.avisos.length > 0) {
+              setNotice(`Revisión guardada con ${saved.avisos.length} aviso(s): ${saved.avisos.map(a => a.mensaje).join(' ')}`);
+            }
+          })} />
       : <p role="status">Consulta de existencias no disponible para esta sesión.</p>)}
     {shows('importar') && canImport && <>
       <div role="group" aria-label="Vistas de importación" className="action-row">

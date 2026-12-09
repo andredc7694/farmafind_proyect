@@ -2,6 +2,7 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { createConversationClient } from './conversation-client.js';
 import { QUICK_QUESTIONS, bubbleHiddenOn, readMinimized, writeMinimized } from './chat-suggestions.js';
 import { placeForAssistant, readSearchContext, subscribeSearchContext } from '../search/search-context.js';
+import { formatSaleOption, formatUnitRefPrice } from '../shared/fractional-format.js';
 
 const defaultClient = createConversationClient();
 export const OPEN_CHAT_EVENT = 'farmafind:open-chat';
@@ -50,7 +51,14 @@ export function AssistantCards({ cards }) {
       </p>}
       <p className="chat-card-pharmacy">{card.farmacia.nombre}<span className="chat-card-address"> · {card.farmacia.direccion}</span></p>
       <p className="chat-card-facts">
-        {card.precioCentavos !== null && <span className="chat-card-price">{soles(card.precioCentavos)}</span>}
+        {Array.isArray(card.opcionesVenta) && card.opcionesVenta.length > 0 ? (
+          <span className="chat-card-price">{card.opcionesVenta.map(formatSaleOption).join(' · ')}</span>
+        ) : (
+          card.precioCentavos !== null && <span className="chat-card-price">{soles(card.precioCentavos)}</span>
+        )}
+        {card.precioUnitarioRefCentavos !== undefined && card.precioUnitarioRefCentavos !== null && (
+          <span>{formatUnitRefPrice(card.precioUnitarioRefCentavos)}</span>
+        )}
         {card.distanciaKm !== null && <span>a {km(card.distanciaKm)}</span>}
         {card.horarioHoy && <span>{card.horarioHoy}</span>}
       </p>

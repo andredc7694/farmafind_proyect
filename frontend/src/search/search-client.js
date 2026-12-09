@@ -21,5 +21,13 @@ export function createPublicSearchClient(fetchImpl = apiFetch) {
     const response = await fetchImpl(`/api/v1/busquedas?${params}`, { cache: 'no-store' });
     if (!response.ok) throw failure(response);
     return response.json();
-  } };
+  },
+    offerOptions: async (pharmacyId, medicationId) => {
+      const response = await fetchImpl(
+        `/api/v1/busquedas/ofertas/${encodeURIComponent(pharmacyId)}/${encodeURIComponent(medicationId)}/opciones`,
+        { cache: 'no-store' },
+      );
+      if (!response.ok) throw failure(response);
+      return response.json();
+    } };
 }
