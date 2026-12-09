@@ -123,3 +123,18 @@
 - **Aislamiento**: API en `127.0.0.1:3001`, Vite en `127.0.0.1:5174`, PostgreSQL 18.6 efímero en `127.0.0.1:55432` (**82/82 migraciones**, **Gate 6 = `0` violaciones sobre 74 funciones `SECURITY DEFINER`**) y Redis 7 efímero propio en `127.0.0.1:16389`. DEMO (`3000/5173`), Redis `56379`, `farmafind_f01_test` y producción intactos.
 - **Flujo verificado**: dueño ve stock desglosado (`23 cajas + 7 tabletas`) y aviso `Bajo mínimo (no publicada)` -> baja mínimo a `S/ 1.00` -> edita stock manual a `24 cajas + 5 tabletas` -> búsqueda pública muestra `Caja x100: S/ 40.00`, `Blíster x10: S/ 5.00`, `Tableta: S/ 1.50` y `Equivale a S/ 0.40 c/u (referencia)` sin exponer stock privado -> FarmaIA muestra opciones reales y precio referencial -> cliente selecciona `FRACCION` (`Blíster x10`), reserva `2` (`S/ 10.00`) -> dueño confirma y entrega -> inventario refleja exactamente `23 cajas + 85 tabletas` (`-20` unidades base).
 - **Resultado real**: **1/1 pasado (`30.7 s`)**.
+
+---
+
+## 9. Ensayo `T015` sobre respaldo fresco de producción (`2026-12-09`, solo lectura en producción)
+
+- **Respaldo `pg_dump -Fc` (fuera del repositorio)**: `farmafind-prod-pre-036-2026-12-09.dump` · tamaño **`1 113 406` bytes** (`1.06 MB`) · SHA-256: `69ABDF2FB2BFAF12E0EBC8B22F5695F8B2FF70C44EC31BA33F605E5FD087C996` · verificado con `pg_restore --list` (**`1 283`** entradas TOC) y `pg_restore` `exit=0`.
+- **Entorno efímero aislado**: contenedor `postgres:18.6-bookworm` en `127.0.0.1:55433` con rol real no-superusuario `ff_migrator` (`superuser=false`, `bypassrls=false`), destruido por completo al finalizar. Producción y volumen de producción no fueron modificados.
+- **`migrate-all --env=production --dry-run`**: exactamente **5 migraciones pendientes** (`f02/011_fractional_inventory.sql`, `f03/005_public_search_fractional.sql`, `f04/012_fractional_reservations.sql`, `f07/013_search_fractional_location.sql`, `f025/020_fractional_suspension.sql`), **5 migraciones TEST de `f025` excluidas** (`010`, `014`, `015`, `016`, `017`) y `72` ya aplicadas.
+- **Aplicación sobre la copia**: `aplicadas=5 · omitidas=72 · excluidas=5 · roles=0` · **Gate 6 = `0` violaciones sobre 72 funciones `SECURITY DEFINER` activas**.
+- **Las 5 aserciones de equivalencia**: `Aserción 1 = 0`, `Aserción 2 = 0`, `Aserción 3 = 0`, `Aserción 4 = 0`, `Aserción 5 = 0` (`0` discrepancias).
+- **Conteos ANTES / DESPUÉS (`1 100` medicamentos, `1 100` filas de inventario, `1` reserva `PENDIENTE` + `1` `ENTREGADA`)**:
+  - `FARMA_7`: `50/50` filas · físico `660/660` envases (`18 529` u. base) · comprometido `0/0` (`0` u. base) · disponible `660/660` (`18 529` u. base) -> `0` diff.
+  - `FARMA YES`: `1 050/1 050` filas · físico `73 329/73 329` envases (`3 272 038` u. base) · comprometido `1/1` (`20` u. base) · disponible `73 328/73 328` (`3 272 018` u. base) -> `0` diff.
+  - **Total global**: `1 100/1 100` filas · físico `73 989/73 989` (`3 290 567` u. base) · comprometido `1/1` (`20` u. base) · disponible `73 988/73 988` (`3 290 547` u. base) -> `0` diff.
+- **Suspensión de farmacia de prueba con reservas activas (`f025.suspend_pharmacy`)**: `cantidad_fisica = 500`, `cantidad_comprometida = 210` (`2 ENVASE` = `200` u. base `PENDIENTE` + `1 FRACCION` = `10` u. base `CONFIRMADA`) -> tras suspender: `estado_nuevo = 'INACTIVA'`, `reservas_canceladas = 2`, ambas `CANCELADA` (`FARMACIA_SUSPENDIDA`), `cantidad_comprometida = 0`, `cantidad_fisica = 500` (intacta).
