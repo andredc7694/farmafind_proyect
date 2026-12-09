@@ -13,9 +13,13 @@ export interface MailServiceConfig {
   readonly awsAccessKeyId: string | null;
   readonly awsSecretAccessKey: string | null;
   readonly fromAddress: string | null;
+  readonly replyToAddress: string | null;
+  readonly configurationSetName: string | null;
   readonly dailyLimit: number;
+  readonly destinationCooldownSeconds: number;
+  readonly destinationHourlyLimit: number;
+  readonly ipHourlyLimit: number;
   readonly timeoutMs: number;
-  readonly sandboxMode: boolean;
 }
 
 export interface MapsServiceConfig {
@@ -72,15 +76,27 @@ export function loadExternalServicesConfig(env: NodeJS.ProcessEnv = process.env)
   if (mailRaw !== 'mock' && mailRaw !== 'ses') {
     throw new Error('FARMAFIND_MAIL_PROVIDER inválido (use mock o ses)');
   }
+  const replyToAddress = clean(env.FARMAFIND_SES_REPLY_TO);
+  if (replyToAddress && (!replyToAddress.includes('@') || /\s/u.test(replyToAddress))) {
+    throw new Error('FARMAFIND_SES_REPLY_TO inválido');
+  }
+  const configurationSetName = clean(env.FARMAFIND_SES_CONFIGURATION_SET);
+  if (configurationSetName && !/^[A-Za-z0-9_-]{1,64}$/u.test(configurationSetName)) {
+    throw new Error('FARMAFIND_SES_CONFIGURATION_SET inválido');
+  }
   const mail: MailServiceConfig = {
     provider: mailRaw,
     awsRegion: clean(env.AWS_REGION),
     awsAccessKeyId: clean(env.AWS_ACCESS_KEY_ID),
     awsSecretAccessKey: clean(env.AWS_SECRET_ACCESS_KEY),
     fromAddress: clean(env.FARMAFIND_SES_FROM),
+    replyToAddress,
+    configurationSetName,
     dailyLimit: positiveInt(env.FARMAFIND_MAIL_DAILY_LIMIT, 200, 1, 10_000, 'FARMAFIND_MAIL_DAILY_LIMIT'),
+    destinationCooldownSeconds: positiveInt(env.FARMAFIND_MAIL_DEST_COOLDOWN_SEC, 60, 1, 3_600, 'FARMAFIND_MAIL_DEST_COOLDOWN_SEC'),
+    destinationHourlyLimit: positiveInt(env.FARMAFIND_MAIL_DEST_HOURLY_LIMIT, 5, 1, 100, 'FARMAFIND_MAIL_DEST_HOURLY_LIMIT'),
+    ipHourlyLimit: positiveInt(env.FARMAFIND_MAIL_IP_HOURLY_LIMIT, 10, 1, 500, 'FARMAFIND_MAIL_IP_HOURLY_LIMIT'),
     timeoutMs: positiveInt(env.FARMAFIND_MAIL_TIMEOUT_MS, 5000, 500, 10_000, 'FARMAFIND_MAIL_TIMEOUT_MS'),
-    sandboxMode: (env.FARMAFIND_SES_SANDBOX ?? 'true').trim().toLowerCase() !== 'false',
   };
 
   const mapsRaw = (env.FARMAFIND_MAPS_PROVIDER ?? 'mock').trim().toLowerCase();

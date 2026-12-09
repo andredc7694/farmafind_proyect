@@ -1,7 +1,7 @@
 import { Router, json } from 'express';
 import type { NextFunction, Request, Response } from 'express';
 import type { AuthHttpOptions } from './auth-middleware.js';
-import { authHttpSecurity, readSessionCookie, sendIdentityError } from './auth-middleware.js';
+import { authHttpSecurity, localClientIp, readSessionCookie, sendIdentityError } from './auth-middleware.js';
 import { RateLimitedError } from '../application/ports.js';
 import type { OwnProfile, OwnSession } from '../application/ports.js';
 import { OwnSessionNotFoundError, ReauthenticationError } from '../application/profile.js';
@@ -9,7 +9,7 @@ import { OwnSessionNotFoundError, ReauthenticationError } from '../application/p
 interface ProfileEndpoints {
   getProfile(secret: string): Promise<OwnProfile>;
   updateProfile(secret: string, input: unknown): Promise<OwnProfile>;
-  requestEmailChange(secret: string, newEmail: unknown, currentPassword: unknown): Promise<void>;
+  requestEmailChange(secret: string, newEmail: unknown, currentPassword: unknown, ip?: string): Promise<void>;
   changePassword(secret: string, currentPassword: unknown, newPassword: unknown): Promise<void>;
   listSessions(secret: string): Promise<readonly OwnSession[]>;
   revokeSession(secret: string, sessionId: unknown): Promise<void>;
@@ -69,7 +69,7 @@ export function createProfileRouter(profile: ProfileEndpoints, options: AuthHttp
   router.post('/me/email/change', parseBody, security.requireCsrf, async (request, response) => {
     const secret = secretOf(request, response); if (!secret) return;
     if (!exactKeys(request.body, ['newEmail', 'currentPassword'])) { sendIdentityError(response, 400, 'BAD_REQUEST', 'Entrada inválida'); return; }
-    try { await profile.requestEmailChange(secret, request.body.newEmail, request.body.currentPassword); response.status(202).end(); }
+    try { await profile.requestEmailChange(secret, request.body.newEmail, request.body.currentPassword, localClientIp(request)); response.status(202).end(); }
     catch (error) { failure(error, response); }
   });
   router.post('/me/password', parseBody, security.requireCsrf, async (request, response) => {
