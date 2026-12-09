@@ -1,3 +1,4 @@
+import type { PublicSaleOption } from '../../busqueda/contracts/public-search.js';
 import { ASSISTANT_INTENTS, type AssistantIntent } from './assistant-language.js';
 import { isDosageForm, type DosageForm } from './dosage-form.js';
 import type { EmergencyNotice } from './emergency.js';
@@ -45,6 +46,9 @@ export interface AssistantCard {
     readonly formaFarmaceutica?: string; readonly laboratorio?: string; readonly marca?: string;
   } | null;
   readonly precioCentavos: number | null;
+  readonly precioUnitarioRefCentavos?: number | null;
+  readonly etiquetaUnidadRef?: string | null;
+  readonly opcionesVenta?: readonly PublicSaleOption[];
   readonly distanciaKm: number | null;
   readonly horarioHoy: string | null;
   readonly reservarUrl: string | null;

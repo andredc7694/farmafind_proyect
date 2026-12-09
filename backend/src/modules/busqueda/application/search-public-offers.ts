@@ -14,7 +14,7 @@ function cacheable(query: CanonicalPublicQuery): Record<string, unknown> {
 
 export function searchCacheKey(generation: string, query: CanonicalPublicQuery): string {
   const digest = createHash('sha256').update(JSON.stringify(cacheable(query))).digest('hex');
-  return `farmafind:f03:v3:g${generation}:search:${digest}`;
+  return `farmafind:f03:v4:g${generation}:search:${digest}`;
 }
 
 /**
@@ -50,6 +50,28 @@ function validLocation(value: unknown): boolean {
   const point = value as { latitud: unknown; longitud: unknown };
   return typeof point.latitud === 'number' && typeof point.longitud === 'number';
 }
+function validSaleOption(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null || !exactKeys(value, ['nivel', 'etiqueta', 'unidadesPorNivel', 'precioCentavos', 'precioUnitarioRefCentavos'])) return false;
+  const opt = value as Record<string, unknown>;
+  return (opt.nivel === 'ENVASE' || opt.nivel === 'FRACCION' || opt.nivel === 'UNIDAD') &&
+    typeof opt.etiqueta === 'string' && opt.etiqueta.length > 0 &&
+    typeof opt.unidadesPorNivel === 'number' && Number.isInteger(opt.unidadesPorNivel) && opt.unidadesPorNivel >= 1 &&
+    typeof opt.precioCentavos === 'number' && Number.isInteger(opt.precioCentavos) && opt.precioCentavos >= 0 &&
+    typeof opt.precioUnitarioRefCentavos === 'number' && Number.isFinite(opt.precioUnitarioRefCentavos) && opt.precioUnitarioRefCentavos >= 0;
+}
+function validOfferKeys(offer: PublicOffer): boolean {
+  const legacy = exactKeys(offer, ['medicamento', 'farmacia', 'precioReferencialCentavos', 'disponibilidadReferencial', 'ultimaRevision', 'distanciaKm']);
+  if (legacy) return true;
+  const fractional = exactKeys(offer, [
+    'medicamento', 'farmacia', 'precioReferencialCentavos', 'precioUnitarioRefCentavos',
+    'etiquetaUnidadRef', 'opcionesVenta', 'disponibilidadReferencial', 'ultimaRevision', 'distanciaKm',
+  ]);
+  if (!fractional) return false;
+  return typeof offer.precioUnitarioRefCentavos === 'number' && Number.isFinite(offer.precioUnitarioRefCentavos) && offer.precioUnitarioRefCentavos >= 0 &&
+    typeof offer.etiquetaUnidadRef === 'string' && offer.etiquetaUnidadRef.length > 0 &&
+    Array.isArray(offer.opcionesVenta) && offer.opcionesVenta.length >= 1 && offer.opcionesVenta.length <= 3 &&
+    offer.opcionesVenta.every(validSaleOption);
+}
 function validCached(value: unknown): value is PublicSearchResponse {
   if (typeof value !== 'object' || value === null || !exactKeys(value,['consulta','ofertas','paginacion','aviso','coincidencia'])) return false;
   const candidate=value as PublicSearchResponse;
@@ -57,7 +79,7 @@ function validCached(value: unknown): value is PublicSearchResponse {
       typeof candidate.paginacion !== 'object' || candidate.paginacion === null ||
       !exactKeys(candidate.paginacion,['pagina','tamano','total','totalPaginas'])) return false;
   return candidate.ofertas.every(offer => typeof offer === 'object' && offer !== null &&
-    exactKeys(offer,['medicamento','farmacia','precioReferencialCentavos','disponibilidadReferencial','ultimaRevision','distanciaKm']) &&
+    validOfferKeys(offer) &&
     exactKeys(offer.medicamento,['id','nombreComercial','principioActivo','concentracion','presentacion','clasificacion','formaFarmaceutica','laboratorio','marca']) &&
     typeof offer.medicamento.formaFarmaceutica === 'string' &&
     typeof offer.medicamento.laboratorio === 'string' &&
@@ -91,5 +113,10 @@ export class SearchPublicOffers {
       } catch { this.metrics.record('fallback'); }
     }
     return fetch();
+  }
+
+  async offerOptions(pharmacyId: string, medicationId: string): Promise<PublicOffer | null> {
+    if (!this.repository.offerOptions) return null;
+    return this.repository.offerOptions(pharmacyId, medicationId);
   }
 }

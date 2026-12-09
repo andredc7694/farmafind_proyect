@@ -12,7 +12,7 @@ disponibilidadReferencial: 'DISPONIBLE' as const, ultimaRevision: '2026-11-12T00
 describe('Cache-Aside F03', () => {
   it('genera clave opaca estable sin término visible', () => {
     const key = searchCacheKey('4', query);
-    expect(key).toMatch(/^farmafind:f03:v3:g4:search:[a-f0-9]{64}$/);
+    expect(key).toMatch(/^farmafind:f03:v4:g4:search:[a-f0-9]{64}$/);
     expect(key).not.toContain('paracetamol');
   });
   it('usa miss, guarda TTL y luego acepta hit público', async () => {

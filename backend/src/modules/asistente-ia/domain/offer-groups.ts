@@ -137,7 +137,11 @@ export function offerCard(offer: PublicOffer, horarioHoy: string | null, etiquet
       ...(laboratorio ? { laboratorio } : {}),
       ...(marca ? { marca } : {}),
     },
-    precioCentavos: offer.precioReferencialCentavos, distanciaKm: offer.distanciaKm, horarioHoy, reservarUrl: reservationUrl(offer),
+    precioCentavos: offer.precioReferencialCentavos,
+    ...(offer.precioUnitarioRefCentavos !== undefined ? { precioUnitarioRefCentavos: offer.precioUnitarioRefCentavos } : {}),
+    ...(offer.etiquetaUnidadRef !== undefined ? { etiquetaUnidadRef: offer.etiquetaUnidadRef } : {}),
+    ...(offer.opcionesVenta && offer.opcionesVenta.length > 0 ? { opcionesVenta: offer.opcionesVenta } : {}),
+    distanciaKm: offer.distanciaKm, horarioHoy, reservarUrl: reservationUrl(offer),
   };
 }
 
@@ -146,6 +150,10 @@ export function offerSources(offers: readonly PublicOffer[]): ConversationCitati
     referencia: `farmafind://oferta/${offer.medicamento.id}/${offer.farmacia.id}`, revisadoEl: offer.ultimaRevision }));
 }
 
-export const byPrice = (a: PublicOffer, b: PublicOffer) => a.precioReferencialCentavos - b.precioReferencialCentavos;
+export const effectiveUnitPrice = (offer: PublicOffer): number =>
+  offer.precioUnitarioRefCentavos ?? offer.precioReferencialCentavos;
+
+export const byPrice = (a: PublicOffer, b: PublicOffer) =>
+  effectiveUnitPrice(a) - effectiveUnitPrice(b) || a.precioReferencialCentavos - b.precioReferencialCentavos;
 export const byDistance = (a: PublicOffer, b: PublicOffer) =>
   (a.distanciaKm ?? Number.POSITIVE_INFINITY) - (b.distanciaKm ?? Number.POSITIVE_INFINITY) || byPrice(a, b);

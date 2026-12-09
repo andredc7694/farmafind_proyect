@@ -1,5 +1,5 @@
 import type { MatchedOffer, PublicOfferRepository } from '../application/ports.js';
-import type { PublicOffer, PublicPharmacy } from '../contracts/public-search.js';
+import type { PublicOffer, PublicPharmacy, PublicSaleLevel, PublicSaleOption } from '../contracts/public-search.js';
 import type { CanonicalPublicQuery } from '../domain/public-query.js';
 import type { SearchTerms } from '../domain/search-terms.js';
 import { distanceKm } from '../domain/public-offer.js';
@@ -22,18 +22,52 @@ function verifiedLocation(row: Record<string, unknown>, enabled: boolean) {
     ? { latitud, longitud } : null;
 }
 
+function parseSaleOptions(raw: unknown): readonly PublicSaleOption[] {
+  const list = Array.isArray(raw) ? raw : [];
+  const options: PublicSaleOption[] = [];
+  for (const item of list) {
+    if (!item || typeof item !== 'object') continue;
+    const rec = item as Record<string, unknown>;
+    const nivel = String(rec.nivel ?? '');
+    if (nivel !== 'ENVASE' && nivel !== 'FRACCION' && nivel !== 'UNIDAD') continue;
+    options.push({
+      nivel: nivel as PublicSaleLevel,
+      etiqueta: String(rec.etiqueta ?? ''),
+      unidadesPorNivel: Number(rec.unidadesPorNivel ?? 1),
+      precioCentavos: Number(rec.precioCentavos ?? 0),
+      precioUnitarioRefCentavos: Number(rec.precioUnitarioRefCentavos ?? 0),
+    });
+  }
+  return options;
+}
+
 export class PgPublicOfferRepository implements PublicOfferRepository, GeolocationReadPort {
   constructor(private readonly database: Queryable, private readonly options: PublicOfferRepositoryOptions = {}) {}
 
-  /** F02.2: f03.search_public_offers_identity (migraciones f03/004 y f07/011). Sin palabras no consulta la base. */
+  /** Spec 036c: f03.search_public_offers_fractional (migraciones f03/005 y f07/013). Sin palabras no consulta la base. */
   async search(terms: SearchTerms, query: CanonicalPublicQuery, maximum: number): Promise<readonly MatchedOffer[]> {
     if (terms.words.length === 0) return [];
-    const result = await this.database.query('SELECT * FROM f03.search_public_offers_identity($1,$2,$3,$4,$5)',
+    const result = await this.database.query('SELECT * FROM f03.search_public_offers_fractional($1,$2,$3,$4,$5)',
       [[...terms.words], [...terms.tokens], query.minimumPrice, query.maximumPrice, maximum]);
     return result.rows.map(row => ({ offer: this.offer(row, query), matches: Number(row.coincidencias) }));
   }
 
-  private offer(row: Record<string, unknown>, query: CanonicalPublicQuery): PublicOffer {
+  /** Spec 036c: opciones actualmente publicadas con stock suficiente (solo lectura, sin conteos privados). */
+  async offerOptions(pharmacyId: string, medicationId: string): Promise<PublicOffer | null> {
+    const result = await this.database.query('SELECT * FROM f03.get_public_offer_options($1,$2)', [pharmacyId, medicationId]);
+    const row = result.rows[0];
+    if (!row) return null;
+    return this.offer(row, null);
+  }
+
+  private offer(row: Record<string, unknown>, query: CanonicalPublicQuery | null): PublicOffer {
+    const priceCents = Number(row.precio_centavos);
+    const hasFractional = row.opciones_venta !== undefined;
+    const opcionesVenta = hasFractional ? parseSaleOptions(row.opciones_venta) : undefined;
+    const precioUnitarioRefCentavos = row.precio_unitario_ref_centavos !== undefined && row.precio_unitario_ref_centavos !== null
+      ? Number(row.precio_unitario_ref_centavos) : undefined;
+    const etiquetaUnidadRef = row.etiqueta_unidad_ref !== undefined && row.etiqueta_unidad_ref !== null
+      ? String(row.etiqueta_unidad_ref) : undefined;
     return {
       medicamento: {
         id: String(row.medicamento_id), nombreComercial: String(row.nombre_comercial),
@@ -44,10 +78,15 @@ export class PgPublicOfferRepository implements PublicOfferRepository, Geolocati
         marca: formatDisplayTitle(String(row.marca ?? '')),
       },
       farmacia: { id: String(row.farmacia_id), nombre: String(row.farmacia_nombre), direccion: String(row.farmacia_direccion),
-        ubicacion: verifiedLocation(row, this.options.exposeVerifiedLocation === true) },
-      precioReferencialCentavos: Number(row.precio_centavos), disponibilidadReferencial: 'DISPONIBLE' as const,
+        ubicacion: query ? verifiedLocation(row, this.options.exposeVerifiedLocation === true) : null },
+      precioReferencialCentavos: priceCents,
+      ...(precioUnitarioRefCentavos !== undefined ? { precioUnitarioRefCentavos } : {}),
+      ...(etiquetaUnidadRef !== undefined ? { etiquetaUnidadRef } : {}),
+      ...(opcionesVenta !== undefined ? { opcionesVenta } : {}),
+      disponibilidadReferencial: 'DISPONIBLE' as const,
       ultimaRevision: new Date(String(row.ultima_revision)).toISOString(),
-      distanciaKm: query.latitude === null || row.farmacia_latitud === null || row.farmacia_longitud === null ? null :
+      distanciaKm: !query || query.latitude === null || row.farmacia_latitud === null || row.farmacia_latitud === undefined ||
+        row.farmacia_longitud === null || row.farmacia_longitud === undefined ? null :
         distanceKm(query.latitude, query.longitude!, Number(row.farmacia_latitud), Number(row.farmacia_longitud)),
     };
   }

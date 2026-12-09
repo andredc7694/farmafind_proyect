@@ -1,7 +1,7 @@
 import type { PublicOffer } from '../../busqueda/contracts/public-search.js';
 import { normalizeSearchText } from '../../busqueda/contracts/public-search-text.js';
 import { DOSAGE_FORM_LABEL, type DosageForm } from './dosage-form.js';
-import { byPrice, offerDosageForm } from './offer-groups.js';
+import { byPrice, effectiveUnitPrice, offerDosageForm } from './offer-groups.js';
 
 /**
  * Spec 035 · Información general NO clínica: comparación de precios de misma presentación.
@@ -69,12 +69,12 @@ export function findSamePresentationCheaperOffers(
       const existing = buckets.get(key);
       if (existing) {
         existing.items.push(offer);
-        existing.minPrice = Math.min(existing.minPrice, offer.precioReferencialCentavos);
+        existing.minPrice = Math.min(existing.minPrice, effectiveUnitPrice(offer));
       } else {
         buckets.set(key, {
           ref: { principioActivo: principio, concentracion, forma },
           items: [offer],
-          minPrice: offer.precioReferencialCentavos,
+          minPrice: effectiveUnitPrice(offer),
         });
       }
     }

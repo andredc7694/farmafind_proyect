@@ -1,11 +1,12 @@
 import { Router,json } from 'express';
 import type { Request,Response,NextFunction } from 'express';
 import { PickupPreferenceError } from '../domain/pickup-preference.js';
+import { SALE_LEVELS, type SaleLevel } from '../domain/reservation.js';
 import { authHttpSecurity,readSessionCookie,sendIdentityError,type AuthHttpOptions } from '../../usuarios/contracts/http-security.js';
 
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 interface CustomerServices {
-  create:{execute(secret:string,input:{pharmacyId:string;medicationId:string;quantity:number;idempotencyKey:string;pickupPreference?:unknown}):Promise<{reservation:unknown;replay:boolean}>};
+  create:{execute(secret:string,input:{pharmacyId:string;medicationId:string;quantity:number;saleLevel?:SaleLevel;idempotencyKey:string;pickupPreference?:unknown}):Promise<{reservation:unknown;replay:boolean}>};
   own:{list(secret:string):Promise<unknown>;detail(secret:string,id:string):Promise<unknown|null>};
   cancel:{execute(secret:string,id:string,key:string):Promise<unknown>};
 }
@@ -22,8 +23,10 @@ export function createCustomerReservationsRouter(services:CustomerServices,optio
     });
   const secret=(q:Request,r:Response)=>{const value=readSessionCookie(q,options);if(!value)sendIdentityError(r,401,'UNAUTHENTICATED','Sesion no valida');return value;};
   router.post('/reservas', parseBody,security.requireCsrf,async(q,r)=>{const session=secret(q,r),idem=key(q);if(!session)return;const body=q.body as Record<string,unknown>;
-    if(!idem||!body||!uuid.test(String(body.pharmacyId))||!uuid.test(String(body.medicationId))||!Number.isInteger(body.quantity)||(body.quantity as number)<1){sendIdentityError(r,422,'INVALID_INPUT','Entrada no valida');return;}
-    try{const result=await services.create.execute(session,{pharmacyId:String(body.pharmacyId),medicationId:String(body.medicationId),quantity:body.quantity as number,idempotencyKey:idem,...(body.pickupPreference===undefined?{}:{pickupPreference:body.pickupPreference})});r.status(result.replay?200:201).json(result.reservation);}catch(e){fail(r,e);}});
+    const rawLevel=body?.saleLevel;
+    const validLevel=rawLevel===undefined||(typeof rawLevel==='string'&&(SALE_LEVELS as readonly string[]).includes(rawLevel));
+    if(!idem||!body||!uuid.test(String(body.pharmacyId))||!uuid.test(String(body.medicationId))||!Number.isInteger(body.quantity)||(body.quantity as number)<1||(body.quantity as number)>1000||!validLevel){sendIdentityError(r,422,'INVALID_INPUT','Entrada no valida');return;}
+    try{const result=await services.create.execute(session,{pharmacyId:String(body.pharmacyId),medicationId:String(body.medicationId),quantity:body.quantity as number,...(rawLevel===undefined?{}:{saleLevel:rawLevel as SaleLevel}),idempotencyKey:idem,...(body.pickupPreference===undefined?{}:{pickupPreference:body.pickupPreference})});r.status(result.replay?200:201).json(result.reservation);}catch(e){fail(r,e);}});
   router.get('/reservas', parseBody,async(q,r)=>{const session=secret(q,r);if(!session)return;try{r.json(await services.own.list(session));}catch(e){fail(r,e);}});
   router.get('/reservas/:reservationId', parseBody,async(q,r)=>{const session=secret(q,r);if(!session)return;const id=q.params.reservationId;if(typeof id!=='string'||!uuid.test(id)){fail(r,null);return;}try{const value=await services.own.detail(session,id);if(!value){fail(r,null);return;}r.json(value);}catch(e){fail(r,e);}});
   router.post('/reservas/:reservationId/cancelar', parseBody,security.requireCsrf,async(q,r)=>{const session=secret(q,r),idem=key(q),id=q.params.reservationId;if(!session)return;if(!idem||typeof id!=='string'||!uuid.test(id)){sendIdentityError(r,422,'INVALID_INPUT','Entrada no valida');return;}try{r.json(await services.cancel.execute(session,id,idem));}catch(e){fail(r,e);}});

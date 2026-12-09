@@ -1,4 +1,4 @@
-import type { ReservationState } from '../domain/reservation.js';
+import type { ReservationState, SaleLevel } from '../domain/reservation.js';
 import type { PickupPreference } from '../domain/pickup-preference.js';
 
 export type ReservationCapability = 'reservation.read' | 'reservation.accept' |
@@ -6,6 +6,8 @@ export type ReservationCapability = 'reservation.read' | 'reservation.accept' |
 
 export interface ReservationRow {
   id: string; userId: string; pharmacyId: string; inventoryId: string; medicationId: string;
+  saleLevel?: SaleLevel; saleLevelLabel?: string; baseUnitFactor?: number; baseUnits?: number;
+  unitPriceCents?: number | null; totalPriceCents?: number | null;
   quantity: number; state: ReservationState; responseExpiresAt: string;
   confirmedAt: string | null; pickupExpiresAt: string | null; version: number;
   /** F04.1: orientación opcional del cliente; nunca interviene en vencimientos ni transiciones. */
@@ -22,9 +24,13 @@ export interface AttentionFilters { state?: 'PENDIENTE' | 'CONFIRMADA'; from?: D
 export interface HistoryFilters { state?: 'ENTREGADA' | 'CANCELADA' | 'EXPIRADA'; from?: Date; to?: Date; limit: number;
   cursor?: { createdAt: string; id: string } }
 export interface AttentionItem { id: string; state: 'PENDIENTE' | 'CONFIRMADA'; quantity: number; medication: string;
+  saleLevel?: SaleLevel; saleLevelLabel?: string; baseUnitFactor?: number; baseUnits?: number;
+  unitPriceCents?: number | null; totalPriceCents?: number | null;
   formaFarmaceutica?: string; laboratorio?: string; marca?: string;
   createdAt: string; expiresAt: string; pickupPreference: PickupPreference | null }
 export interface HistoryItem { id: string; code: string; state: 'ENTREGADA' | 'CANCELADA' | 'EXPIRADA'; quantity: number; medication: string;
+  saleLevel?: SaleLevel; saleLevelLabel?: string; baseUnitFactor?: number; baseUnits?: number;
+  unitPriceCents?: number | null; totalPriceCents?: number | null;
   formaFarmaceutica?: string; laboratorio?: string; marca?: string;
   createdAt: string; confirmedAt: string | null; pickupExpiresAt: string | null; closeReason: string | null; pickupPreference: PickupPreference | null }
 
@@ -38,7 +44,7 @@ export interface ReservationRepository {
   exportHistory(pharmacyId: string, filters: Omit<HistoryFilters, 'limit' | 'cursor'>, max: number):
     Promise<{ rows: readonly HistoryItem[]; truncated: boolean }>;
   create(input: { actorUserId: string; pharmacyId: string; medicationId: string; quantity: number;
-    responseExpiresAt: Date; idempotencyKey: string; preference?: PickupPreference | null }): Promise<{ reservation: ReservationRow; replay: boolean }>;
+    saleLevel?: SaleLevel; responseExpiresAt: Date; idempotencyKey: string; preference?: PickupPreference | null }): Promise<{ reservation: ReservationRow; replay: boolean }>;
   listOwn(actorUserId: string): Promise<readonly ReservationRow[]>;
   findOwn(actorUserId: string, reservationId: string): Promise<ReservationRow | null>;
   listPharmacy(pharmacyId: string): Promise<readonly ReservationRow[]>;

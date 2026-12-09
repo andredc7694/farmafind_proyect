@@ -17,7 +17,7 @@ const files = mode === 'unit' ? [
   'backend/tests/search/load-test-limit.test.ts',
   'frontend/tests/search/public-search.test.jsx','frontend/tests/search/comparison.test.jsx',
 ] : mode === 'integration' ? ['backend/tests/search/redis.integration.test.ts']
-  : ['backend/tests/search/public-projection.rls.test.ts','backend/tests/search/f081-suggest.rls.test.ts'];
+  : ['backend/tests/search/public-projection.rls.test.ts','backend/tests/search/f081-suggest.rls.test.ts','backend/tests/search/fractional-search.rls.test.ts'];
 const env = { ...process.env };
 if (mode === 'rls') {
   // Solo fixture TEST marcado; nunca la base persistente farmafind_f01_test.

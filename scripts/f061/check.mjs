@@ -6,7 +6,7 @@ import { join } from 'node:path';
 const mode = process.argv[2] ?? 'unit';
 if (!['unit', 'api', 'integration'].includes(mode)) throw new Error('Uso: node scripts/f061/check.mjs unit|api|integration');
 const files = ['backend/tests/assistant', 'frontend/tests/assistant']
-  .flatMap(directory => readdirSync(directory).filter(name => name.startsWith('conversation') && /\.test\.(ts|jsx)$/.test(name))
+  .flatMap(directory => readdirSync(directory).filter(name => (name.startsWith('conversation') || name.startsWith('fractional')) && /\.test\.(ts|jsx)$/.test(name))
     .map(name => join(directory, name)))
   .filter(path => mode === 'api' ? path.includes('.http.test.')
     : mode === 'integration' ? path.includes('.integration.test.')

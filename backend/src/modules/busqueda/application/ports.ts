@@ -8,6 +8,7 @@ export interface MatchedOffer { readonly offer: PublicOffer; readonly matches: n
 export interface PublicOfferRepository {
   search(terms: SearchTerms, query: CanonicalPublicQuery, maximum: number): Promise<readonly MatchedOffer[]>;
   pharmacy(id: string): Promise<PublicPharmacy | null>;
+  offerOptions?(pharmacyId: string, medicationId: string): Promise<PublicOffer | null>;
 }
 
 export interface SearchCache {
