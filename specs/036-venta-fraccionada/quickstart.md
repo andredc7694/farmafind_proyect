@@ -18,7 +18,7 @@ Antes de autorizar cualquier corte en producción, ejecutar el ensayo completo e
    - Total de filas en `f04.reserva` por `estado` y `SUM(cantidad)` de `PENDIENTE` + `CONFIRMADA` por `farmacia_id`.
    - Listado de medicamentos cuya `presentacion` contiene `x N` y su `forma_farmaceutica` para auditar manualmente los factores deducidos por `f02.deduce_pack_units`.
 4. **Ejecutar el migrador único oficial en modo prueba** (`--dry-run` primero, luego real sobre la base efímera):
-   - Orden verificado: `f01 -> f02 (011) -> f03 (005) -> f04 (012 con conversión atómica + aserciones) -> f05 -> f07 (013) -> f025`.
+   - Orden verificado: `f01 -> f02 (011) -> f03 (005) -> f04 (012 con conversión atómica + aserciones) -> f05 -> f07 (013) -> f025 (020 suspensión en unidades_base)`.
    - Confirmar post-verificación **Gate 6**: `0` violaciones sobre todas las funciones `SECURITY DEFINER`.
 5. **Confirmar invariantes post-migración** (deben devolver `0` filas de error):
    - **Equivalencia por producto**: `cantidad_fisica % unidades_por_envase = 0`, `cantidad_comprometida % unidades_por_envase = 0`, y cocientes idénticos a la foto previa en físico, comprometido y disponible.
@@ -26,7 +26,11 @@ Antes de autorizar cualquier corte en producción, ejecutar el ensayo completo e
    - **Paridad de reservas activas**: `i.cantidad_comprometida = COALESCE(SUM(r.unidades_base) FILTER (WHERE r.estado IN ('PENDIENTE','CONFIRMADA')), 0)` en cada fila de `f02.inventario`.
    - **Formas solo envase**: `0` filas con forma líquida, tópica, spray, inhalador o vacía que tengan `unidades_por_envase <> 1`.
    - **Todos solo envase**: `0` filas con `precio_fraccion_centavos IS NOT NULL OR unidades_por_fraccion IS NOT NULL OR precio_unidad_centavos IS NOT NULL`.
-6. **Eliminar la base efímera** al finalizar el ensayo y registrar únicamente conteos agregados (sin datos personales ni precios reales) en `specs/036-venta-fraccionada/evidence.md`.
+6. **Ensayo obligatorio de suspensión con reservas activas sobre la base efímera migrada**:
+   - Seleccionar (o crear dentro de la base efímera) una farmacia de prueba activa con al menos una reserva `PENDIENTE` y una `CONFIRMADA` sobre productos con `unidades_por_envase > 1` (p. ej. `tableta x 100`).
+   - Ejecutar `f025.suspend_pharmacy(p_farmacia_id, p_motivo, p_correlation)` como administrador autorizado con 2FA en la base efímera.
+   - Verificar que todas las reservas activas de esa farmacia pasan a `CANCELADA` (`motivo_cierre = 'FARMACIA_SUSPENDIDA'`), `cantidad_comprometida` baja exactamente a `0` en todos sus productos (liberando `unidades_base`, nunca solo `cantidad`), `cantidad_fisica` permanece inalterada, y se registran auditoría + eventos Outbox con `baseUnits`.
+7. **Eliminar la base efímera** al finalizar el ensayo y registrar únicamente conteos agregados (sin datos personales ni precios reales) en `specs/036-venta-fraccionada/evidence.md`.
 
 ---
 

@@ -1,11 +1,11 @@
 # Estado del proyecto FarmaFind
 
-## Spec 036 — Venta por envase, fracción y unidad (Etapa 036a documental — pendiente de aprobación) · 2026-12-09
+## Spec 036 — Venta por envase, fracción y unidad (Etapa 036a documental revisada — pendiente de aprobación de 036b) · 2026-12-09
 
 - **Rama y worktree:** `feat/036-venta-fraccionada` en `.cache/wt-036-venta-fraccionada` desde `main` (`567ff14`).
-- **Alcance de Etapa 036a:** solo documentación Spec Kit (`spec.md`, `checklists/requirements.md`, `research.md`, `data-model.md`, `contracts/`, `plan.md`, `quickstart.md`, `tasks.md`), 4 propuestas SQL en `specs/036-venta-fraccionada/sql/` con SHA-256 sobre LF (sin copiar a `backend/migrations/`) y propuesta opcional de enmienda constitucional `v3.2.0` (sin aplicar a `.specify/memory/constitution.md`). Cero código de producción escrito.
-- **Etapas propuestas:** `036b` (importación, inventario, mínimo por farmacia y migración de datos en base efímera) y `036c` (reservas por nivel, búsqueda pública, FarmaIA y frontend).
-- **Pendiente de aprobación de Andre:** revisión de `spec.md`, `plan.md`, `tasks.md`, decisiones `D-01`–`D-05`, las 4 propuestas SQL (`f02_011`, `f03_005`, `f04_012`, `f07_013`) y enmienda opcional `v3.2.0` antes de iniciar `036b`.
+- **Decisiones aprobadas por Andre (2026-12-09):** `D-01 = A`, `D-02 = A`, `D-03 = A`, `D-04 = A`, `D-05 = A` (enmienda `v3.2.0` aprobada para aplicar en `T001` al arrancar `036b`, **todavía sin aplicar** en `.specify/memory/constitution.md`).
+- **Revisión pre-036b incorporada:** auditoría completa de escritores/lectores de stock, nueva propuesta SQL `f025_020_fractional_suspension.sql` (libera `unidades_base` en `f025.suspend_pharmacy` y reafirma `f04.guard_reservation_update()`), columnas de conciliación en `f02_011`, regla obligatoria de despliegue atómico de `036b` (las 3 migraciones `f02/011`, `f04/012`, `f025/020` + todos los escritores/lectores de stock), prueba guardia obligatoria (`T014b`) y ensayo obligatorio sobre copia de producción en base efímera incluyendo suspensión de una farmacia de prueba con reservas activas (`T015`). Cero código de producción escrito; 5 propuestas SQL únicamente en `specs/036-venta-fraccionada/sql/`.
+- **Pendiente de aprobación de Andre:** autorización final sobre la revisión de `036a` (5 propuestas SQL y `tasks.md` `T001`–`T036`) para iniciar `036b`.
 
 ## Spec 035 — FarmaIA con fichas revisadas (Etapa 2 implementada y verificada; 0 SQL nuevo) · 2026-12-08
 
@@ -119,7 +119,7 @@
 | 029 F09.0 BD producción | ✔ 2026-11-29 | ✔ D-01..08 (6 SQL aprobados) | ✔ 2026-11-29 | ✔ 13/13 | — | ✔ Etapa 2A+2B | — | ✔ ACEPTO 2026-11-29 (#30) |
 | 034 Importación directa | ✔ 034a+034b | ✔ D-01..04 | ✔ 034a+034b | 27/29 (prod. pend.) | — | ✔ 034a+034b | — | 034a ACEPTADO · 034b en PR/CI |
 | 035 FarmaIA fichas | ✔ 2026-12-08 | ✔ D-01..04=A, D-05=B | ✔ 2026-12-08 | 23/24 (acept. y prod. pend.) | — | ✔ Etapa 2 (0 SQL) | — | PR/CI en curso (prod. pend.) |
-| 036 Venta fraccionada | Borrador 036a | D-01..05 pend. | Borrador 036a | 0/36 (pend. aprob.) | — | Pendiente (`036b`/`036c`) | — | Pendiente |
+| 036 Venta fraccionada | ✔ 036a rev.2 | ✔ D-01..05=A | ✔ 036a rev.2 | 0/38 (pend. aprob. 036b) | — | Pendiente (`036b`/`036c`) | — | Pendiente |
 
 ## Estado de las funcionalidades
 | Fase | Estado |

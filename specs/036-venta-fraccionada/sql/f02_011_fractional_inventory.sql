@@ -214,6 +214,21 @@ ALTER TABLE f02.movimiento
 
 GRANT INSERT (escala_cantidad, unidades_por_envase) ON f02.movimiento TO f01_runtime;
 
+-- Columnas opcionales en f02.importacion_fila para que la importación por conciliación (F02.1/F02.2)
+-- y la importación directa persistan el factor de envase y niveles en la misma escala (unidades base).
+ALTER TABLE f02.importacion_fila
+  ADD COLUMN IF NOT EXISTS unidades_por_envase integer
+    CHECK (unidades_por_envase IS NULL OR unidades_por_envase BETWEEN 1 AND 100000),
+  ADD COLUMN IF NOT EXISTS unidades_por_fraccion integer
+    CHECK (unidades_por_fraccion IS NULL OR unidades_por_fraccion BETWEEN 2 AND 100000),
+  ADD COLUMN IF NOT EXISTS precio_fraccion_centavos bigint
+    CHECK (precio_fraccion_centavos IS NULL OR precio_fraccion_centavos >= 0),
+  ADD COLUMN IF NOT EXISTS precio_unidad_centavos bigint
+    CHECK (precio_unidad_centavos IS NULL OR precio_unidad_centavos >= 0);
+
+GRANT INSERT (unidades_por_envase, unidades_por_fraccion, precio_fraccion_centavos, precio_unidad_centavos)
+  ON f02.importacion_fila TO f01_runtime;
+
 ALTER TABLE f02.importacion_incidencia DROP CONSTRAINT IF EXISTS importacion_incidencia_campo_destino_check;
 ALTER TABLE f02.importacion_incidencia ADD CONSTRAINT importacion_incidencia_campo_destino_check
   CHECK (campo_destino IN (

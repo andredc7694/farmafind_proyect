@@ -1,8 +1,10 @@
 # Tasks: Spec 036 — Venta por envase, fracción y unidad
 
 **Input**: Design documents from `specs/036-venta-fraccionada/` (`spec.md`, `plan.md`, `research.md`, `data-model.md`, `contracts/`, `sql/`, `quickstart.md`)  
-**Prerequisites**: Aprobación expresa de Andre sobre `spec.md`, `plan.md`, `tasks.md`, decisiones `D-01`–`D-05`, propuestas SQL (`sql/`) y enmienda constitucional opcional (`v3.2.0`) **antes** de iniciar cualquier tarea de código.  
-**Status**: Pendiente de aprobación (Etapa `036a` documental; ninguna tarea marcada aún).
+**Prerequisites**: Decisiones `D-01`–`D-05 = A` aprobadas el 2026-12-09 (enmienda `v3.2.0` aprobada para aplicar en `T001`, todavía sin aplicar). Se requiere aprobación final de Andre sobre esta revisión (`f025_020`, despliegue atómico de `036b`, prueba guardia y ensayo con suspensión) **antes** de iniciar cualquier tarea de código.  
+**Status**: Pendiente de aprobación final de `036b` (Etapa `036a` documental; ninguna tarea marcada aún).
+
+> **REGLA DE DESPLIEGUE DE `036b`**: `f02/011`, `f04/012`, `f025/020` y **TODO el código que escribe o lee stock** (importación directa, importación por conciliación, edición manual, `replaceLegacy`, worker de expiración, suspensión de farmacia y lectura/resumen de inventario) **DEBEN salir juntos en el MISMO despliegue de `036b`**, previo ensayo obligatorio sobre copia de producción en base efímera incluyendo suspensión de una farmacia de prueba con reservas activas.
 
 ## Format: `[ID] [P?] [Story] Description`
 
@@ -11,13 +13,13 @@
 
 ---
 
-## ETAPA `036b` — Importación, inventario, configuración de mínimo y migración de datos
+## ETAPA `036b` — Importación, inventario, configuración de mínimo, migración de datos y unificación de escritores de stock
 
 ### Phase 1: Gobernanza y base de datos (`036b`)
 
-- [ ] T001 Registrar aprobación de Andre (alcance, `D-01`–`D-05`, hashes SQL y decisión sobre enmienda `v3.2.0`) en `specs/036-venta-fraccionada/approval.md` y, si `D-05=A`, actualizar `.specify/memory/constitution.md` a `v3.2.0`
-- [ ] T002 Copiar literalmente las propuestas aprobadas `specs/036-venta-fraccionada/sql/f02_011_fractional_inventory.sql` a `backend/migrations/f02/011_fractional_inventory.sql` y `specs/036-venta-fraccionada/sql/f04_012_fractional_reservations.sql` a `backend/migrations/f04/012_fractional_reservations.sql`, verificando SHA-256 sobre LF idéntico
-- [ ] T003 Registrar `f02/011_fractional_inventory.sql` y `f04/012_fractional_reservations.sql` con sus SHA-256 en `scripts/db/migrate-all.mjs`, `backend/src/modules/inventario/infrastructure/migrate.ts` y `tests/bootstrap/migrate-all.test.mjs`
+- [ ] T001 Registrar aprobación de Andre (`D-01`–`D-05 = A`, hashes de las 5 propuestas SQL y autorización de `036b`) en `specs/036-venta-fraccionada/approval.md` y aplicar la enmienda aprobada `v3.2.0` en `.specify/memory/constitution.md`
+- [ ] T002 Copiar literalmente las 3 propuestas SQL de `036b` a `backend/migrations/`: `f02/011_fractional_inventory.sql`, `f04/012_fractional_reservations.sql` y `f025/020_fractional_suspension.sql`, verificando SHA-256 sobre LF idéntico a `specs/036-venta-fraccionada/sql/README.md`
+- [ ] T003 Registrar `f02/011_fractional_inventory.sql`, `f04/012_fractional_reservations.sql` y `f025/020_fractional_suspension.sql` (NO excluida en `F025_PRODUCTION_EXCLUDED`) con sus SHA-256 en `scripts/db/migrate-all.mjs`, `backend/src/modules/inventario/infrastructure/migrate.ts`, `backend/src/modules/farmacias/infrastructure/migrate-f025.ts` y `tests/bootstrap/migrate-all.test.mjs`
 
 ### Phase 2: Reglas puras de dominio compartidas (Bloqueante para `036b` y `036c`)
 
@@ -33,25 +35,27 @@
 - [ ] T007 [P] [US1] Asegurar política solo-encabezado (`0` muestras) para las nuevas columnas sensibles (`blister`, `tira`, `fraccion`, `suelta`, `sueltas`, `precio`, `unidades`) en `backend/src/modules/inventario/domain/column-advisor.ts`
 - [ ] T008 [US1] Extender `classifyDirectImportRows` para calcular `unidadesPorEnvase`, convertir `stockEnvases * unidadesPorEnvase + unidadesSueltas` a unidades base, evaluar los 5 avisos no bloqueantes (`PRECIO_UNIDAD_BAJO_MINIMO`, `FRACCION_MAS_CARA_QUE_UNIDAD`, `ENVASE_MAS_CARO_QUE_FRACCION`, `FRACCION_UNIDADES_INVALIDAS`, `NIVEL_NO_APLICA_FORMA`/`FRACCION_INCOMPLETA`), ignorar fracción/unidad donde no aplique y detectar `CONFLICTO_RESERVA` en unidades base en `backend/src/modules/inventario/domain/direct-import.ts`
 - [ ] T009 [US1] Extender `DirectImportUseCase`, `PgDirectImportRepository` y `createImportRouter` para cargar el mínimo vigente de la farmacia, aceptar los 4 campos opcionales en `mapeo`, persistir `unidades_por_envase`, `unidades_por_fraccion`, `precio_fraccion_centavos`, `precio_unidad_centavos`, movimientos en escala `'BASE'` y devolver avisos no bloqueantes en `backend/src/modules/inventario/application/direct-import.ts`, `backend/src/modules/inventario/infrastructure/direct-import-repository.ts` y `backend/src/modules/inventario/presentation/import-router.ts`
-- [ ] T010 [P] [US1] Agregar pruebas unitarias de detector de sinónimos, compatibilidad `FAR001`, avisos no bloqueantes y privacidad del consejero en `backend/tests/inventario/fractional-import.unit.test.ts`
+- [ ] T009b [US1] Actualizar la **importación por conciliación (F02.1/F02.2)** (`reconcileImportRows`, `PreviewImport`, `PgImportRepository` y `ConfirmImport`) para convertir `Stock` (envases) + `unidadesSueltas` a unidades base, persistir `unidades_por_envase` y niveles en `f02.importacion_fila`, y aplicar siempre en unidades base y escala `'BASE'` en `backend/src/modules/inventario/domain/importacion.ts`, `backend/src/modules/inventario/application/preview-import.ts`, `backend/src/modules/inventario/infrastructure/import-repository.ts` y `backend/src/modules/inventario/application/confirm-import.ts`
+- [ ] T010 [P] [US1] Agregar pruebas unitarias de detector de sinónimos, compatibilidad `FAR001`, avisos no bloqueantes, importación por conciliación en unidades base y privacidad del consejero en `backend/tests/inventario/fractional-import.unit.test.ts`
 
-### Phase 4: User Story 2 — Stock en unidad base, edición manual y mínimo por farmacia (P1)
+### Phase 4: User Story 2 — Stock en unidad base, edición manual, mínimo por farmacia y escritores de stock (P1)
 
-**Goal**: Exponer inventario desglosado, habilitar edición manual completa con los mismos niveles/avisos y permitir configurar el mínimo por unidad de la farmacia con aislamiento RLS.  
-**Independent Test**: Editar manualmente envases + sueltas y precios por nivel, validar rechazo ante conflicto de reserva y probar aislamiento RLS de `configuracion_venta_farmacia` entre dos farmacias y frente al admin.
+**Goal**: Exponer inventario desglosado, habilitar edición manual completa, actualizar `replaceLegacy`, `summary`, `PgExpirationWorker` y `f025.suspend_pharmacy`, y permitir configurar el mínimo por unidad con aislamiento RLS.  
+**Independent Test**: Editar manualmente envases + sueltas y precios por nivel, validar rechazo ante conflicto de reserva, probar expiración y suspensión en `unidades_base` y probar aislamiento RLS de `configuracion_venta_farmacia`.
 
-- [ ] T011 [P] [US2] Extender `InventoryState`/`reviewInventory` en `backend/src/modules/inventario/domain/inventario.ts` y `ManualInventory`/`PgInventoryRepository` en `backend/src/modules/inventario/application/manual-review.ts` y `backend/src/modules/inventario/infrastructure/inventory-repository.ts` para listar desglose legible (`stockFisicoTexto`, `stockDisponibleTexto`, `unidadPublicada`), aceptar edición manual por envases + sueltas + niveles y registrar movimientos en escala `'BASE'`
-- [ ] T012 [P] [US2] Implementar caso de uso y repositorio para `GET/PUT /farmacias/:pharmacyId/inventario/configuracion-venta` (defecto `250` céntimos, rango `0..10000000`, validación de rol según `D-01`, invalidación de caché post-commit) en `backend/src/modules/inventario/application/sale-settings.ts`, `backend/src/modules/inventario/infrastructure/inventory-repository.ts` y `backend/src/modules/inventario/presentation/inventory-router.ts`
-- [ ] T013 [US2] Actualizar `PgExpirationWorker` para liberar `unidades_base` (en lugar de `cantidad`) en `backend/src/modules/reservas/infrastructure/expiration-worker.ts` y verificar coherencia con `f04/012`
+- [ ] T011 [P] [US2] Extender `InventoryState`/`reviewInventory` en `backend/src/modules/inventario/domain/inventario.ts` y `ManualInventory`/`PgInventoryRepository` (`list`, `summary` con cálculo real de `sin_stock` según opciones vendibles, `movements`, `replaceLegacy` con `escala_cantidad='BASE'` y `unidades_por_envase`, y `review`) en `backend/src/modules/inventario/application/manual-review.ts` y `backend/src/modules/inventario/infrastructure/inventory-repository.ts`
+- [ ] T012 [P] [US2] Implementar caso de uso y repositorio para `GET/PUT /farmacias/:pharmacyId/inventario/configuracion-venta` (defecto `250` céntimos, rango `0..10000000`, validación `D-01 = A`: `DUEÑO` o `ADMINISTRADOR` con `inventory.write`, invalidación de caché post-commit) en `backend/src/modules/inventario/application/sale-settings.ts`, `backend/src/modules/inventario/infrastructure/inventory-repository.ts` y `backend/src/modules/inventario/presentation/inventory-router.ts`
+- [ ] T013 [US2] Actualizar `PgExpirationWorker` para leer y liberar `unidades_base` (en lugar de `cantidad`) en `backend/src/modules/reservas/infrastructure/expiration-worker.ts` y verificar coherencia con `f04/012` y `f025/020`
 
-### Phase 5: User Story 6 — Verificación de migración de datos y pruebas RLS/regresión `036b` (P1)
+### Phase 5: User Story 6 — Prueba guardia de escritores, verificación de migración y ensayo con suspensión (`036b`) (P1)
 
-**Goal**: Comprobar integridad de migración sobre datos existentes (incluyendo copia de producción en base efímera), RLS y cero regresiones de Spec 034.  
-**Independent Test**: Ejecutar migración en base efímera con inventario + reservas abiertas previas y confirmar `0` diferencias en físico, comprometido y disponible.
+**Goal**: Demostrar que el 100 % de los escritores de stock operan en unidades base, comprobar integridad de migración sobre copia de producción en base efímera (incluyendo suspensión de farmacia con reservas activas), RLS y cero regresiones de Spec 034.  
+**Independent Test**: Ejecutar prueba guardia de escritores + migración en base efímera con inventario y reservas abiertas + suspender farmacia de prueba y confirmar `0` diferencias y `0` comprometido residual.
 
-- [ ] T014 [US6] Escribir suite de integración y RLS en PostgreSQL efímero cubriendo: conversión de datos existentes (`f02/011` + `f04/012`) con verificación matemática exacta, importación directa fraccionada, edición manual, conflicto de reserva en unidades base, RLS de `configuracion_venta_farmacia` (entre farmacias y matriz de roles `D-01`), aislamiento del admin (`list_admin_imports` sin precios/mínimo/stock) y paridad TS/SQL de `f02.deduce_pack_units` en `backend/tests/inventario/fractional-inventory.rls.test.ts`
-- [ ] T015 [US6] Ejecutar ensayo de migración de datos sobre copia de producción en base efímera aislada siguiendo `specs/036-venta-fraccionada/quickstart.md` (sin tocar producción ni DEMO) y registrar conteos agregados y verificación Gate 6 = `0` en `specs/036-venta-fraccionada/evidence.md`
-- [ ] T016 Ejecutar regresión completa de Spec 034 (`direct-import.unit.test.ts`, `direct-import.rls.test.ts`, `column-detector.unit.test.ts`, `migrate-all.test.mjs`, `tsc --noEmit`, `check:architecture --integrated`) y cerrar checkpoint de `036b`
+- [ ] T014 [US6] Escribir suite de integración y RLS en PostgreSQL efímero cubriendo: conversión atómica (`f02/011` + `f04/012` + `f025/020`) con verificación matemática exacta, importación directa y por conciliación, edición manual, `replaceLegacy`, conflicto de reserva en unidades base, expiración (`PgExpirationWorker`) y suspensión (`f025.suspend_pharmacy`) liberando `unidades_base`, RLS de `configuracion_venta_farmacia` (entre farmacias y matriz `D-01 = A`), aislamiento del admin (`list_admin_imports` sin precios/mínimo/stock) y paridad TS/SQL de `f02.deduce_pack_units` en `backend/tests/inventario/fractional-inventory.rls.test.ts`
+- [ ] T014b [US6] Implementar **prueba guardia obligatoria** (`backend/tests/inventario/stock-writers-base-units.guard.test.ts`) que falle si cualquier escritor de stock en código o SQL (`direct-import`, `reconcileImportRows`/`ConfirmImport`, `reviewInventory`, `replaceLegacy`, `f04.reserve_stock`/`close_reservation_stock`, `PgExpirationWorker` o `f025.suspend_pharmacy`) escribe, suma o resta envases (`cantidad`) en lugar de unidades base sobre un producto `tableta x 100` (incluyendo chequeo estático sobre `backend/src` y `backend/migrations` activas para prohibir nuevas restas/sumas sobre `cantidad_comprometida` usando `r.cantidad`/`row.cantidad`/`v_res.cantidad`)
+- [ ] T015 [US6] Ejecutar **ensayo obligatorio** de migración de datos sobre copia de producción en base efímera aislada siguiendo `specs/036-venta-fraccionada/quickstart.md` (sin tocar producción ni DEMO), **incluyendo suspender una farmacia de prueba con reservas activas** y verificar `cantidad_comprometida = 0` y `cantidad_fisica` intacta; registrar conteos agregados y Gate 6 = `0` en `specs/036-venta-fraccionada/evidence.md`
+- [ ] T016 Ejecutar regresión completa de Spec 034, F02.1/F02.2 y F02.5 suspensión (`direct-import.unit.test.ts`, `direct-import.rls.test.ts`, `column-detector.unit.test.ts`, `f022-rls.test.ts`, `migrate-all.test.mjs`, `tsc --noEmit`, `check:architecture --integrated`) y verificar cumplimiento de la regla de despliegue atómico de `036b`
 
 ---
 
@@ -108,7 +112,7 @@
 
 ## Dependencies & Execution Order
 
-- **Bloqueo inicial**: `T001` requiere aprobación expresa de Andre sobre la etapa `036a` (spec, plan, tasks, `D-01`–`D-05` y propuestas SQL).
-- **Etapa `036b`**: `T001` -> `T002`/`T003` -> `T004`/`T005` -> (`US1`: `T006`–`T010` en paralelo con `US2`: `T011`–`T013`) -> `US6` (`T014`–`T016`).
+- **Bloqueo inicial**: `T001` requiere aprobación final de Andre sobre esta revisión de `036a` (5 propuestas SQL incluyendo `f025_020`, regla de despliegue atómico de `036b`, prueba guardia y ensayo con suspensión; `D-01`–`D-05 = A` ya aprobadas el 2026-12-09).
+- **Etapa `036b` (unidad mínima atómica de despliegue)**: `T001` -> `T002`/`T003` -> `T004`/`T005` -> (`US1`: `T006`–`T010` incl. `T009b` en paralelo con `US2`: `T011`–`T013`) -> `US6` (`T014`, `T014b`, `T015`, `T016`). Ninguna parte de `036b` puede desplegarse a producción por separado sin incluir `f02/011`, `f04/012`, `f025/020`, todos los escritores/lectores de stock, la prueba guardia `T014b` en verde y el ensayo obligatorio `T015` (incluyendo suspensión con reservas activas).
 - **Etapa `036c`**: Depende de `036b` aprobada/verificada -> `T017`/`T018` -> (`US3`: `T019`–`T021`, `US4`: `T022`–`T024`, `US5`: `T025`–`T026` en paralelo) -> Frontend (`T027`–`T032` en paralelo) -> Verificación integral y E2E (`T033`–`T035`) -> Aceptación humana (`T036`).
-- **Despliegue a producción**: Únicamente después de completar `T036`, fusionar `036b`+`036c` en `main` con CI en verde y contar con autorización aparte de Andre (con `pg_dump` previo).
+- **Despliegue a producción**: Únicamente después de completar el ensayo obligatorio `T015`, tener `T014b` y CI en verde, y contar con autorización aparte de Andre (con `pg_dump` previo).

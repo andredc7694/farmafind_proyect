@@ -78,6 +78,13 @@ Columnas nuevas añadidas a la tabla privada existente (sin alterar columnas ni 
   - `escala_cantidad text NOT NULL DEFAULT 'ENVASE' CHECK (escala_cantidad IN ('ENVASE', 'BASE'))`: conserva intacto el significado de filas históricas (`'ENVASE'`) y marca los movimientos nuevos de Spec 036 como `'BASE'`.
   - `unidades_por_envase integer CHECK (unidades_por_envase IS NULL OR unidades_por_envase BETWEEN 1 AND 100000)`: captura el factor vigente al momento del movimiento para desglosar `"23 cajas + 7 tabletas"` en el historial.
   - `GRANT INSERT (escala_cantidad, unidades_por_envase) ON f02.movimiento TO f01_runtime, f04_stock_executor;`
+- **`f02.importacion_fila`** (extensión aditiva en `f02/011`):
+  - `unidades_por_envase integer CHECK (unidades_por_envase IS NULL OR unidades_por_envase BETWEEN 1 AND 100000)`
+  - `unidades_por_fraccion integer CHECK (unidades_por_fraccion IS NULL OR unidades_por_fraccion BETWEEN 2 AND 100000)`
+  - `precio_fraccion_centavos bigint CHECK (precio_fraccion_centavos IS NULL OR precio_fraccion_centavos >= 0)`
+  - `precio_unidad_centavos bigint CHECK (precio_unidad_centavos IS NULL OR precio_unidad_centavos >= 0)`
+  - `GRANT INSERT (unidades_por_envase, unidades_por_fraccion, precio_fraccion_centavos, precio_unidad_centavos) ON f02.importacion_fila TO f01_runtime;`
+  - Garantiza que tanto la importación directa como la importación por conciliación (`PreviewImport`/`ConfirmImport`) conserven el factor y los niveles en escala de unidades base entre vista previa y confirmación.
 - **`f02.importacion_incidencia`**:
   - Ampliar `campo_destino` para aceptar `'unidadesPorFraccion'`, `'precioFraccion'`, `'precioUnidad'`, `'unidadesSueltas'`.
   - Ampliar `codigo` para aceptar códigos de aviso/incidencia fraccionada: `'PRECIO_UNIDAD_BAJO_MINIMO'`, `'FRACCION_MAS_CARA_QUE_UNIDAD'`, `'ENVASE_MAS_CARO_QUE_FRACCION'`, `'FRACCION_UNIDADES_INVALIDAS'`, `'NIVEL_NO_APLICA_FORMA'`, `'FRACCION_INCOMPLETA'`.
@@ -107,6 +114,13 @@ Columnas nuevas añadidas a `f04.reserva`:
 - `CONFIRMADA -> ENTREGADA`: `close_reservation_stock` descuenta `unidades_base` de `cantidad_comprometida` y de `cantidad_fisica`, y registra movimiento `ENTREGA_RESERVA` con `escala_cantidad = 'BASE'`.
 - `PENDIENTE | CONFIRMADA -> CANCELADA`: `close_reservation_stock` libera `unidades_base` de `cantidad_comprometida` una sola vez (y registra `incidencia_stock` + movimiento si `FALTA_FISICA`).
 - `PENDIENTE | CONFIRMADA -> EXPIRADA`: `PgExpirationWorker` libera `unidades_base` de `cantidad_comprometida` una sola vez.
+- `PENDIENTE | CONFIRMADA -> CANCELADA` por suspensión de farmacia (`f025/020`): `f025.suspend_pharmacy` (con `GRANT SELECT (unidades_base)` en `f04.reserva` para `f025_suspension_executor`) libera exactamente `v_res.unidades_base` de `cantidad_comprometida` sin alterar `cantidad_fisica`.
+
+### 2.5 `f025.suspend_pharmacy` y reafirmación de `f04.guard_reservation_update` (propuesta `f025/020`)
+
+- `GRANT SELECT (unidades_base) ON f04.reserva TO f025_suspension_executor;`
+- `f025.suspend_pharmacy(uuid, text, uuid)` (owner `f025_suspension_executor`, `SECURITY DEFINER`, `SET search_path = pg_catalog, f01, f02, f04, f025`): cancela reservas `PENDIENTE`/`CONFIRMADA` restando `v_res.unidades_base` de `f02.inventario.cantidad_comprometida` (verificando `i.cantidad_comprometida >= v_res.unidades_base`) e incluye `baseUnits` en el evento Outbox `RESERVA_CANCELADA`.
+- Reafirma `f04.guard_reservation_update()` con los 6 campos inmutables nuevos de `036` + permiso `current_user = 'f025_suspension_executor'`, garantizando paridad entre bases vacías (donde `f025/019` corre después de `f04/012`) y producción.
 
 ---
 

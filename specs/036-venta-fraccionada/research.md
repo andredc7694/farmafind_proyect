@@ -33,6 +33,13 @@ La lectura directa del código vigente reveló seis acoplamientos clave que guí
 6. **Caché Redis F03 (`backend/src/modules/busqueda/application/search-public-offers.ts`)**:
    - `validCached()` valida claves exactas de `PublicOffer` y usa el prefijo `farmafind:f03:v3:`.
    - En `036c` se subirá a `farmafind:f03:v4:` validando los nuevos campos (`opcionesVenta`, `precioUnitarioRefCentavos`, `etiquetaUnidadRef`) para evitar colisiones con entradas previas en caché.
+7. **Suspensión de farmacias F02.5 (`backend/migrations/f025/019_pharmacy_suspension.sql`)**:
+   - `f025.suspend_pharmacy` (líneas 310–324) cancela reservas `PENDIENTE`/`CONFIRMADA` restando `v_res.cantidad` (envases) de `f02.inventario.cantidad_comprometida`, y `f025_suspension_executor` solo posee `GRANT SELECT` por columna sobre `f04.reserva` sin `unidades_base`.
+   - Además, `f025/019` redefine `f04.guard_reservation_update()` (líneas 43–72) añadiendo `OR current_user = 'f025_suspension_executor'` y sin los 6 campos inmutables de `036`. Como `f025` se aplica **después** de `f04`, en bases vacías `f025/019` sobrescribiría la versión de `f04/012`, y en producción `f04/012` sin `f025_suspension_executor` rompería la suspensión.
+   - **Solución**: incluir `OR current_user = 'f025_suspension_executor'` en `f04/012` **y** agregar `f025/020_fractional_suspension.sql` (migración de producción, no `*_test.sql`) que otorga `GRANT SELECT (unidades_base)` a `f025_suspension_executor`, actualiza `f025.suspend_pharmacy` a `v_res.unidades_base` y reafirma `f04.guard_reservation_update()`.
+8. **Importación por conciliación F02.1/F02.2 (`importacion.ts`, `preview-import.ts`, `import-repository.ts`, `confirm-import.ts`) y `replaceLegacy` (`inventory-repository.ts`)**:
+   - `ConfirmImport.confirm()` aplica cada fila confirmada leyendo `f02.importacion_fila.cantidad_fisica` y llamando a `inventory.review(...)`. Si no se convierte a unidades base junto con la importación directa, cualquier archivo confirmado por la vía de conciliación sobrescribiría `cantidad_fisica` con envases crudos.
+   - Se extienden `f02.importacion_fila` (4 columnas opcionales en `f02/011`), `reconcileImportRows`, `PgImportRepository`, `ConfirmImport` y `replaceLegacy` (movimiento en escala `'BASE'`) para que **el 100 % de los escritores de stock** salgan unificados en `036b`.
 
 ---
 

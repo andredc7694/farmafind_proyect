@@ -188,9 +188,13 @@ ALTER TABLE f04.reserva
   );
 
 -- ---------------------------------------------------------------------------
--- 4) Trigger de inmutabilidad actualizado para proteger los campos nuevos de f04.reserva.
+-- 4) Trigger de inmutabilidad actualizado para proteger los campos nuevos de f04.reserva
+--    (conserva autorización de cancelación por f025_suspension_executor; f025/020 lo reafirma tras f025/019).
 -- ---------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION f04.guard_reservation_update() RETURNS trigger LANGUAGE plpgsql AS $body$
+CREATE OR REPLACE FUNCTION f04.guard_reservation_update() RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog, f04
+AS $body$
 BEGIN
   IF NEW.usuario_id <> OLD.usuario_id OR NEW.farmacia_id <> OLD.farmacia_id OR
      NEW.inventario_id <> OLD.inventario_id OR NEW.medicamento_id <> OLD.medicamento_id OR
@@ -210,7 +214,11 @@ BEGIN
   END IF;
   IF NEW.estado = 'CONFIRMADA' AND NOT f04.can_reservation_action(OLD.farmacia_id, 'reservation.accept') THEN RAISE EXCEPTION 'sin permiso accept'; END IF;
   IF NEW.estado = 'ENTREGADA' AND NOT f04.can_reservation_action(OLD.farmacia_id, 'reservation.deliver') THEN RAISE EXCEPTION 'sin permiso deliver'; END IF;
-  IF NEW.estado = 'CANCELADA' AND NOT (OLD.usuario_id = NULLIF(current_setting('app.actor_user_id', true), '')::uuid OR f04.can_reservation_action(OLD.farmacia_id, 'reservation.accept')) THEN RAISE EXCEPTION 'sin permiso cancel'; END IF;
+  IF NEW.estado = 'CANCELADA' AND NOT (
+    OLD.usuario_id = NULLIF(current_setting('app.actor_user_id', true), '')::uuid
+    OR f04.can_reservation_action(OLD.farmacia_id, 'reservation.accept')
+    OR current_user = 'f025_suspension_executor'
+  ) THEN RAISE EXCEPTION 'sin permiso cancel'; END IF;
   IF NEW.estado = 'EXPIRADA' AND current_user <> 'f04_expiration_worker' THEN RAISE EXCEPTION 'sin permiso worker'; END IF;
   IF OLD.recogida_expira_en IS NOT NULL AND NEW.recogida_expira_en IS DISTINCT FROM OLD.recogida_expira_en THEN
     RAISE EXCEPTION 'vencimiento inmutable';
