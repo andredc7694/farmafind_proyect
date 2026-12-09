@@ -2,7 +2,7 @@
 
 **Input**: Design documents from `specs/036-venta-fraccionada/` (`spec.md`, `plan.md`, `research.md`, `data-model.md`, `contracts/`, `sql/`, `quickstart.md`)  
 **Prerequisites**: Decisiones `D-01`–`D-05 = A` aprobadas el 2026-12-09 (enmienda `v3.2.0` aprobada para aplicar en `T001`, todavía sin aplicar). Se requiere aprobación final de Andre sobre esta revisión (`f025_020`, despliegue atómico de `036b`, prueba guardia y ensayo con suspensión) **antes** de iniciar cualquier tarea de código.  
-**Status**: Etapas `036b` (`T001`–`T016`, PR #53) y `036c` (`T017`–`T035`) **implementadas y verificadas** el 2026-12-09 (sin despliegue a producción). Pendientes: aceptación humana `T036` de Andre, repetir ensayo `T015` sobre `pg_dump` fresco de producción y despliegue conjunto `036b + 036c` con autorización aparte.
+**Status**: Etapas `036b` (`T001`–`T016`, PR #53) y `036c` (`T017`–`T036`, PR #54 + aceptación `T036` el 2026-12-09) **implementadas, verificadas y aceptadas por Andre** (sin despliegue a producción). Pendientes: ensayo `T015` sobre `pg_dump` fresco de producción y despliegue conjunto `036b + 036c` con autorización aparte.
 
 > **REGLA DE DESPLIEGUE DE `036b`**: `f02/011`, `f04/012`, `f025/020` y **TODO el código que escribe o lee stock** (importación directa, importación por conciliación, edición manual, `replaceLegacy`, worker de expiración, suspensión de farmacia y lectura/resumen de inventario) **DEBEN salir juntos en el MISMO despliegue de `036b`**, previo ensayo obligatorio sobre copia de producción en base efímera incluyendo suspensión de una farmacia de prueba con reservas activas.
 
@@ -106,7 +106,7 @@
 - [x] T033 Ejecutar contratos OpenAPI, `npm run check`, `check:architecture --integrated`, `npm run build` y suite de regresión afectada (inventario, búsqueda, reservas, asistente-ia, frontend) registrando resultados reales en `specs/036-venta-fraccionada/evidence.md`
 - [x] T034 Ejecutar E2E Playwright contra copia aislada `3001/5174` con Redis propio (importar con avisos -> editar manual y mínimo -> buscar/comparar -> consultar FarmaIA -> reservar por blíster y tableta -> confirmar y entregar) en `frontend/tests/inventory/fractional-sale.spec.js` (`scripts/f02/run-fractional-e2e.mjs`)
 - [x] T035 Actualizar `docs/seguimiento/ESTADO.md` con estado final, evidencias reales y pasos pendientes de despliegue
-- [ ] T036 **Aceptación humana de Andre** (NUNCA autoaprobar): revisión funcional en copia de revisión/navegador y veredicto registrado en `specs/036-venta-fraccionada/acceptance.md` antes de cualquier PR/merge a `main` o migración en producción
+- [x] T036 **Aceptación humana de Andre** (NUNCA autoaprobar): revisión funcional en copia aislada (`3001/5174`) completada y veredicto **ACEPTADO** registrado el 2026-12-09 en `specs/036-venta-fraccionada/acceptance.md`
 
 ---
 

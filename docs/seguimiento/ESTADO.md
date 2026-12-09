@@ -1,13 +1,14 @@
 # Estado del proyecto FarmaFind
 
-## Spec 036 — Venta por envase, fracción y unidad (Etapas 036b y 036c implementadas y verificadas; sin despliegue a producción) · 2026-12-09
+## Spec 036 — Venta por envase, fracción y unidad (Etapas 036b y 036c ACEPTADAS en T036; sin despliegue a producción) · 2026-12-09
 
-- **Etapa `036b` integrada en `main`:** PR #53 (`b2daf50`, CI 4/4 verde).
-- **Rama y worktree `036c`:** `feat/036c-venta-fraccionada` en `.cache/wt-036c-venta-fraccionada` desde `main` (`b2daf50`).
+- **Integración en `main`:** Etapa `036b` (PR #53, `b2daf50`) y Etapa `036c` (PR #54, `a6d2262`, CI 4/4 verde).
+- **Aceptación humana `T036` (`specs/036-venta-fraccionada/acceptance.md`):** **ACEPTADO** por Andre el `2026-12-09` en copia local aislada (`3001/5174`, `FAR001`/`FAR002`/cliente; copia apagada y eliminada al cerrar). Validados: importación con avisos, inventario desglosado, edición manual, mínimo por unidad, búsqueda con opciones de ambas farmacias, reserva de blíster, entrega con descuento exacto y FarmaIA.
 - **Aprobación `036c` registrada (`specs/036-venta-fraccionada/approval.md`):** Andre aprobó Etapa `036c` con los 2 SQL verificados por SHA-256 (LF): `backend/migrations/f03/005_public_search_fractional.sql` (`2BCA4B54…38EFE`) y `backend/migrations/f07/013_search_fractional_location.sql` (`D5FC654A…37F01`), registradas en `scripts/db/migrate-all.mjs` (**82 migraciones**).
 - **Implementación `036c` (`T017`–`T035`):** reservas por nivel (`ENVASE`/`FRACCION`/`UNIDAD`, `f04.reserve_stock_level`, idempotencia con `saleLevel`, precio congelado), búsqueda pública fraccionada + caché Redis `farmafind:f03:v4:` + `GET /busquedas/ofertas/:pharmacyId/:medicationId/opciones`, comparación de FarmaIA ordenada por `precioUnitarioRefCentavos` (sin tocar `fichas-aprobadas.json`, `clinical-policy.ts` ni `ficha-safety-linter.ts`) y pantallas en español sencillo (importación con avisos no bloqueantes, inventario desglosado, edición manual, mínimo por farmacia, tarjetas de búsqueda, selector de nivel en reservas y tarjetas de FarmaIA).
 - **Verificación real (`specs/036-venta-fraccionada/evidence.md`):** `npm run check` OK (`387` archivos JS + TS estricto), `check:architecture --integrated` `0` violaciones, `npm run build` OK, contratos OpenAPI 4/4 OK, `f02:unit` **35/35**, `f03:unit` **37/37**, `f04:unit+api` **73/73**, FarmaIA Spec 035 (`f061:unit+api`) **189/189**, frontend unitario completo **70/70 archivos (354/354 pruebas)**, RLS + concurrencia multinivel + guardia `T014b` + actualización `77 -> 82` + regresión Spec 034/F02.2/F03/F04 en PG 18.6 efímero **8/8 archivos (39/39 pruebas, 0 omitidas)**, y E2E Playwright aislado en `3001/5174` con Redis efímero propio (`16389`) **1/1 pasado (`30.7 s`, 82 migraciones, Gate 6 = `0`)**.
-- **Pendiente (sin despliegue a producción):** aceptación humana `T036` de Andre, repetir ensayo `T015` sobre un `pg_dump` fresco de producción (Lightsail) en base efímera (incluyendo suspensión de farmacia de prueba con reservas activas) y autorización aparte para el despliegue conjunto `036b + 036c`.
+- **Ensayo `T015` sobre respaldo fresco de producción (`2026-12-09`, solo lectura en producción):** `pg_dump -Fc` (`1 113 406` bytes, SHA-256 `69ABDF2F…087C996`, `1 283` TOC, fuera del repo) restaurado en PG 18.6 efímero (`ff_migrator` no-superusuario). `--dry-run` mostró exactamente 5 pendientes (`f02/011`, `f03/005`, `f04/012`, `f07/013`, `f025/020`) y 5 TEST excluidas; aplicación con **Gate 6 = `0`** (72 funciones), **5/5 aserciones = `0` diff** (`FARMA_7` + `FARMA YES`, `1 100` filas, `73 989` envases -> `3 290 567` u. base, `1` comprometido -> `20` u. base) y suspensión de farmacia de prueba liberando `210 -> 0` u. base con `500` físico intacto. Base efímera destruida.
+- **Pendiente (sin despliegue a producción):** autorización expresa de Andre para ejecutar el despliegue conjunto `036b + 036c` en Lightsail.
 
 ### Resumen histórico Etapa `036b` (PR #53, `b2daf50`) · 2026-12-09
 
@@ -130,7 +131,7 @@
 | 029 F09.0 BD producción | ✔ 2026-11-29 | ✔ D-01..08 (6 SQL aprobados) | ✔ 2026-11-29 | ✔ 13/13 | — | ✔ Etapa 2A+2B | — | ✔ ACEPTO 2026-11-29 (#30) |
 | 034 Importación directa | ✔ 034a+034b | ✔ D-01..04 | ✔ 034a+034b | 27/29 (prod. pend.) | — | ✔ 034a+034b | — | 034a ACEPTADO · 034b en PR/CI |
 | 035 FarmaIA fichas | ✔ 2026-12-08 | ✔ D-01..04=A, D-05=B | ✔ 2026-12-08 | 23/24 (acept. y prod. pend.) | — | ✔ Etapa 2 (0 SQL) | — | PR/CI en curso (prod. pend.) |
-| 036 Venta fraccionada | ✔ 036a rev.2 | ✔ D-01..05=A | ✔ 036a rev.2 | 37/38 (`036b`+`036c` ✔; `T036` pend.) | — | ✔ `036b` (#53) + `036c` | — | `T036` y prod. pend. |
+| 036 Venta fraccionada | ✔ 036a rev.2 | ✔ D-01..05=A | ✔ 036a rev.2 | 38/38 (`036b`+`036c`+`T036` ✔) | — | ✔ `036b` (#53) + `036c` (#54) | — | ✔ ACEPTADO 2026-12-09 (prod. pend.) |
 
 ## Estado de las funcionalidades
 | Fase | Estado |
