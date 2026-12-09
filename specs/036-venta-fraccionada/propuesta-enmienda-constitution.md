@@ -1,6 +1,6 @@
 # Propuesta de enmienda constitucional: Venta por envase, fracción y unidad
 
-**Estado**: APROBADA por Andre el 2026-12-09 (`D-05 = A`), **aún NO aplicada** en `.specify/memory/constitution.md` (se aplicará en `T001` al autorizarse el inicio de la etapa `036b`).  
+**Estado**: RATIFICADA Y APLICADA en `.specify/memory/constitution.md` (`v3.2.0`, 2026-12-09, aprobación de Andre sobre `49ae483`).  
 **Fecha**: 2026-12-09 (America/Lima).  
 **Origen**: Alcance aprobado por Andre para `specs/036-venta-fraccionada` («Venta por envase, fracción y unidad»).  
 **Versión candidata**: **3.2.0** (MINOR — ampliación normativa compatible; no retira ni contradice ningún principio de `v3.1.0`).
