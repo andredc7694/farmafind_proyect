@@ -1,6 +1,12 @@
 import { catalogKey, type MedicationReference } from '../../medicamentos/contracts/reference.js';
 import { dosageForm, normalizeDosageFormInput, type DosageForm } from '../../medicamentos/contracts/dosage-form.js';
 import { formatDosageFormLabel } from '../../medicamentos/contracts/display.js';
+import {
+  DEFAULT_MIN_UNIT_PRICE_CENTS,
+  evaluateFractionalSaleConfig,
+  MAX_PACK_UNITS,
+  type NonBlockingWarning,
+} from '../../medicamentos/contracts/fractional-rules.js';
 import { detectColumns, type AnyDetectableField, type RequiredDetectableField } from './column-detector.js';
 
 export interface ParsedInventoryFile {
@@ -44,6 +50,10 @@ export interface ImportMapping {
   readonly principioActivo?: string;
   readonly unidadesPorEnvase?: string;
   readonly moneda?: string;
+  readonly unidadesPorFraccion?: string;
+  readonly precioFraccion?: string;
+  readonly precioUnidad?: string;
+  readonly unidadesSueltas?: string;
 }
 
 export interface PreviewRowProduct {
@@ -64,6 +74,13 @@ export interface ReconciledImportRow {
   readonly medicationId: string | null;
   readonly priceCents: number | null;
   readonly physicalQuantity: number | null;
+  readonly unidadesPorEnvase?: number;
+  readonly unidadesPorFraccion?: number | null;
+  readonly precioFraccionCentavos?: number | null;
+  readonly precioUnidadCentavos?: number | null;
+  readonly unidadPublicada?: boolean;
+  readonly stockTexto?: string | null;
+  readonly avisos?: readonly NonBlockingWarning[];
   readonly errorCode: string | null;
   readonly incidents?: readonly ImportIncident[];
   /** Solo en la respuesta de la vista previa (no se persiste): lo que el propio usuario envió. */
@@ -245,7 +262,8 @@ function optionalCell(raw: string | undefined): string {
 }
 
 export function reconcileImportRows(parsed: ParsedInventoryFile, mapping: ImportMapping,
-  catalog: readonly MedicationReference[], pharmacyId: string): readonly ReconciledImportRow[] {
+  catalog: readonly MedicationReference[], pharmacyId: string,
+  minUnitPriceCents = DEFAULT_MIN_UNIT_PRICE_CENTS): readonly ReconciledImportRow[] {
   const headers = parsed.headers.map(normalizedHeader);
   if (new Set(headers).size !== headers.length) throw new Error('Encabezados duplicados');
   const required = ['nombre', 'precioReferencial', 'cantidadFisica'] as const;
@@ -261,11 +279,13 @@ export function reconcileImportRows(parsed: ParsedInventoryFile, mapping: Import
   const optionalKeys = [
     'concentracion', 'presentacion', 'clasificacion',
     'codigo', 'laboratorio', 'marca', 'formaFarmaceutica', 'principioActivo', 'unidadesPorEnvase', 'moneda',
+    'unidadesPorFraccion', 'precioFraccion', 'precioUnidad', 'unidadesSueltas',
   ] as const;
   const optIndexes: Record<(typeof optionalKeys)[number], number> = {
     concentracion: -1, presentacion: -1, clasificacion: -1,
     codigo: -1, laboratorio: -1, marca: -1, formaFarmaceutica: -1, principioActivo: -1,
     unidadesPorEnvase: -1, moneda: -1,
+    unidadesPorFraccion: -1, precioFraccion: -1, precioUnidad: -1, unidadesSueltas: -1,
   };
   for (const field of optionalKeys) {
     const colName = mapping[field];
@@ -304,6 +324,10 @@ export function reconcileImportRows(parsed: ParsedInventoryFile, mapping: Import
     const rawIngredient = optIndexes.principioActivo >= 0 ? optionalCell(row[optIndexes.principioActivo]) : '';
     const rawUnits = optIndexes.unidadesPorEnvase >= 0 ? optionalCell(row[optIndexes.unidadesPorEnvase]) : '';
     const rawCurrency = optIndexes.moneda >= 0 ? cleanTextCell(row[optIndexes.moneda]) : '';
+    const rawFracUnits = optIndexes.unidadesPorFraccion >= 0 ? optionalCell(row[optIndexes.unidadesPorFraccion]) : '';
+    const rawFracPrice = optIndexes.precioFraccion >= 0 ? optionalCell(row[optIndexes.precioFraccion]) : '';
+    const rawUnitPrice = optIndexes.precioUnidad >= 0 ? optionalCell(row[optIndexes.precioUnidad]) : '';
+    const rawLooseUnits = optIndexes.unidadesSueltas >= 0 ? optionalCell(row[optIndexes.unidadesSueltas]) : '';
     const hasFormColumn = optIndexes.formaFarmaceutica >= 0;
     const rawFormCell = hasFormColumn ? cleanTextCell(row[optIndexes.formaFarmaceutica]) : '';
 
@@ -372,11 +396,38 @@ export function reconcileImportRows(parsed: ParsedInventoryFile, mapping: Import
     if (key && !seenIdentity.has(key)) seenIdentity.set(key, line);
 
     const price = parsePriceCents(row[indexes.precioReferencial] ?? '');
-    const physical = quantity(row[indexes.cantidadFisica] ?? '');
+    const physicalEnvases = quantity(row[indexes.cantidadFisica] ?? '');
     if (price === null) incidents.push(incident(line, 'precioReferencial', mapping.precioReferencial,
       (row[indexes.precioReferencial] ?? '').trim() ? 'PRECIO_INVALIDO' : 'PRECIO_REQUERIDO'));
-    if (physical === null) incidents.push(incident(line, 'cantidadFisica', mapping.cantidadFisica,
+    if (physicalEnvases === null) incidents.push(incident(line, 'cantidadFisica', mapping.cantidadFisica,
       (row[indexes.cantidadFisica] ?? '').trim() ? 'CANTIDAD_INVALIDA' : 'CANTIDAD_REQUERIDA'));
+
+    const explicitPackUnits = rawUnits ? quantity(rawUnits) : null;
+    if (rawUnits && (explicitPackUnits === null || explicitPackUnits < 1 || explicitPackUnits > MAX_PACK_UNITS)) {
+      incidents.push(incident(line, 'unidadesPorEnvase', mapping.unidadesPorEnvase ?? mapping.cantidadFisica, 'CANTIDAD_INVALIDA'));
+      errorCode = 'VALOR_INVALIDO';
+    }
+    const parsedFracUnits = rawFracUnits ? quantity(rawFracUnits) : null;
+    if (rawFracUnits && (parsedFracUnits === null || parsedFracUnits > MAX_PACK_UNITS)) {
+      incidents.push(incident(line, 'unidadesPorFraccion', mapping.unidadesPorFraccion!, 'CANTIDAD_INVALIDA'));
+      errorCode = 'VALOR_INVALIDO';
+    }
+    const parsedFracPrice = rawFracPrice ? parsePriceCents(rawFracPrice) : null;
+    if (rawFracPrice && parsedFracPrice === null) {
+      incidents.push(incident(line, 'precioFraccion', mapping.precioFraccion!, 'PRECIO_INVALIDO'));
+      errorCode = 'VALOR_INVALIDO';
+    }
+    const parsedUnitPrice = rawUnitPrice ? parsePriceCents(rawUnitPrice) : null;
+    if (rawUnitPrice && parsedUnitPrice === null) {
+      incidents.push(incident(line, 'precioUnidad', mapping.precioUnidad!, 'PRECIO_INVALIDO'));
+      errorCode = 'VALOR_INVALIDO';
+    }
+    const parsedLoose = rawLooseUnits ? quantity(rawLooseUnits) : null;
+    if (rawLooseUnits && parsedLoose === null) {
+      incidents.push(incident(line, 'unidadesSueltas', mapping.unidadesSueltas!, 'CANTIDAD_INVALIDA'));
+      errorCode = 'VALOR_INVALIDO';
+    }
+
     if (optIndexes.moneda >= 0 && normalizeCurrency(rawCurrency) === 'INVALID') {
       errorCode = 'VALOR_INVALIDO';
       incidents.push({
@@ -387,7 +438,47 @@ export function reconcileImportRows(parsed: ParsedInventoryFile, mapping: Import
         supportCode: 'IMP34-MONEDA_NO_ADMITIDA',
       });
     }
-    if (price === null || physical === null) errorCode = 'VALOR_INVALIDO';
+    if (price === null || physicalEnvases === null) errorCode = 'VALOR_INVALIDO';
+
+    const matchedRef = medicationId ? (catalogByKey.get(key)?.[0] ?? null) : null;
+    const effectiveForm: DosageForm | '' = (matchedRef?.dosageForm ?? resolvedForm) || '';
+    const effectivePresentation = matchedRef?.presentation || rawPres;
+    let physicalBase: number | null = physicalEnvases;
+    let unidadesPorEnvase = 1;
+    let unidadesPorFraccion: number | null = null;
+    let precioFraccionCentavos: number | null = null;
+    let precioUnidadCentavos: number | null = null;
+    let unidadPublicada = false;
+    let stockTexto: string | null = null;
+    let avisos: readonly NonBlockingWarning[] = [];
+
+    if (price !== null && physicalEnvases !== null && errorCode !== 'VALOR_INVALIDO') {
+      const evaluated = evaluateFractionalSaleConfig({
+        forma: effectiveForm,
+        presentacion: effectivePresentation,
+        envasePriceCents: price,
+        explicitPackUnits,
+        fractionUnits: parsedFracUnits,
+        fractionPriceCents: parsedFracPrice,
+        unitPriceCents: parsedUnitPrice,
+        stockEnvases: physicalEnvases,
+        looseUnits: parsedLoose,
+        minUnitPriceCents,
+      });
+      unidadesPorEnvase = evaluated.unidadesPorEnvase;
+      unidadesPorFraccion = evaluated.unidadesPorFraccion;
+      precioFraccionCentavos = evaluated.precioFraccionCentavos;
+      precioUnidadCentavos = evaluated.precioUnidadCentavos;
+      unidadPublicada = evaluated.unidadPublicada;
+      physicalBase = evaluated.cantidadFisicaBase;
+      stockTexto = evaluated.stockTexto;
+      avisos = evaluated.avisos;
+      if (physicalBase === null) {
+        incidents.push(incident(line, 'cantidadFisica', mapping.cantidadFisica, 'CANTIDAD_INVALIDA'));
+        errorCode = 'VALOR_INVALIDO';
+      }
+    }
+
     if (declaredPharmacy >= 0 && row[declaredPharmacy].trim() !== pharmacyId) {
       errorCode = 'FARMACIA_AJENA';
       incidents.push(incident(line, 'farmaciaId', mapping.farmaciaId ?? 'farmacia_id', errorCode));
@@ -401,13 +492,16 @@ export function reconcileImportRows(parsed: ParsedInventoryFile, mapping: Import
       const field = reqField ?? optField;
       if (!field) continue;
       const colLabel = reqField ? mapping[reqField] : mapping[optField!]!;
-      const code = field === 'precioReferencial' ? 'PRECIO_INVALIDO' : field === 'cantidadFisica' ? 'CANTIDAD_INVALIDA' : 'REFERENCIA_INVALIDA';
+      const code = field === 'precioReferencial' || field === 'precioFraccion' || field === 'precioUnidad'
+        ? 'PRECIO_INVALIDO'
+        : field === 'cantidadFisica' || field === 'unidadesSueltas' || field === 'unidadesPorFraccion' || field === 'unidadesPorEnvase'
+        ? 'CANTIDAD_INVALIDA' : 'REFERENCIA_INVALIDA';
       const detail: ImportIncident = { line, field, column: colLabel, code, title: 'Celda no admitida',
         cause: `Hoja «${issue.sheet}», celda ${issue.address}: contiene ${issue.kind}`,
         action: 'Escribe ese valor como texto o número y vuelve a cargar el archivo', supportCode: `IMP-${code}` };
       const same = incidents.findIndex(item => item.field === field);
       if (same >= 0) incidents.splice(same, 1, detail); else incidents.push(detail);
-      errorCode = field === 'precioReferencial' || field === 'cantidadFisica' ? 'VALOR_INVALIDO' : 'REFERENCIA_INVALIDA';
+      errorCode = code === 'REFERENCIA_INVALIDA' ? 'REFERENCIA_INVALIDA' : 'VALOR_INVALIDO';
     }
 
     const producto: PreviewRowProduct = {
@@ -419,6 +513,10 @@ export function reconcileImportRows(parsed: ParsedInventoryFile, mapping: Import
       ...(rawIngredient ? { principioActivo: rawIngredient } : {}),
       ...(avisoForma ? { avisoForma } : {}),
     };
-    return { line, medicationId, priceCents: price, physicalQuantity: physical, errorCode, incidents, producto };
+    return {
+      line, medicationId, priceCents: price, physicalQuantity: physicalBase,
+      unidadesPorEnvase, unidadesPorFraccion, precioFraccionCentavos, precioUnidadCentavos,
+      unidadPublicada, stockTexto, avisos, errorCode, incidents, producto,
+    };
   });
 }

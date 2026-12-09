@@ -14,6 +14,8 @@ const files = mode === 'unit' ? [
   'backend/tests/inventory/import-preview.test.ts',
   'backend/tests/inventory/import-confirm.test.ts',
   'backend/tests/inventory/direct-import.unit.test.ts',
+  'backend/tests/inventario/fractional-rules.unit.test.ts',
+  'backend/tests/inventario/fractional-import.unit.test.ts',
 ] : [
   'backend/tests/inventory/rls-foundation.test.ts',
   'backend/tests/inventory/direct-import.rls.test.ts',

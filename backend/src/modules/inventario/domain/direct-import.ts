@@ -1,6 +1,13 @@
 import { catalogKey } from '../../medicamentos/contracts/reference.js';
 import { dosageForm, normalizeDosageFormInput, type DosageForm } from '../../medicamentos/contracts/dosage-form.js';
 import {
+  DEFAULT_MIN_UNIT_PRICE_CENTS,
+  evaluateFractionalSaleConfig,
+  formatBaseStock,
+  MAX_PACK_UNITS,
+  type NonBlockingWarning,
+} from '../../medicamentos/contracts/fractional-rules.js';
+import {
   composePresentation,
   DEFAULT_CLASSIFICATION,
   normalizeCurrency,
@@ -26,6 +33,10 @@ export interface DirectInventorySnapshot {
   readonly priceCents: number;
   readonly physicalQuantity: number;
   readonly committedQuantity: number;
+  readonly unidadesPorEnvase?: number;
+  readonly unidadesPorFraccion?: number | null;
+  readonly precioFraccionCentavos?: number | null;
+  readonly precioUnidadCentavos?: number | null;
 }
 
 export interface DirectImportProductPayload {
@@ -52,8 +63,15 @@ export interface DirectImportClassifiedRow {
   readonly medicamentoId: string | null;
   readonly producto: DirectImportProductPayload;
   readonly precioCentavos: number | null;
+  readonly precioFraccionCentavos: number | null;
+  readonly precioUnidadCentavos: number | null;
+  readonly unidadPublicada: boolean;
+  readonly unidadesPorEnvase: number;
+  readonly unidadesPorFraccion: number | null;
   readonly cantidadFisica: number | null;
   readonly cantidadComprometida: number | null;
+  readonly stockTexto: string | null;
+  readonly avisos: readonly NonBlockingWarning[];
   readonly incidents: readonly ImportIncident[];
 }
 
@@ -66,6 +84,7 @@ export interface DirectImportSummary {
   readonly conflictosReserva: number;
   readonly porCompletar: number;
   readonly nuevosEnCatalogo: number;
+  readonly filasConAvisos: number;
 }
 
 export interface DirectImportPlan {
@@ -134,7 +153,8 @@ export function classifyDirectImportRows(
   mapping: ImportMapping,
   catalog: readonly DirectCatalogItem[],
   inventoryByMedicationId: ReadonlyMap<string, DirectInventorySnapshot>,
-  pharmacyId: string
+  pharmacyId: string,
+  minUnitPriceCents = DEFAULT_MIN_UNIT_PRICE_CENTS
 ): DirectImportPlan {
   const headers = parsed.headers.map(normalizedHeader);
   if (new Set(headers).size !== headers.length) throw new Error('Encabezados duplicados');
@@ -158,11 +178,13 @@ export function classifyDirectImportRows(
     'concentracion', 'presentacion', 'clasificacion',
     'codigo', 'laboratorio', 'marca', 'formaFarmaceutica',
     'principioActivo', 'unidadesPorEnvase', 'moneda',
+    'unidadesPorFraccion', 'precioFraccion', 'precioUnidad', 'unidadesSueltas',
   ] as const;
   const optIndexes: Record<(typeof optionalKeys)[number], number> = {
     concentracion: -1, presentacion: -1, clasificacion: -1,
     codigo: -1, laboratorio: -1, marca: -1, formaFarmaceutica: -1,
     principioActivo: -1, unidadesPorEnvase: -1, moneda: -1,
+    unidadesPorFraccion: -1, precioFraccion: -1, precioUnidad: -1, unidadesSueltas: -1,
   };
   for (const field of optionalKeys) {
     const colName = mapping[field];
@@ -190,6 +212,7 @@ export function classifyDirectImportRows(
   let excluidas = 0;
   let conflictosReserva = 0;
   let porCompletarCount = 0;
+  let filasConAvisos = 0;
 
   const filas: DirectImportClassifiedRow[] = parsed.rows.map((row, index) => {
     const line = parsed.sourceLines?.[index] ?? index + 2;
@@ -207,6 +230,10 @@ export function classifyDirectImportRows(
     const rawIngredient = optIndexes.principioActivo >= 0 ? optionalCell(row[optIndexes.principioActivo]) : '';
     const rawUnits = optIndexes.unidadesPorEnvase >= 0 ? optionalCell(row[optIndexes.unidadesPorEnvase]) : '';
     const rawCurrency = optIndexes.moneda >= 0 ? cleanTextCell(row[optIndexes.moneda]) : '';
+    const rawFracUnits = optIndexes.unidadesPorFraccion >= 0 ? optionalCell(row[optIndexes.unidadesPorFraccion]) : '';
+    const rawFracPrice = optIndexes.precioFraccion >= 0 ? optionalCell(row[optIndexes.precioFraccion]) : '';
+    const rawUnitPrice = optIndexes.precioUnidad >= 0 ? optionalCell(row[optIndexes.precioUnidad]) : '';
+    const rawLooseUnits = optIndexes.unidadesSueltas >= 0 ? optionalCell(row[optIndexes.unidadesSueltas]) : '';
     const hasFormColumn = optIndexes.formaFarmaceutica >= 0;
     const rawFormCell = hasFormColumn ? cleanTextCell(row[optIndexes.formaFarmaceutica]) : '';
 
@@ -248,13 +275,15 @@ export function classifyDirectImportRows(
       const field = reqField ?? optField;
       if (!field) continue;
       const colLabel = reqField ? mapping[reqField] : mapping[optField!]!;
-      const code = field === 'precioReferencial' ? 'PRECIO_INVALIDO'
-        : field === 'cantidadFisica' ? 'CANTIDAD_INVALIDA' : 'REFERENCIA_INVALIDA';
+      const code = field === 'precioReferencial' || field === 'precioFraccion' || field === 'precioUnidad'
+        ? 'PRECIO_INVALIDO'
+        : field === 'cantidadFisica' || field === 'unidadesSueltas' || field === 'unidadesPorFraccion' || field === 'unidadesPorEnvase'
+        ? 'CANTIDAD_INVALIDA' : 'REFERENCIA_INVALIDA';
       const cause = `Hoja «${issue.sheet}», celda ${issue.address}: contiene ${issue.kind}`;
       reasons.push(cause);
       incidents.push(incident(line, field, colLabel, code, 'Celda no admitida', cause,
         'Escribe el valor como texto o número y vuelve a subir el archivo'));
-      errorCode = field === 'precioReferencial' || field === 'cantidadFisica' ? 'VALOR_INVALIDO' : 'REFERENCIA_INVALIDA';
+      errorCode = code === 'REFERENCIA_INVALIDA' ? 'REFERENCIA_INVALIDA' : 'VALOR_INVALIDO';
     }
 
     // Validación de identidad de producto
@@ -297,9 +326,9 @@ export function classifyDirectImportRows(
     if (normalizedCode && !seenCode.has(normalizedCode)) seenCode.set(normalizedCode, line);
     if (key && !seenIdentity.has(key)) seenIdentity.set(key, line);
 
-    // Validación de precio, stock, moneda y farmacia declarada
+    // Validación de precio envase, stock envases, columnas fraccionadas opcionales, moneda y farmacia declarada
     const price = parsePriceCents(row[indexes.precioReferencial] ?? '');
-    const physical = parseQuantity(row[indexes.cantidadFisica] ?? '');
+    const physicalEnvases = parseQuantity(row[indexes.cantidadFisica] ?? '');
     if (price === null) {
       const empty = !(row[indexes.precioReferencial] ?? '').trim();
       const code = empty ? 'PRECIO_REQUERIDO' : 'PRECIO_INVALIDO';
@@ -309,7 +338,7 @@ export function classifyDirectImportRows(
         empty ? 'Falta el precio' : 'Precio inválido', cause, 'Ingresa un precio válido en soles'));
       errorCode = errorCode ?? 'VALOR_INVALIDO';
     }
-    if (physical === null) {
+    if (physicalEnvases === null) {
       const empty = !(row[indexes.cantidadFisica] ?? '').trim();
       const code = empty ? 'CANTIDAD_REQUERIDA' : 'CANTIDAD_INVALIDA';
       const cause = empty ? 'Falta el stock' : 'Stock con formato o rango inválido';
@@ -318,6 +347,48 @@ export function classifyDirectImportRows(
         empty ? 'Falta la cantidad' : 'Cantidad inválida', cause, 'Ingresa un entero mayor o igual a 0'));
       errorCode = errorCode ?? 'VALOR_INVALIDO';
     }
+
+    const explicitPackUnits = rawUnits ? parseQuantity(rawUnits) : null;
+    if (rawUnits && (explicitPackUnits === null || explicitPackUnits < 1 || explicitPackUnits > MAX_PACK_UNITS)) {
+      const cause = `Unidades por envase inválidas: «${rawUnits}»`;
+      reasons.push(cause);
+      incidents.push(incident(line, 'unidadesPorEnvase', mapping.unidadesPorEnvase!, 'CANTIDAD_INVALIDA',
+        'Unidades por envase inválidas', cause, 'Ingresa un entero entre 1 y 100000'));
+      errorCode = errorCode ?? 'VALOR_INVALIDO';
+    }
+    const parsedFracUnits = rawFracUnits ? parseQuantity(rawFracUnits) : null;
+    if (rawFracUnits && (parsedFracUnits === null || parsedFracUnits > MAX_PACK_UNITS)) {
+      const cause = `Unidades por fracción inválidas: «${rawFracUnits}»`;
+      reasons.push(cause);
+      incidents.push(incident(line, 'unidadesPorFraccion', mapping.unidadesPorFraccion!, 'CANTIDAD_INVALIDA',
+        'Unidades por fracción inválidas', cause, 'Ingresa un entero entre 2 y 100000 o déjalo vacío'));
+      errorCode = errorCode ?? 'VALOR_INVALIDO';
+    }
+    const parsedFracPrice = rawFracPrice ? parsePriceCents(rawFracPrice) : null;
+    if (rawFracPrice && parsedFracPrice === null) {
+      const cause = `Precio de fracción inválido: «${rawFracPrice}»`;
+      reasons.push(cause);
+      incidents.push(incident(line, 'precioFraccion', mapping.precioFraccion!, 'PRECIO_INVALIDO',
+        'Precio de fracción inválido', cause, 'Ingresa un precio válido en soles o déjalo vacío'));
+      errorCode = errorCode ?? 'VALOR_INVALIDO';
+    }
+    const parsedUnitPrice = rawUnitPrice ? parsePriceCents(rawUnitPrice) : null;
+    if (rawUnitPrice && parsedUnitPrice === null) {
+      const cause = `Precio por unidad inválido: «${rawUnitPrice}»`;
+      reasons.push(cause);
+      incidents.push(incident(line, 'precioUnidad', mapping.precioUnidad!, 'PRECIO_INVALIDO',
+        'Precio por unidad inválido', cause, 'Ingresa un precio válido en soles o déjalo vacío'));
+      errorCode = errorCode ?? 'VALOR_INVALIDO';
+    }
+    const parsedLoose = rawLooseUnits ? parseQuantity(rawLooseUnits) : null;
+    if (rawLooseUnits && parsedLoose === null) {
+      const cause = `Unidades sueltas en stock inválidas: «${rawLooseUnits}»`;
+      reasons.push(cause);
+      incidents.push(incident(line, 'unidadesSueltas', mapping.unidadesSueltas!, 'CANTIDAD_INVALIDA',
+        'Unidades sueltas inválidas', cause, 'Ingresa un entero mayor o igual a 0 o déjalo vacío'));
+      errorCode = errorCode ?? 'VALOR_INVALIDO';
+    }
+
     if (optIndexes.moneda >= 0 && normalizeCurrency(rawCurrency) === 'INVALID') {
       const cause = `Moneda no admitida: «${rawCurrency}» (solo se acepta PEN / S/)`;
       reasons.push(cause);
@@ -341,6 +412,51 @@ export function classifyDirectImportRows(
       errorCode = errorCode ?? 'REFERENCIA_INVALIDA';
     }
 
+    let evaluated = {
+      unidadesPorEnvase: 1,
+      unidadesPorFraccion: null as number | null,
+      precioFraccionCentavos: null as number | null,
+      precioUnidadCentavos: null as number | null,
+      unidadPublicada: false,
+      cantidadFisicaBase: physicalEnvases as number | null,
+      stockTexto: null as string | null,
+      avisos: [] as readonly NonBlockingWarning[],
+    };
+    if (!errorCode && price !== null && physicalEnvases !== null) {
+      evaluated = evaluateFractionalSaleConfig({
+        forma: resolvedForm,
+        presentacion: rawPres,
+        envasePriceCents: price,
+        explicitPackUnits,
+        fractionUnits: parsedFracUnits,
+        fractionPriceCents: parsedFracPrice,
+        unitPriceCents: parsedUnitPrice,
+        stockEnvases: physicalEnvases,
+        looseUnits: parsedLoose,
+        minUnitPriceCents,
+      });
+      if (evaluated.cantidadFisicaBase === null) {
+        const cause = 'El stock convertido a unidades base excede el límite entero permitido';
+        reasons.push(cause);
+        incidents.push(incident(line, 'cantidadFisica', mapping.cantidadFisica, 'CANTIDAD_INVALIDA',
+          'Stock fuera de rango', cause, 'Reduce el stock o verifica las unidades por envase'));
+        errorCode = 'VALOR_INVALIDO';
+      }
+    }
+
+    const physical = evaluated.cantidadFisicaBase;
+    const baseRow = {
+      precioCentavos: price,
+      precioFraccionCentavos: evaluated.precioFraccionCentavos,
+      precioUnidadCentavos: evaluated.precioUnidadCentavos,
+      unidadPublicada: evaluated.unidadPublicada,
+      unidadesPorEnvase: evaluated.unidadesPorEnvase,
+      unidadesPorFraccion: evaluated.unidadesPorFraccion,
+      cantidadFisica: physical,
+      stockTexto: evaluated.stockTexto,
+      avisos: evaluated.avisos,
+    };
+
     if (errorCode) {
       excluidas += 1;
       return {
@@ -354,8 +470,7 @@ export function classifyDirectImportRows(
         isReservationConflict: false,
         medicamentoId: null,
         producto,
-        precioCentavos: price,
-        cantidadFisica: physical,
+        ...baseRow,
         cantidadComprometida: null,
         incidents,
       };
@@ -382,8 +497,7 @@ export function classifyDirectImportRows(
         isReservationConflict: false,
         medicamentoId: inactiveMatch.id,
         producto,
-        precioCentavos: price,
-        cantidadFisica: physical,
+        ...baseRow,
         cantidadComprometida: null,
         incidents,
       };
@@ -405,8 +519,7 @@ export function classifyDirectImportRows(
         isReservationConflict: false,
         medicamentoId: null,
         producto,
-        precioCentavos: price,
-        cantidadFisica: physical,
+        ...baseRow,
         cantidadComprometida: null,
         incidents,
       };
@@ -423,7 +536,9 @@ export function classifyDirectImportRows(
         if (physical! < inv.committedQuantity) {
           excluidas += 1;
           conflictosReserva += 1;
-          const cause = `Stock del archivo (${physical}) menor al reservado (${inv.committedQuantity}); esta fila no se modificará`;
+          const fileStockLabel = formatBaseStock(physical!, evaluated.unidadesPorEnvase, resolvedForm);
+          const committedLabel = formatBaseStock(inv.committedQuantity, inv.unidadesPorEnvase ?? evaluated.unidadesPorEnvase, resolvedForm);
+          const cause = `Stock del archivo (${fileStockLabel}) menor al reservado (${committedLabel}); esta fila no se modificará`;
           incidents.push(incident(line, 'cantidadFisica', mapping.cantidadFisica, 'CONFLICTO_RESERVA',
             'Conflicto con reservas activas', cause, 'Ajusta el stock por encima de lo reservado o atiende las reservas primero'));
           return {
@@ -437,15 +552,23 @@ export function classifyDirectImportRows(
             isReservationConflict: true,
             medicamentoId: existing.id,
             producto,
-            precioCentavos: price,
-            cantidadFisica: physical,
+            ...baseRow,
             cantidadComprometida: inv.committedQuantity,
             incidents,
           };
         }
 
+        if (evaluated.avisos.length > 0) filasConAvisos += 1;
         if (incomplete) porCompletarCount += 1;
-        if (inv.priceCents === price && inv.physicalQuantity === physical) {
+        const unchanged =
+          inv.priceCents === price &&
+          inv.physicalQuantity === physical &&
+          (inv.unidadesPorEnvase ?? 1) === evaluated.unidadesPorEnvase &&
+          (inv.unidadesPorFraccion ?? null) === evaluated.unidadesPorFraccion &&
+          (inv.precioFraccionCentavos ?? null) === evaluated.precioFraccionCentavos &&
+          (inv.precioUnidadCentavos ?? null) === evaluated.precioUnidadCentavos;
+
+        if (unchanged) {
           sinCambios += 1;
           return {
             fila: line,
@@ -458,8 +581,7 @@ export function classifyDirectImportRows(
             isReservationConflict: false,
             medicamentoId: existing.id,
             producto,
-            precioCentavos: price,
-            cantidadFisica: physical,
+            ...baseRow,
             cantidadComprometida: inv.committedQuantity,
             incidents,
           };
@@ -477,14 +599,14 @@ export function classifyDirectImportRows(
           isReservationConflict: false,
           medicamentoId: existing.id,
           producto,
-          precioCentavos: price,
-          cantidadFisica: physical,
+          ...baseRow,
           cantidadComprometida: inv.committedQuantity,
           incidents,
         };
       }
 
       // Existe en catálogo pero es nuevo en el inventario de esta farmacia
+      if (evaluated.avisos.length > 0) filasConAvisos += 1;
       if (incomplete) porCompletarCount += 1;
       nuevos += 1;
       return {
@@ -498,8 +620,7 @@ export function classifyDirectImportRows(
         isReservationConflict: false,
         medicamentoId: existing.id,
         producto,
-        precioCentavos: price,
-        cantidadFisica: physical,
+        ...baseRow,
         cantidadComprometida: 0,
         incidents,
       };
@@ -508,6 +629,7 @@ export function classifyDirectImportRows(
     // Producto nuevo en el catálogo y en el inventario
     newCatalogKeys.add(key);
     const incomplete = !hasValidIngredient;
+    if (evaluated.avisos.length > 0) filasConAvisos += 1;
     if (incomplete) porCompletarCount += 1;
     nuevos += 1;
     return {
@@ -521,8 +643,7 @@ export function classifyDirectImportRows(
       isReservationConflict: false,
       medicamentoId: null,
       producto,
-      precioCentavos: price,
-      cantidadFisica: physical,
+      ...baseRow,
       cantidadComprometida: 0,
       incidents,
     };
@@ -540,6 +661,7 @@ export function classifyDirectImportRows(
       conflictosReserva,
       porCompletar: porCompletarCount,
       nuevosEnCatalogo,
+      filasConAvisos,
     },
     requiereConfirmacionExclusiones: excluidas > 0,
     exceedsNewCatalogLimit: nuevosEnCatalogo > MAX_DIRECT_IMPORT_NEW_PRODUCTS,

@@ -194,10 +194,10 @@ group('Spec 034b · importación directa, aislamiento RLS, reservas, búsqueda p
       [existingMedId, untouchedMedId, reservedMedId]
     );
     await db.query(
-      `INSERT INTO f02.inventario(farmacia_id, medicamento_id, precio_centavos, cantidad_fisica, cantidad_comprometida, ultima_revision_at) VALUES
-       ($1, $2, 1000, 10, 0, now()),
-       ($1, $3, 2500, 40, 0, now()),
-       ($1, $4, 1800, 10, 6, now())`,
+      `INSERT INTO f02.inventario(farmacia_id, medicamento_id, precio_centavos, cantidad_fisica, cantidad_comprometida, unidades_por_envase, ultima_revision_at) VALUES
+       ($1, $2, 1000, 200, 0, 20, now()),
+       ($1, $3, 2500, 400, 0, 10, now()),
+       ($1, $4, 1800, 120, 72, 12, now())`,
       [phA, existingMedId, untouchedMedId, reservedMedId]
     );
   }, 60_000);
@@ -273,6 +273,7 @@ group('Spec 034b · importación directa, aislamiento RLS, reservas, búsqueda p
       conflictosReserva: 1,
       porCompletar: 1,
       nuevosEnCatalogo: 1,
+      filasConAvisos: 0,
     });
 
     const idemKey = `idem-direct-${hex(8)}`;
@@ -325,9 +326,9 @@ group('Spec 034b · importación directa, aislamiento RLS, reservas, búsqueda p
     );
     const byMed = new Map(invRes.rows.map(r => [String(r.medicamento_id), r]));
     expect(Number(byMed.get(existingMedId)?.precio_centavos)).toBe(1250);
-    expect(Number(byMed.get(existingMedId)?.cantidad_fisica)).toBe(18);
-    expect(Number(byMed.get(reservedMedId)?.cantidad_fisica)).toBe(10); // intacto!
-    expect(Number(byMed.get(untouchedMedId)?.cantidad_fisica)).toBe(40); // no incluido, intacto!
+    expect(Number(byMed.get(existingMedId)?.cantidad_fisica)).toBe(360); // 18 cajas x 20 unidades base
+    expect(Number(byMed.get(reservedMedId)?.cantidad_fisica)).toBe(120); // intacto (10 cajas x 12; 4 cajas=48 < 72 comprometidas)!
+    expect(Number(byMed.get(untouchedMedId)?.cantidad_fisica)).toBe(400); // no incluido, intacto!
 
     const movs = await db.query(
       `SELECT actor_usuario_id, motivo FROM f02.movimiento WHERE farmacia_id = $1 AND motivo = $2`,

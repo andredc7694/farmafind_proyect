@@ -1,5 +1,17 @@
 import { NO_INVENTORY_SEARCH_INVALIDATOR, type InventorySearchInvalidator, type InventoryUnitOfWork, type InventoryRow, type InventoryListRow } from './ports.js';
 
+export interface ManualReviewInput {
+  readonly priceCents: number;
+  readonly physicalQuantity?: number;
+  readonly envasesCompletos?: number;
+  readonly unidadesSueltas?: number;
+  readonly unidadesPorEnvase?: number;
+  readonly unidadesPorFraccion?: number | null;
+  readonly precioFraccionCentavos?: number | null;
+  readonly precioUnidadCentavos?: number | null;
+  readonly reason: string;
+}
+
 export class ManualInventory {
   constructor(private readonly transactions: InventoryUnitOfWork,
     private readonly searchInvalidator: InventorySearchInvalidator = NO_INVENTORY_SEARCH_INVALIDATOR) {}
@@ -19,10 +31,17 @@ export class ManualInventory {
   }
 
   async review(secret: string, pharmacyId: string, medicationId: string,
-    input: { readonly priceCents: number; readonly physicalQuantity: number; readonly reason: string }): Promise<InventoryRow> {
+    input: ManualReviewInput): Promise<InventoryRow> {
     const result = await this.transactions.run(secret, pharmacyId, 'inventory.write', async (ports, context) =>
       ports.inventory.review(medicationId, {
-        priceCents: input.priceCents, physicalQuantity: input.physicalQuantity,
+        priceCents: input.priceCents,
+        physicalQuantity: input.physicalQuantity ?? 0,
+        ...(input.envasesCompletos !== undefined ? { envasesCompletos: input.envasesCompletos } : {}),
+        ...(input.unidadesSueltas !== undefined ? { unidadesSueltas: input.unidadesSueltas } : {}),
+        ...(input.unidadesPorEnvase !== undefined ? { unidadesPorEnvase: input.unidadesPorEnvase } : {}),
+        ...(input.unidadesPorFraccion !== undefined ? { unidadesPorFraccion: input.unidadesPorFraccion } : {}),
+        ...(input.precioFraccionCentavos !== undefined ? { precioFraccionCentavos: input.precioFraccionCentavos } : {}),
+        ...(input.precioUnidadCentavos !== undefined ? { precioUnidadCentavos: input.precioUnidadCentavos } : {}),
         reason: input.reason, actorUserId: context.actorUserId, at: new Date().toISOString(),
       }));
     await this.searchInvalidator.invalidate();

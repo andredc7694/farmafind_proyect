@@ -25,7 +25,7 @@ const ALL_ALLOWED_FIELDS: readonly AnyDetectableField[] = [
  * Columnas cuyo contenido nunca se envía como muestras a un proveedor externo (D-01):
  * precio, cantidad/stock, moneda, farmacia, código, contacto o persona. Solo se envía el encabezado.
  */
-const HEADER_ONLY_KEYWORDS = /\b(?:precio|pvp|costo|importe|monto|valor|tarifa|subtotal|total|descuento|stock|cantidad|cant|existencia|existencias|saldo|inventario|unidades|moneda|divisa|currency|farmacia|sucursal|sede|local|codigo|cod|sku|ruc|dni|persona|cliente|paciente|usuario|vendedor|responsable|trabajador|contacto|telefono|celular|movil|whatsapp|correo|email|mail|direccion|domicilio)\b/i;
+const HEADER_ONLY_KEYWORDS = /\b(?:precio|pvp|costo|importe|monto|valor|tarifa|subtotal|total|descuento|stock|cantidad|cant|existencia|existencias|saldo|inventario|unidades|blister|tira|fraccion|suelt[ao]s?|moneda|divisa|currency|farmacia|sucursal|sede|local|codigo|cod|sku|ruc|dni|persona|cliente|paciente|usuario|vendedor|responsable|trabajador|contacto|telefono|celular|movil|whatsapp|correo|email|mail|direccion|domicilio)\b/i;
 
 const PII_PATTERN = /(?:[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|\b\+?\d[\d\s()-]{7,}\d\b|\b\d{8}\b|\b(?:10|20)\d{9}\b)/u;
 const NUMERIC_OR_PRICE_PATTERN = /^\s*(?:(?:s\/\.?|pen|usd|\$|€)\s*)?-?\d[\d.,\s]*(?:\s*(?:pen|usd|s\/\.?|sol(?:es)?))?\s*$/i;

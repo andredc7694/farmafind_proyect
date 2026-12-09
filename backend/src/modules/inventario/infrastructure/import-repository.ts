@@ -36,10 +36,13 @@ export class PgImportRepository {
     for (const row of rows) {
       await this.client.query(`INSERT INTO f02.importacion_fila
         (importacion_id,farmacia_id,actor_usuario_id,numero_fila,medicamento_id,
-         precio_centavos,cantidad_fisica,error_code)
-        VALUES($1,$2,$3,$4,$5,$6,$7,$8)`,
+         precio_centavos,cantidad_fisica,unidades_por_envase,unidades_por_fraccion,
+         precio_fraccion_centavos,precio_unidad_centavos,error_code)
+        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
       [id,this.pharmacyId,this.actorUserId,row.line,row.medicationId,
-        row.priceCents,row.physicalQuantity,row.errorCode]);
+        row.priceCents,row.physicalQuantity,row.unidadesPorEnvase ?? 1,
+        row.unidadesPorFraccion ?? null,row.precioFraccionCentavos ?? null,
+        row.precioUnidadCentavos ?? null,row.errorCode]);
       for (const [index, item] of (row.incidents ?? []).entries()) {
         await this.client.query(`INSERT INTO f02.importacion_incidencia
           (importacion_id,farmacia_id,actor_usuario_id,numero_fila,ordinal,
@@ -114,13 +117,18 @@ export class PgImportRepository {
   }
 
   async rows(id: string): Promise<readonly ReconciledImportRow[]> {
-    const result = await this.client.query(`SELECT numero_fila,medicamento_id,precio_centavos,cantidad_fisica,error_code
+    const result = await this.client.query(`SELECT numero_fila,medicamento_id,precio_centavos,cantidad_fisica,
+        unidades_por_envase,unidades_por_fraccion,precio_fraccion_centavos,precio_unidad_centavos,error_code
       FROM f02.importacion_fila WHERE importacion_id=$1 AND farmacia_id=$2 ORDER BY numero_fila`,
     [id, this.pharmacyId]);
     return result.rows.map(row => ({ line: Number(row.numero_fila),
       medicationId: row.medicamento_id === null ? null : String(row.medicamento_id),
       priceCents: row.precio_centavos === null ? null : Number(row.precio_centavos),
       physicalQuantity: row.cantidad_fisica === null ? null : Number(row.cantidad_fisica),
+      unidadesPorEnvase: row.unidades_por_envase === null || row.unidades_por_envase === undefined ? 1 : Number(row.unidades_por_envase),
+      unidadesPorFraccion: row.unidades_por_fraccion === null || row.unidades_por_fraccion === undefined ? null : Number(row.unidades_por_fraccion),
+      precioFraccionCentavos: row.precio_fraccion_centavos === null || row.precio_fraccion_centavos === undefined ? null : Number(row.precio_fraccion_centavos),
+      precioUnidadCentavos: row.precio_unidad_centavos === null || row.precio_unidad_centavos === undefined ? null : Number(row.precio_unidad_centavos),
       errorCode: row.error_code === null ? null : String(row.error_code) }));
   }
 

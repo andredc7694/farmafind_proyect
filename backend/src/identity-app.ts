@@ -32,6 +32,7 @@ import { PgCatalogProposalsRepository } from './modules/medicamentos/infrastruct
 import { createCatalogProposalsRouter } from './modules/medicamentos/presentation/catalog-proposals-router.js';
 import { PgInventoryTenantRunner } from './modules/inventario/infrastructure/tenant-unit-of-work.js';
 import { ManualInventory } from './modules/inventario/application/manual-review.js';
+import { PharmacySaleSettingsService } from './modules/inventario/application/sale-settings.js';
 import { createInventoryRouter } from './modules/inventario/presentation/inventory-router.js';
 import { PreviewImport } from './modules/inventario/application/preview-import.js';
 import { ConfirmImport } from './modules/inventario/application/confirm-import.js';
@@ -333,7 +334,11 @@ export async function createLocalIdentityApp(config: LocalIdentityRuntimeConfig,
         new ManageOpeningHours(new PgOpeningHoursUnitOfWork(tenantTransactions), hoursCache),
         new ReadPublicOpeningHours(new PgPublicOpeningHours(tenantPool), hoursCache), http));
     }
-    app.use('/api/v1', createInventoryRouter(new ManualInventory(inventoryTransactions, invalidator), http));
+    app.use('/api/v1', createInventoryRouter(
+      new ManualInventory(inventoryTransactions, invalidator),
+      http,
+      new PharmacySaleSettingsService(inventoryTransactions, invalidator),
+    ));
     const importExternalCfg = loadExternalServicesConfig(process.env).importAi;
     const importQuota = new RedisDailyQuotaStore(redisClient as unknown as RedisLikeClient | null);
     const allowExternalImportAi = process.env.FARMAFIND_EXTERNAL_SERVICES_ENABLED === 'true';

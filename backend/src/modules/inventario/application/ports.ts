@@ -5,15 +5,39 @@ import type { ReconciledImportRow, ParsedInventoryFile, ImportIncident, ImportMa
 import type { AnyDetectableField } from '../domain/column-detector.js';
 import type { SafeColumnAdvisorInput } from '../domain/column-advisor.js';
 import type { MedicationReference } from '../../medicamentos/contracts/reference.js';
+import type { NonBlockingWarning } from '../../medicamentos/contracts/fractional-rules.js';
 import type { AuthorizedInventoryContext } from './authorized-context.js';
+
+export interface PharmacySaleSettings {
+  readonly farmaciaId: string;
+  readonly precioMinimoUnidadCentavos: number;
+  readonly precioMinimoUnidad: number;
+  readonly esDefecto: boolean;
+  readonly actualizadoAt: string | null;
+}
 
 export interface InventoryRow {
   readonly id: string;
   readonly farmaciaId: string;
   readonly medicamentoId: string;
   readonly precioReferencial: number;
+  readonly precioFraccion?: number | null;
+  readonly precioUnidad?: number | null;
+  readonly unidadPublicada?: boolean;
+  readonly unidadesPorEnvase?: number;
+  readonly unidadesPorFraccion?: number | null;
   readonly cantidadFisica: number;
   readonly cantidadComprometida: number;
+  readonly cantidadDisponible?: number;
+  readonly stockFisicoTexto?: string;
+  readonly stockComprometidoTexto?: string;
+  readonly stockDisponibleTexto?: string;
+  readonly etiquetas?: {
+    readonly envase: string;
+    readonly fraccion: string | null;
+    readonly unidad: string | null;
+  };
+  readonly avisos?: readonly NonBlockingWarning[];
   readonly ultimaRevision: string;
   readonly version: number;
 }
@@ -110,6 +134,9 @@ export interface InventoryRepositoryPort {
   /** F02.2 D-08: lleva a 0 el inventario «sin laboratorio» en la misma transacción si no tiene reservas abiertas. */
   replaceLegacy?(medicationId: string, input: { readonly reason: string; readonly actorUserId: string; readonly at: string }):
     Promise<{ readonly replaced: boolean; readonly blockedByReservation: boolean }>;
+  /** Spec 036: consulta o actualiza el precio mínimo por unidad (tabletas y cápsulas) de la farmacia. */
+  getSaleSettings?(): Promise<PharmacySaleSettings>;
+  saveSaleSettings?(minUnitPriceCents: number, actorUserId: string): Promise<PharmacySaleSettings>;
 }
 
 export interface ImportRepositoryPort {

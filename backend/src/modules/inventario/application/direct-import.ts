@@ -18,6 +18,10 @@ import {
   type DirectImportSummary,
   type DirectInventorySnapshot,
 } from '../domain/direct-import.js';
+import {
+  DEFAULT_MIN_UNIT_PRICE_CENTS,
+  type NonBlockingWarning,
+} from '../../medicamentos/contracts/fractional-rules.js';
 import { describeFileError } from './preview-import.js';
 import { NO_INVENTORY_SEARCH_INVALIDATOR, type InventorySearchInvalidator } from './ports.js';
 
@@ -70,6 +74,10 @@ export interface DirectImportPersistedRow {
   readonly medicamentoId: string | null;
   readonly precioCentavos: number | null;
   readonly cantidadFisica: number | null;
+  readonly unidadesPorEnvase?: number | null;
+  readonly unidadesPorFraccion?: number | null;
+  readonly precioFraccionCentavos?: number | null;
+  readonly precioUnidadCentavos?: number | null;
   readonly errorCode: string | null;
   readonly incidents: readonly ImportIncident[];
 }
@@ -86,6 +94,7 @@ export interface DirectImportFinalCounts {
 export interface DirectImportTxContext {
   readonly actorUserId: string;
   readonly pharmacyId: string;
+  getMinUnitPriceCents?(): Promise<number>;
   lookupCatalogByNames(names: readonly string[]): Promise<readonly DirectCatalogItem[]>;
   loadCurrentInventory(medicationIds: readonly string[]): Promise<ReadonlyMap<string, DirectInventorySnapshot>>;
   findByIdempotencyKey(key: string): Promise<StoredDirectImportRecord | null>;
@@ -110,6 +119,10 @@ export interface DirectImportTxContext {
     readonly medicationId: string;
     readonly priceCents: number;
     readonly physicalQuantity: number;
+    readonly unidadesPorEnvase: number;
+    readonly unidadesPorFraccion: number | null;
+    readonly precioFraccionCentavos: number | null;
+    readonly precioUnidadCentavos: number | null;
     readonly at: string;
   }): Promise<'ADDED' | 'UPDATED' | 'UNCHANGED' | 'RESERVATION_CONFLICT'>;
   persistRowsAndIncidents(importId: string, rows: readonly DirectImportPersistedRow[]): Promise<void>;
@@ -127,6 +140,7 @@ export interface DirectImportRepositoryPort {
 export interface DirectImportPreviewResponse {
   readonly huella: string;
   readonly requiereConfirmacionExclusiones: boolean;
+  readonly precioMinimoUnidadCentavos: number;
   readonly resumen: DirectImportSummary;
   readonly filas: readonly {
     readonly fila: number;
@@ -135,8 +149,15 @@ export interface DirectImportPreviewResponse {
     readonly porCompletar: boolean;
     readonly producto: DirectImportProductPayload;
     readonly precioCentavos: number | null;
+    readonly precioFraccionCentavos: number | null;
+    readonly precioUnidadCentavos: number | null;
+    readonly unidadPublicada: boolean;
+    readonly unidadesPorEnvase: number;
+    readonly unidadesPorFraccion: number | null;
     readonly cantidadFisica: number | null;
     readonly cantidadComprometida: number | null;
+    readonly stockTexto: string | null;
+    readonly avisos: readonly NonBlockingWarning[];
   }[];
 }
 
@@ -149,6 +170,7 @@ export interface DirectImportExecuteResponse {
   readonly excluidas: number;
   readonly conflictosReserva: number;
   readonly nuevosCatalogo: number;
+  readonly avisosNoBloqueantes: number;
   readonly idempotente: boolean;
 }
 
@@ -240,13 +262,14 @@ export class DirectImportUseCase {
     const huella = canonicalPayloadDigest(bytes, mapping, selection);
 
     return this.repository.runDirect(sessionSecret, pharmacyId, async (ctx) => {
+      const minUnitPriceCents = ctx.getMinUnitPriceCents ? await ctx.getMinUnitPriceCents() : DEFAULT_MIN_UNIT_PRICE_CENTS;
       const catalog = names.length > 0 ? await ctx.lookupCatalogByNames(names) : [];
       const activeIds = catalog.filter(c => c.state === 'ACTIVO').map(c => c.id);
       const inventory = activeIds.length > 0 ? await ctx.loadCurrentInventory(activeIds) : new Map();
 
       let plan;
       try {
-        plan = classifyDirectImportRows(parsed, mapping, catalog, inventory, pharmacyId);
+        plan = classifyDirectImportRows(parsed, mapping, catalog, inventory, pharmacyId, minUnitPriceCents);
       } catch (error) {
         throw new DirectImportInputError(describeFileError(error));
       }
@@ -260,6 +283,7 @@ export class DirectImportUseCase {
       return {
         huella,
         requiereConfirmacionExclusiones: plan.requiereConfirmacionExclusiones,
+        precioMinimoUnidadCentavos: minUnitPriceCents,
         resumen: plan.resumen,
         filas: plan.filas.map(row => ({
           fila: row.fila,
@@ -268,8 +292,15 @@ export class DirectImportUseCase {
           porCompletar: row.porCompletar,
           producto: row.producto,
           precioCentavos: row.precioCentavos,
+          precioFraccionCentavos: row.precioFraccionCentavos,
+          precioUnidadCentavos: row.precioUnidadCentavos,
+          unidadPublicada: row.unidadPublicada,
+          unidadesPorEnvase: row.unidadesPorEnvase,
+          unidadesPorFraccion: row.unidadesPorFraccion,
           cantidadFisica: row.cantidadFisica,
           cantidadComprometida: row.cantidadComprometida,
+          stockTexto: row.stockTexto,
+          avisos: row.avisos,
         })),
       };
     });
@@ -310,19 +341,21 @@ export class DirectImportUseCase {
             excluidas: existing.excluidas,
             conflictosReserva: existing.conflictosReserva,
             nuevosCatalogo: existing.nuevosCatalogo,
+            avisosNoBloqueantes: 0,
             idempotente: true,
           };
         }
         throw new DirectImportConflictError('Importación previa con la misma clave en estado no confirmable.');
       }
 
+      const minUnitPriceCents = ctx.getMinUnitPriceCents ? await ctx.getMinUnitPriceCents() : DEFAULT_MIN_UNIT_PRICE_CENTS;
       const catalog = names.length > 0 ? await ctx.lookupCatalogByNames(names) : [];
       const activeIds = catalog.filter(c => c.state === 'ACTIVO').map(c => c.id);
       const initialInventory = activeIds.length > 0 ? await ctx.loadCurrentInventory(activeIds) : new Map();
 
       let plan;
       try {
-        plan = classifyDirectImportRows(parsed, input.mapping, catalog, initialInventory, pharmacyId);
+        plan = classifyDirectImportRows(parsed, input.mapping, catalog, initialInventory, pharmacyId, minUnitPriceCents);
       } catch (error) {
         throw new DirectImportInputError(describeFileError(error));
       }
@@ -455,6 +488,7 @@ export class DirectImportUseCase {
       let agregados = 0;
       let actualizados = 0;
       let sinCambios = 0;
+      let avisosNoBloqueantes = 0;
 
       for (const { row, medicationId } of sortedToApply) {
         const appliedStatus = await ctx.applyInventoryRow({
@@ -462,6 +496,10 @@ export class DirectImportUseCase {
           medicationId,
           priceCents: row.precioCentavos!,
           physicalQuantity: row.cantidadFisica!,
+          unidadesPorEnvase: row.unidadesPorEnvase,
+          unidadesPorFraccion: row.unidadesPorFraccion,
+          precioFraccionCentavos: row.precioFraccionCentavos,
+          precioUnidadCentavos: row.precioUnidadCentavos,
           at: nowIso,
         });
 
@@ -473,6 +511,10 @@ export class DirectImportUseCase {
             medicamentoId: medicationId,
             precioCentavos: row.precioCentavos,
             cantidadFisica: row.cantidadFisica,
+            unidadesPorEnvase: row.unidadesPorEnvase,
+            unidadesPorFraccion: row.unidadesPorFraccion,
+            precioFraccionCentavos: row.precioFraccionCentavos,
+            precioUnidadCentavos: row.precioUnidadCentavos,
             errorCode: 'CONFLICTO_RESERVA',
             incidents: [
               {
@@ -493,12 +535,17 @@ export class DirectImportUseCase {
         if (appliedStatus === 'ADDED') agregados += 1;
         else if (appliedStatus === 'UPDATED') actualizados += 1;
         else sinCambios += 1;
+        avisosNoBloqueantes += row.avisos.length;
 
         persistedRows.push({
           fila: row.fila,
           medicamentoId: medicationId,
           precioCentavos: row.precioCentavos,
           cantidadFisica: row.cantidadFisica,
+          unidadesPorEnvase: row.unidadesPorEnvase,
+          unidadesPorFraccion: row.unidadesPorFraccion,
+          precioFraccionCentavos: row.precioFraccionCentavos,
+          precioUnidadCentavos: row.precioUnidadCentavos,
           errorCode: null,
           incidents: [],
         });
@@ -524,6 +571,7 @@ export class DirectImportUseCase {
         excluidas,
         conflictosReserva,
         nuevosCatalogo,
+        avisosNoBloqueantes,
         idempotente: false,
       };
     });
