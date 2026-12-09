@@ -14,6 +14,7 @@ export interface AccountMessage {
   readonly to: string;     // correo canónico de destino
   readonly code: string;   // token de un solo uso (secreto: solo existe en este mensaje)
   readonly expiresAt: Date;
+  readonly sourceIp?: string;
 }
 
 export interface AccountMessageDelivery {

@@ -76,9 +76,9 @@ export function authHttpSecurity(options: AuthHttpOptions) {
   };
 }
 
-/** For local loopback only; a later trusted-proxy deployment needs an explicit IP policy. */
+/** En producción (trust proxy = 1) Express resuelve request.ip desde el proxy confiable; fuera de producción cae a socket.remoteAddress. */
 export function localClientIp(request: Request): string {
-  return request.socket.remoteAddress ?? 'unknown-local';
+  return request.ip || request.socket.remoteAddress || 'unknown-local';
 }
 
 export type SessionRestriction = 'CAMBIO_CLAVE' | 'MFA_PENDIENTE';

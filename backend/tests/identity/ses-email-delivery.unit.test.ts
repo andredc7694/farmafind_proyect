@@ -27,15 +27,19 @@ describe('Spec 030 — SesEmailDelivery y caída automática a simulado (T004-T0
     });
     const delivery = selectEmailDelivery(cfg.mail, new InMemoryDailyQuotaStore(), fallback,
       transport as unknown as typeof fetch);
-    for (const kind of ['CAMBIO_CORREO', 'RESTABLECER_CLAVE'] as const) {
-      await delivery.deliver({ ...sampleMessage, kind });
+    const targets = [
+      { kind: 'CAMBIO_CORREO' as const, to: 'cambio@example.invalid' },
+      { kind: 'RESTABLECER_CLAVE' as const, to: 'reset@example.invalid' },
+    ];
+    for (const target of targets) {
+      await delivery.deliver({ ...sampleMessage, ...target });
     }
     expect(transport).toHaveBeenCalledTimes(2);
     expect(transport.mock.calls.map(([, init]) => JSON.parse(init.body).Destination.ToAddresses[0]))
-      .toEqual([sampleMessage.to, sampleMessage.to]);
+      .toEqual(['cambio@example.invalid', 'reset@example.invalid']);
     expect(logs).toHaveLength(0);
 
-    await delivery.deliver({ ...sampleMessage, kind: 'VERIFICAR_CORREO' });
+    await delivery.deliver({ ...sampleMessage, kind: 'VERIFICAR_CORREO', to: 'verify@example.invalid' });
     expect(logs).toEqual(['Correo de cuenta no entregado']);
     expect(logs.join(' ')).not.toContain(sampleMessage.to);
     expect(logs.join(' ')).not.toContain(sampleMessage.code);

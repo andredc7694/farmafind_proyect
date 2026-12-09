@@ -43,7 +43,7 @@ interface RecoveryEndpoints {
   requestPasswordReset(email: unknown, ip: string): Promise<void>;
   confirmPasswordReset(token: unknown, newPassword: unknown, ip: string): Promise<void>;
   verifyEmail(token: unknown, ip: string): Promise<void>;
-  requestEmailVerification(secret: string): Promise<void>;
+  requestEmailVerification(secret: string, ip?: string): Promise<void>;
 }
 
 function exactKeys(body: unknown, keys: readonly string[]): body is Record<string, unknown> {
@@ -121,7 +121,7 @@ export function createIdentityRouter(identity: IdentityEndpoints, options: AuthH
     router.post('/me/email/verification', parseBody, security.requireCsrf, async (request, response) => {
       const secret = readSessionCookie(request, options);
       if (!secret) { sendIdentityError(response, 401, 'UNAUTHENTICATED', 'Sesión no válida'); return; }
-      try { await recovery.requestEmailVerification(secret); response.status(202).end(); }
+      try { await recovery.requestEmailVerification(secret, localClientIp(request)); response.status(202).end(); }
       catch (error) { handleError(error, response); }
     });
   }

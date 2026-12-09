@@ -18,6 +18,8 @@ export interface DailyQuotaStore {
   consume(service: ExternalServiceName, unit: string, amount: number, limit: number): Promise<QuotaDecision>;
   record(service: ExternalServiceName, unit: string, amount: number): Promise<number>;
   acquireSecondSlot(service: ExternalServiceName, ttlMs?: number): Promise<boolean>;
+  acquireCooldown(scope: string, keyHash: string, ttlSeconds: number): Promise<boolean>;
+  consumeWindow(scope: string, keyHash: string, windowSeconds: number, limit: number): Promise<boolean>;
   getCachedJson<T>(key: string): Promise<T | null>;
   setCachedJson(key: string, value: unknown, ttlSeconds: number): Promise<void>;
 }
@@ -116,6 +118,47 @@ export class RedisDailyQuotaStore implements DailyQuotaStore {
     }
   }
 
+  /** Bloqueo atómico de enfriamiento en Redis (fail-closed): true solo si no existía en la ventana ttlSeconds. */
+  async acquireCooldown(scope: string, keyHash: string, ttlSeconds: number): Promise<boolean> {
+    if (!this.client || this.client.isOpen === false || !Number.isInteger(ttlSeconds) || ttlSeconds < 1) {
+      return false;
+    }
+    const k = `ff:cd:${scope}:${keyHash}`;
+    try {
+      const result = await withTimeout(this.client.set(k, '1', { NX: true, EX: ttlSeconds }), this.timeoutMs);
+      return result === 'OK';
+    } catch {
+      return false;
+    }
+  }
+
+  /** Contador atómico por ventana temporal compartida en Redis (fail-closed): true si el conteo <= limit. */
+  async consumeWindow(scope: string, keyHash: string, windowSeconds: number, limit: number): Promise<boolean> {
+    if (
+      !this.client ||
+      this.client.isOpen === false ||
+      !Number.isInteger(windowSeconds) ||
+      windowSeconds < 1 ||
+      !Number.isInteger(limit) ||
+      limit < 1
+    ) {
+      return false;
+    }
+    const nowSec = Math.floor(this.clock.now().getTime() / 1000);
+    const bucket = Math.floor(nowSec / windowSeconds);
+    const expireAtSec = (bucket + 1) * windowSeconds + 60;
+    const k = `ff:win:${scope}:${keyHash}:${bucket}`;
+    try {
+      const next = await withTimeout(this.client.incrBy(k, 1), this.timeoutMs);
+      if (next === 1) {
+        await withTimeout(this.client.expireAt(k, expireAtSec), this.timeoutMs);
+      }
+      return next <= limit;
+    } catch {
+      return false;
+    }
+  }
+
   async getCachedJson<T>(key: string): Promise<T | null> {
     if (!this.client || this.client.isOpen === false) return null;
     try {
@@ -169,6 +212,25 @@ export class InMemoryDailyQuotaStore implements DailyQuotaStore {
     if (nowMs < until) return false;
     this.slots.set(service, nowMs + ttlMs);
     return true;
+  }
+
+  async acquireCooldown(scope: string, keyHash: string, ttlSeconds: number): Promise<boolean> {
+    if (!Number.isInteger(ttlSeconds) || ttlSeconds < 1) return false;
+    const nowMs = this.clock.now().getTime();
+    const k = `cd:${scope}:${keyHash}`;
+    const until = this.slots.get(k) ?? 0;
+    if (nowMs < until) return false;
+    this.slots.set(k, nowMs + ttlSeconds * 1000);
+    return true;
+  }
+
+  async consumeWindow(scope: string, keyHash: string, windowSeconds: number, limit: number): Promise<boolean> {
+    if (!Number.isInteger(windowSeconds) || windowSeconds < 1 || !Number.isInteger(limit) || limit < 1) return false;
+    const bucket = Math.floor(Math.floor(this.clock.now().getTime() / 1000) / windowSeconds);
+    const k = `win:${scope}:${keyHash}:${bucket}`;
+    const next = (this.counters.get(k) ?? 0) + 1;
+    this.counters.set(k, next);
+    return next <= limit;
   }
 
   async getCachedJson<T>(key: string): Promise<T | null> {

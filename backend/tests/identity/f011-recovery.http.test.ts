@@ -113,7 +113,7 @@ describe('F01.1 US3 · restablecimiento y verificación (router)', () => {
     expect(recovery.requestEmailVerification).not.toHaveBeenCalled();
     const ok = await post(app, '/me/email/verification', {}, { cookie: sessionCookie });
     expect(ok.status).toBe(202);
-    expect(recovery.requestEmailVerification).toHaveBeenCalledWith(secret);
+    expect(recovery.requestEmailVerification).toHaveBeenCalledWith(secret, expect.any(String));
     const noEmail = build({ requestEmailVerification: vi.fn().mockRejectedValue(new Error('Entrada inválida')) });
     expect((await post(noEmail.app, '/me/email/verification', {}, { cookie: sessionCookie })).status).toBe(400);
   });

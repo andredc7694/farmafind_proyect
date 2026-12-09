@@ -110,7 +110,7 @@ export class OwnProfileUseCases {
    * Pide el cambio de correo: reautenticación + código enviado al correo NUEVO. El correo no cambia hasta usar el código.
    * La respuesta es la misma haya o no otra cuenta con ese correo (sin enumeración).
    */
-  async requestEmailChange(secret: string, newEmailInput: unknown, currentPassword: unknown): Promise<void> {
+  async requestEmailChange(secret: string, newEmailInput: unknown, currentPassword: unknown, ip?: string): Promise<void> {
     const newEmail = canonicalEmail(newEmailInput);
     const outcome = await this.transactions.run(async (users, sessions, _abuse, _audit, extras) => {
       if (!extras) throw new Error('No disponible');
@@ -128,7 +128,7 @@ export class OwnProfileUseCases {
       await extras.tokens.create({ userId: user.id, purpose: 'CAMBIO_CORREO', tokenHash: hashToken(code),
         ttlSeconds: EMAIL_CHANGE_TTL_SECONDS, destinationEmail: newEmail });
       return { kind: 'ok' as const, message: { kind: 'CAMBIO_CORREO' as const, to: newEmail, code,
-        expiresAt: new Date(now.getTime() + EMAIL_CHANGE_TTL_SECONDS * 1000) } as AccountMessage | null };
+        expiresAt: new Date(now.getTime() + EMAIL_CHANGE_TTL_SECONDS * 1000), ...(ip ? { sourceIp: ip } : {}) } as AccountMessage | null };
     });
     if (outcome.kind === 'limited') throw new RateLimitedError(outcome.retryAfterSeconds);
     if (outcome.kind === 'failed') throw new ReauthenticationError();

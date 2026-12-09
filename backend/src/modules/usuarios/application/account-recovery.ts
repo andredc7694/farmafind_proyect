@@ -52,7 +52,7 @@ export class AccountRecovery {
       const code = newToken(this.random);
       const expiresAt = new Date(now.getTime() + RESET_TTL_SECONDS * 1000);
       await extras.tokens.create({ userId: user.id, purpose: 'RESTABLECER_CLAVE', tokenHash: hashToken(code), ttlSeconds: RESET_TTL_SECONDS });
-      return { kind: 'ok' as const, message: { kind: 'RESTABLECER_CLAVE' as const, to: email, code, expiresAt } };
+      return { kind: 'ok' as const, message: { kind: 'RESTABLECER_CLAVE' as const, to: email, code, expiresAt, sourceIp: ip } };
     });
     if (outcome.kind === 'limited') throw new RateLimitedError(outcome.retryAfterSeconds);
     this.dispatch(outcome.message);
@@ -91,7 +91,7 @@ export class AccountRecovery {
   }
 
   /** Solicitud autenticada de verificación del propio correo. Sin correo: entrada inválida. */
-  async requestEmailVerification(secret: string): Promise<void> {
+  async requestEmailVerification(secret: string, ip?: string): Promise<void> {
     const hash = fingerprint(secret);
     const outcome = await this.transactions.run(async (users, sessions, _abuse, _audit, extras) => {
       if (!extras) throw new Error('No disponible');
@@ -107,7 +107,10 @@ export class AccountRecovery {
       const code = newToken(this.random);
       const expiresAt = new Date(now.getTime() + VERIFY_TTL_SECONDS * 1000);
       await extras.tokens.create({ userId: user.id, purpose: 'VERIFICAR_CORREO', tokenHash: hashToken(code), ttlSeconds: VERIFY_TTL_SECONDS });
-      return { kind: 'ok' as const, message: { kind: 'VERIFICAR_CORREO' as const, to: user.canonicalEmail, code, expiresAt } };
+      return {
+        kind: 'ok' as const,
+        message: { kind: 'VERIFICAR_CORREO' as const, to: user.canonicalEmail, code, expiresAt, ...(ip ? { sourceIp: ip } : {}) },
+      };
     });
     if (outcome.kind === 'limited') throw new RateLimitedError(outcome.retryAfterSeconds);
     this.dispatch(outcome.message);
