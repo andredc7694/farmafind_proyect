@@ -105,8 +105,10 @@ group('Spec 036c · T021 reservas por nivel, inmutabilidad de precio, mínimo y 
 
     const rtUrl = new URL(epUrl.toString()); rtUrl.username = runtimeRole; rtUrl.password = rtPass;
     pool = new Pool({ connectionString: rtUrl.toString(), max: 25 });
+    pool.on('error', () => {});
     const wkUrl = new URL(epUrl.toString()); wkUrl.username = workerRole; wkUrl.password = wkPass;
     workerPool = new Pool({ connectionString: wkUrl.toString(), max: 3 });
+    workerPool.on('error', () => {});
 
     phA = randomUUID();
     await db.query(`INSERT INTO f01.farmacia_referencia(id, nombre_publico, estado) VALUES ($1, 'Botica T021', 'ACTIVA')`, [phA]);

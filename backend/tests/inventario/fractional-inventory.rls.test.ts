@@ -179,11 +179,13 @@ group('Spec 036b · integración, RLS, paridad TS/SQL, expiración, suspensión 
     rtUrl.username = runtimeRole;
     rtUrl.password = rtPass;
     pool = new Pool({ connectionString: rtUrl.toString(), max: 25 });
+    pool.on('error', () => {});
 
     const wkUrl = new URL(epUrl.toString());
     wkUrl.username = workerRole;
     wkUrl.password = wkPass;
     workerPool = new Pool({ connectionString: wkUrl.toString(), max: 3 });
+    workerPool.on('error', () => {});
 
     phA = randomUUID();
     phB = randomUUID();

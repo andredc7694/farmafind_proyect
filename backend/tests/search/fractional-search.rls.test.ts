@@ -75,6 +75,7 @@ group('Spec 036c · T024 búsqueda pública fraccionada, /opciones, mínimo de f
 
     const rtUrl = new URL(epUrl.toString()); rtUrl.username = runtimeRole; rtUrl.password = rtPass;
     pool = new Pool({ connectionString: rtUrl.toString(), max: 5 });
+    pool.on('error', () => {});
 
     phA = randomUUID(); phB = randomUUID(); userOwner = randomUUID();
     await db.query(
