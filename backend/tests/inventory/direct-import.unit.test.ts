@@ -136,6 +136,7 @@ describe('Spec 034b · clasificación directa de filas (dominio puro)', () => {
       conflictosReserva: 1,
       porCompletar: 1,
       nuevosEnCatalogo: 2,
+      filasConAvisos: 0,
     });
 
     expect(plan.filas[0].estado).toBe('NUEVO');

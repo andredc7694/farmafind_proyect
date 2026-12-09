@@ -6,6 +6,8 @@ export interface InventoryMovement {
   readonly afterQuantity: number;
   readonly beforePriceCents: number;
   readonly afterPriceCents: number;
+  readonly quantityScale?: 'BASE' | 'ENVASE';
+  readonly unidadesPorEnvase?: number;
   readonly reason: string;
   readonly actorUserId: string;
   readonly occurredAt: string;

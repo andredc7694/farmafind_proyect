@@ -55,7 +55,7 @@ const TEMP_SCHEMA_CREATE_ROLES = Object.freeze({
   f025: ['f025_policy', 'f025_activation_executor', 'f025_suspension_executor'],
 });
 
-/** Manifiesto cerrado de SHA-256 sobre LF de las 77 migraciones aprobadas (69 históricas + 6 de spec 029 + 2 de spec 034). */
+/** Manifiesto cerrado de SHA-256 sobre LF de las 80 migraciones aprobadas (69 históricas + 6 de spec 029 + 2 de spec 034 + 3 de spec 036b). */
 export const MIGRATION_MANIFEST = Object.freeze({
   f01: Object.freeze([
     ['001_identity.sql', '437DB96DA45C1FD4E5147B723D584A2D49F5E915BEFE0E0751093AAD60CDD9F1'],
@@ -88,6 +88,7 @@ export const MIGRATION_MANIFEST = Object.freeze({
     ['008_catalog_proposals.sql', '44A92814B8B2EFCEE56B1C701165EA416A45F0466E8430D33825BCE1EC0ED698'],
     ['009_gate6_policy_owner.sql', '16B918A05BC57D22B18173A2EFBCC40154E2829484F69ED92E5D75DDE041F665'],
     ['010_direct_import.sql', '9303C5A774C59254F09702F6F4EBFE7D9EB7B16CCB92E118D99F3A9495AC0820'],
+    ['011_fractional_inventory.sql', 'EF7D68A00CA196DCAE46E4E1668D8B186C74CF8887E50C74BCD7223696313B9A'],
   ]),
   f03: Object.freeze([
     ['001_public_search.sql', '254B2B8AA20B46E48E0117B7ECC3EE10C1AA4E18585BDEB7B196246774C1CD79'],
@@ -107,6 +108,7 @@ export const MIGRATION_MANIFEST = Object.freeze({
     ['009_worker_delegation.sql', '4329778D45737B3AF7668A4F81F40146A7D2D4883ABAA2D6C59310AEC11BAFF3'],
     ['010_gate6_policy_owner.sql', '8056F6DEB9B64556BB4792558E23145E5EFA177F818A4C7FBA76A791F3E23415'],
     ['011_reserve_active_medication.sql', '7F77615C6D267D6C36F8843A89C62E0AB11AD560557DE21BFEDEB77BBDA2275E'],
+    ['012_fractional_reservations.sql', 'DEA52108CC826856D4585D1D472CECA7CCEDB11DF78F5C7F8654B31A6AF5D9C5'],
   ]),
   f05: Object.freeze([
     ['001_notifications.sql', '2D8873438148C35474BD0ACAAB332C307AC42B28C3BED968C23BF634FE872E9A'],
@@ -147,6 +149,7 @@ export const MIGRATION_MANIFEST = Object.freeze({
     ['017_owner_location_test.sql', 'CC87C9880E82DAC6796F11A0755FA8E880ED45CB68EECF35A93C6FCE7F131B9A'],
     ['018_production_readiness.sql', '63F24A969BBB65A9499F7B7E899B5E492517D6D63A49E19D14E6374AF14C43FB'],
     ['019_pharmacy_suspension.sql', 'A533F58C48511830F02A0AE2C3E4B03D6420246E2DCCDB8BA60957F1C607FA56'],
+    ['020_fractional_suspension.sql', 'FCA86DF9EA5E2BF382E2E9A8DB317E4D5CBB8BC41DB07405ADCEAC5FAB917CE7'],
   ]),
 });
 
@@ -445,7 +448,7 @@ export async function runMigrations({
   const roleSpecs = args.provisionRoles ? parseRoleSpecs(env) : [];
   const protectedDatabases = collectProtectedDatabases(protectedRoots);
 
-  // 1) Verificación previa de integridad SHA-256 sobre LF de las 77 migraciones antes de tocar la BD.
+  // 1) Verificación previa de integridad SHA-256 sobre LF de las 80 migraciones antes de tocar la BD.
   const verifiedManifest = verifyManifest(migrationsRoot);
 
   const client = await connect(conn.pgConfig);

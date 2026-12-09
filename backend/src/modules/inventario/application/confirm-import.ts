@@ -113,6 +113,10 @@ export class ConfirmImport {
             try {
               await inventory.review(row.medicationId!, {
                 physicalQuantity: row.physicalQuantity!, priceCents: row.priceCents!,
+                ...(row.unidadesPorEnvase !== undefined ? { unidadesPorEnvase: row.unidadesPorEnvase } : {}),
+                ...(row.unidadesPorFraccion !== undefined ? { unidadesPorFraccion: row.unidadesPorFraccion } : {}),
+                ...(row.precioFraccionCentavos !== undefined ? { precioFraccionCentavos: row.precioFraccionCentavos } : {}),
+                ...(row.precioUnidadCentavos !== undefined ? { precioUnidadCentavos: row.precioUnidadCentavos } : {}),
                 reason: `Importación ${importId}`, actorUserId: context.actorUserId,
                 at: nowIso,
               });

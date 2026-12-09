@@ -1,5 +1,14 @@
 # Estado del proyecto FarmaFind
 
+## Spec 036 — Venta por envase, fracción y unidad (Etapa 036b implementada y verificada; sin despliegue a producción) · 2026-12-09
+
+- **Rama y worktree:** `feat/036-venta-fraccionada` en `.cache/wt-036-venta-fraccionada` desde `main` (`567ff14`).
+- **Aprobación registrada (`specs/036-venta-fraccionada/approval.md`):** Andre aprobó `D-01`–`D-05 = A`, la enmienda `v3.2.0` y Etapa `036b` con los 3 SQL verificados por SHA-256 (LF): `f02/011_fractional_inventory.sql`, `f04/012_fractional_reservations.sql` y `f025/020_fractional_suspension.sql` (`f03_005` y `f07_013` quedan pendientes para `036c`).
+- **Gobernanza y migraciones aplicadas en el repo:** `.specify/memory/constitution.md` en `v3.2.0` (`2026-12-09`); las 3 migraciones copiadas literalmente y registradas en `scripts/db/migrate-all.mjs` (80 migraciones), `inventario/infrastructure/migrate.ts`, `farmacias/infrastructure/migrate-f025.ts` y `migrate-all.test.mjs` (**8/8**).
+- **Implementación `036b` (`T001`–`T016`):** reglas puras compartidas (`fractional-rules.ts`), detector de sinónimos + política solo-encabezado, los 9 escritores/lectores de stock unificados en unidades base (importación directa y por conciliación, revisión manual desglosada, `replaceLegacy`, `list`/`summary`/`movements`, `GET/PUT .../configuracion-venta` con RLS `D-01 = A`, `PgExpirationWorker`, `f04.reserve_stock`/`close_reservation_stock` y `f025.suspend_pharmacy`).
+- **Verificación real (`specs/036-venta-fraccionada/evidence.md`):** `npm run check` OK (`382` archivos JS + TS estricto), `check:architecture --integrated` `0` violaciones, `npm run build` OK, contratos OpenAPI OK, `f02:unit` **35/35**, Spec 034a/F02.1/F02.2 **41/41**, `f04` unit+api+migrations **78/78**, FarmaIA Spec 035 (`f061` unit+api) **186/186**, `T014` RLS+concurrencia+conversión **6/6**, guardia `T014b` **3/3**, `direct-import.rls` **5/5**, regresión RLS F02/F02.2/F04 **31/31**. Ensayo `T015` en base efímera desde el `pg_dump` local más reciente (`farmafind_f01_test_d0570879cf41-antes-f02920261130.dump`, 5 farmacias, 2 545 filas): **5/5 aserciones OK (`0` diferencias), Gate 6 = `0`, y suspensión de farmacia de prueba liberando `210 -> 0` `unidades_base` con `cantidad_fisica = 500` intacta**.
+- **Pendiente (sin despliegue a producción):** Etapa `036c` (aprobación de `f03_005` y `f07_013`, reservas por nivel, búsqueda pública v4, FarmaIA y frontend + E2E + aceptación humana) y repetir ensayo `T015` sobre `pg_dump` fresco de producción antes del despliegue conjunto `036b + 036c` con autorización aparte.
+
 ## Spec 035 — FarmaIA con fichas revisadas (Etapa 2 implementada y verificada; 0 SQL nuevo) · 2026-12-08
 
 - **Rama y worktree:** `feat/035-farmaia-fichas` en `.cache/wt-035-farmaia-fichas` desde `main` (`c3f765e`).
@@ -112,6 +121,7 @@
 | 029 F09.0 BD producción | ✔ 2026-11-29 | ✔ D-01..08 (6 SQL aprobados) | ✔ 2026-11-29 | ✔ 13/13 | — | ✔ Etapa 2A+2B | — | ✔ ACEPTO 2026-11-29 (#30) |
 | 034 Importación directa | ✔ 034a+034b | ✔ D-01..04 | ✔ 034a+034b | 27/29 (prod. pend.) | — | ✔ 034a+034b | — | 034a ACEPTADO · 034b en PR/CI |
 | 035 FarmaIA fichas | ✔ 2026-12-08 | ✔ D-01..04=A, D-05=B | ✔ 2026-12-08 | 23/24 (acept. y prod. pend.) | — | ✔ Etapa 2 (0 SQL) | — | PR/CI en curso (prod. pend.) |
+| 036 Venta fraccionada | ✔ 036a rev.2 | ✔ D-01..05=A | ✔ 036a rev.2 | 18/38 (`036b` ✔; `036c` pend.) | — | ✔ `036b` (`036c` pend.) | — | PR/CI `036b` (sin prod.) |
 
 ## Estado de las funcionalidades
 | Fase | Estado |

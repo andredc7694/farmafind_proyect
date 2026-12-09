@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { DEFAULT_MIN_UNIT_PRICE_CENTS } from '../../medicamentos/contracts/fractional-rules.js';
 import { reconcileImportRows, type ImportMapping, type ReconciledImportRow } from '../domain/importacion.js';
 import type { ImportIncident } from '../domain/importacion.js';
 import type { InventoryUnitOfWork, ImportSelectionMetadata } from './ports.js';
@@ -78,13 +79,18 @@ export class PreviewImport {
         header.trim().toLowerCase() === mapping.nombre.trim().toLowerCase())]?.trim().toLowerCase())
         .filter(Boolean))];
       const catalog = await ports.lookupReferences(names);
+      const minUnitPriceCents = ports.inventory?.getSaleSettings
+        ? (await ports.inventory.getSaleSettings()).precioMinimoUnidadCentavos
+        : DEFAULT_MIN_UNIT_PRICE_CENTS;
       let rows;
-      try { rows = reconcileImportRows(parsed, mapping, catalog, pharmacyId); }
+      try { rows = reconcileImportRows(parsed, mapping, catalog, pharmacyId, minUnitPriceCents); }
       catch (error) { throw new PreviewInputError(describeFileError(error)); }
       // Sin selección (contrato F02) se conserva la huella del archivo: repetirlo responde 409. Con hoja elegida (F02.1) la
       // huella identifica archivo + interpretación + resultado: reajustar columnas o ampliar el catálogo permite revisar de nuevo.
       let digest = selection ? createHash('sha256').update(bytes).update(JSON.stringify([selection.sheet, selection.headerRow, mapping,
-        rows.map(row => [row.line, row.medicationId, row.priceCents, row.physicalQuantity, row.errorCode])])).digest()
+        rows.map(row => [row.line, row.medicationId, row.priceCents, row.physicalQuantity,
+          row.unidadesPorEnvase ?? 1, row.unidadesPorFraccion ?? null,
+          row.precioFraccionCentavos ?? null, row.precioUnidadCentavos ?? null, row.errorCode])])).digest()
         : createHash('sha256').update(bytes).digest();
       const previous = selection ? await ports.imports.findByDigest(digest) : null;
       if (previous?.state === 'CONFIRMADA') {

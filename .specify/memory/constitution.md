@@ -375,6 +375,19 @@ Las especificaciones afectadas DEBEN conservar estas reglas históricas:
   de búsqueda tras el commit. La administración de plataforma DEBE poder auditar importaciones
   (sin acceder a precios ni existencias privadas de la farmacia) y desactivar productos erróneos de
   forma irreversible por reimportación.
+- Cada farmacia PUEDE ofrecer hasta tres niveles de venta por producto según su `forma_farmaceutica`:
+  `ENVASE` (obligatorio), `FRACCIÓN` (opcional en tabletas, cápsulas, supositorios y óvulos) y
+  `UNIDAD` (opcional en tabletas, cápsulas, inyectables, sobres, parches, supositorios y óvulos); las
+  formas líquidas, tópicas, spray, inhalador o sin forma definida SOLO admiten `ENVASE`. El sistema
+  NUNCA DEBE calcular ni inventar un precio de venta: solo publica precios fijados expresamente por
+  la farmacia, y calcula aparte un «precio unitario de referencia» únicamente para ordenar y comparar
+  ofertas en búsqueda pública y en FarmaIA, siempre rotulado como referencial. En tabletas y cápsulas
+  rige un mínimo por unidad configurable por farmacia (S/ 2.50 por defecto) bajo RLS; un precio unidad
+  menor no se publica ni admite reservas por unidad, sin bloquear envase ni fracción. El stock físico y
+  comprometido se almacena en la unidad más pequeña conservando `disponible = físico - comprometido`,
+  sin stock negativo ni sobrescritura de compromisos; las reservas registran inmutablemente nivel,
+  cantidad, unidades base y precio del momento, y la búsqueda pública expone únicamente opciones con
+  stock suficiente sin revelar cantidades privadas.
 - Cada farmacia DEBE administrar sus precios y existencias; FarmaFind DEBE supervisar.
   Las farmacias desactivadas NO DEBEN admitir nuevas reservas. Cada cliente solo DEBE
   consultar sus propias reservas. Pagos electrónicos y sincronización automática de
@@ -594,6 +607,15 @@ manteniendo intactas las prohibiciones de dosis, diagnóstico, combinar medicame
 recomendación para niños o embarazadas y promesas de curación. Ratificada expresamente por
 Andre el 2026-12-08 sobre `specs/035-farmaia-fichas/propuesta-enmienda-constitution.md`.
 
+La versión 3.2.0 precisa de forma compatible las reglas de venta por envase, fracción y unidad
+(Spec 036): niveles permitidos y etiquetas derivadas de `forma_farmaceutica`, prohibición de calcular
+precios de venta frente al «precio unitario de referencia» para ordenar y comparar en búsqueda pública
+y FarmaIA, mínimo por unidad editable por farmacia en tabletas y cápsulas (S/ 2.50 por defecto),
+almacenamiento de stock en unidades base y reservas por nivel con precio inmutable del momento,
+conservando intactos RLS, aislamiento administrativo, límites clínicos de FarmaIA (v3.1.0),
+importación directa (v3.0.0) y costo US$0. Ratificada expresamente por Andre el 2026-12-09 sobre
+`specs/036-venta-fraccionada/propuesta-enmienda-constitution.md` (commit `49ae483`).
+
 Cada plan y cambio destinado a `main`, sea por pull request o por commit directo
 autorizado, DEBE revisar principios aplicables, continuidad documental, aprobaciones
 y evidencias. Un incumplimiento DEBE corregirse antes de integrar; si exige cambiar
@@ -616,5 +638,9 @@ Enmienda 3.1.0 aprobada expresamente por el responsable el 2026-12-08 sobre
 `specs/035-farmaia-fichas/propuesta-enmienda-constitution.md` (commit `a3ae707`) para
 habilitar FarmaIA con fichas revisadas, comparación de precios de misma presentación e
 información general no clínica bajo límites clínicos intactos.
+Enmienda 3.2.0 aprobada expresamente por el responsable el 2026-12-09 sobre
+`specs/036-venta-fraccionada/propuesta-enmienda-constitution.md` (commit `49ae483`) para
+precisar de forma compatible las reglas de venta por envase, fracción y unidad, precio unitario
+de referencia, mínimo por unidad por farmacia, stock en unidades base y reservas por nivel.
 
-**Version**: 3.1.0 | **Ratified**: 2026-11-10 | **Last Amended**: 2026-12-08
+**Version**: 3.2.0 | **Ratified**: 2026-11-10 | **Last Amended**: 2026-12-09

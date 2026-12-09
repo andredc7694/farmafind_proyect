@@ -41,7 +41,8 @@ describe('F02.1 enmienda: detector por nombre y contenido', () => {
     expect(result.candidatos[0]).toMatchObject({ sheet: 'Precios', headerRow: 1, matchedFields: 6, preguntas: [] });
     expect(result.candidatos[0].mapping).toEqual({
       ...expected, codigo: 'codigo', formaFarmaceutica: 'forma_farmaceutica',
-      laboratorio: 'laboratorio', marca: 'nombre_comercial', principioActivo: 'nombre_generico',
+      laboratorio: 'laboratorio', marca: 'nombre_comercial', precioUnidad: 'precio_por_unidad_sol',
+      principioActivo: 'nombre_generico',
     });
     expect(Object.values(result.candidatos[0].mapping)).not.toContain('categoria_terapeutica');
     expect(result.hojasIgnoradas).toEqual(['Farmacia', 'Léeme']);

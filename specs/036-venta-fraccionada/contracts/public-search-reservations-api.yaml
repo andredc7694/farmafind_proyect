@@ -1,0 +1,321 @@
+openapi: 3.1.0
+info:
+  title: FarmaFind — Spec 036 Contratos de Búsqueda Pública, Reservas por Nivel y FarmaIA
+  version: 0.1.0-draft
+  description: >
+    Contratos REST propuestos para Etapa 036c: búsqueda pública con opciones reales publicadas y
+    precio unitario de referencia, consulta pública de opciones reservables, reservas con nivel y
+    cantidad (snapshot de precio y unidades base) y tarjetas de FarmaIA con opciones reales.
+    Ningún endpoint público expone cantidades privadas de stock.
+paths:
+  /busquedas:
+    get:
+      summary: Búsqueda pública de medicamentos con opciones reales de venta y orden por precio unitario de referencia
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string, minLength: 2, maxLength: 120 }
+        - name: precioMinCentavos
+          in: query
+          schema: { type: integer, minimum: 0 }
+        - name: precioMaxCentavos
+          in: query
+          schema: { type: integer, minimum: 0 }
+        - name: orden
+          in: query
+          schema:
+            type: string
+            enum: [relevancia, precio_asc, precio_desc, disponibilidad, cercania]
+            default: relevancia
+          description: precio_asc y precio_desc ordenan por precioUnitarioRefCentavos (siempre rotulado como referencia).
+        - name: latitud
+          in: query
+          schema: { type: number, minimum: -90, maximum: 90 }
+        - name: longitud
+          in: query
+          schema: { type: number, minimum: -180, maximum: 180 }
+        - name: pagina
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: tamano
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+      responses:
+        '200':
+          description: Resultados paginados sin cantidades privadas de inventario
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicSearchResponse'
+        '400':
+          description: Parámetros inválidos
+        '422':
+          description: Parámetros incompatibles
+        '429':
+          description: Límite de tasa superado
+
+  /busquedas/ofertas/{pharmacyId}/{medicationId}/opciones:
+    get:
+      summary: Consultar opciones de venta actualmente publicadas y con stock suficiente para una oferta específica
+      description: >
+        Solo lectura vía f03_projection_owner (sin exponer stock físico ni comprometido).
+        Utilizado por la pantalla /reservations para mostrar únicamente niveles elegibles.
+      parameters:
+        - name: pharmacyId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: medicationId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Oferta pública con sus opciones disponibles para reservar
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicOffer'
+        '404':
+          description: Oferta no disponible, producto inactivo/por completar o sin stock en ninguna opción publicada
+
+  /reservas:
+    post:
+      summary: Solicitar reserva eligiendo nivel de venta y cantidad (requiere sesión, CSRF e Idempotency-Key)
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, minLength: 8, maxLength: 128 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [pharmacyId, medicationId, quantity]
+              properties:
+                pharmacyId: { type: string, format: uuid }
+                medicationId: { type: string, format: uuid }
+                saleLevel:
+                  $ref: '#/components/schemas/SaleLevel'
+                  default: ENVASE
+                  description: Nivel elegido (ENVASE, FRACCION o UNIDAD). Opcional por compatibilidad hacia atrás (defecto ENVASE).
+                quantity:
+                  type: integer
+                  minimum: 1
+                  maximum: 1000
+                  description: Cantidad solicitada en el nivel elegido (p. ej. 2 blísters o 1 caja).
+                pickupPreference:
+                  type: object
+                  nullable: true
+      responses:
+        '201':
+          description: Reserva creada comprometiendo unidadesBase exactas con precio inmutable del momento
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+        '200':
+          description: Repetición idempotente con misma clave y mismo payload (incluyendo saleLevel)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+        '401':
+          description: Sesión no válida
+        '409':
+          description: Sin disponibilidad suficiente, nivel no publicado/permitido, producto inactivo o idempotencia en conflicto
+        '422':
+          description: Entrada o preferencia inválida
+
+  /asistente/conversacion:
+    post:
+      summary: Conversación de FarmaIA (v2.3 compatible) — tarjetas de comparación ordenadas por precio unitario de referencia
+      description: >
+        Conserva íntegramente las fichas aprobadas y reglas clínicas de Spec 035.
+        Las tarjetas devuelven adicionalmente opcionesVenta y precioUnitarioRefCentavos/etiquetaUnidadRef.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [consulta]
+              properties:
+                consulta: { type: string, minLength: 1, maxLength: 500 }
+                contexto: { type: object }
+      responses:
+        '200':
+          description: Respuesta conversacional con tarjetas que muestran opciones reales publicadas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tarjetas:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AssistantCard'
+
+components:
+  schemas:
+    SaleLevel:
+      type: string
+      enum: [ENVASE, FRACCION, UNIDAD]
+
+    PublicSaleOption:
+      type: object
+      additionalProperties: false
+      required: [nivel, etiqueta, unidadesPorNivel, precioCentavos, precioUnitarioRefCentavos]
+      properties:
+        nivel: { $ref: '#/components/schemas/SaleLevel' }
+        etiqueta: { type: string, example: blíster }
+        unidadesPorNivel: { type: integer, minimum: 1, example: 10 }
+        precioCentavos: { type: integer, minimum: 0, example: 350 }
+        precioUnitarioRefCentavos:
+          type: number
+          minimum: 0
+          example: 35
+          description: Precio por unidad base en céntimos (2 decimales), solo para comparar y ordenar.
+
+    PublicOffer:
+      type: object
+      additionalProperties: false
+      required:
+        - medicamento
+        - farmacia
+        - precioReferencialCentavos
+        - precioUnitarioRefCentavos
+        - etiquetaUnidadRef
+        - opcionesVenta
+        - disponibilidadReferencial
+        - ultimaRevision
+        - distanciaKm
+      properties:
+        medicamento:
+          type: object
+          required: [id, nombreComercial, principioActivo, concentracion, presentacion, clasificacion, formaFarmaceutica, laboratorio, marca]
+          properties:
+            id: { type: string, format: uuid }
+            nombreComercial: { type: string }
+            principioActivo: { type: string }
+            concentracion: { type: string }
+            presentacion: { type: string }
+            clasificacion: { type: string }
+            formaFarmaceutica: { type: string }
+            laboratorio: { type: string }
+            marca: { type: string }
+        farmacia:
+          type: object
+          required: [id, nombre, direccion, ubicacion]
+          properties:
+            id: { type: string, format: uuid }
+            nombre: { type: string }
+            direccion: { type: string }
+            ubicacion:
+              type: ['object', 'null']
+              properties:
+                latitud: { type: number }
+                longitud: { type: number }
+        precioReferencialCentavos:
+          type: integer
+          minimum: 0
+          description: Precio del envase si disponible, o de la opción disponible más baja (compatibilidad).
+        precioUnitarioRefCentavos:
+          type: number
+          minimum: 0
+          description: Menor precio unitario de referencia (en céntimos, 2 decimales) entre las opciones publicadas con stock; solo referencia.
+        etiquetaUnidadRef:
+          type: string
+          example: tableta
+          description: Nombre singular de la unidad base de referencia (tableta, cápsula, frasco, etc.).
+        opcionesVenta:
+          type: array
+          minItems: 1
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/PublicSaleOption'
+        disponibilidadReferencial:
+          type: string
+          enum: [DISPONIBLE]
+        ultimaRevision: { type: string, format: date-time }
+        distanciaKm: { type: ['number', 'null'] }
+
+    PublicSearchResponse:
+      type: object
+      required: [consulta, ofertas, paginacion, aviso, coincidencia]
+      properties:
+        consulta: { type: string }
+        ofertas:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicOffer'
+        paginacion:
+          type: object
+          required: [pagina, tamano, total, totalPaginas]
+          properties:
+            pagina: { type: integer }
+            tamano: { type: integer }
+            total: { type: integer }
+            totalPaginas: { type: integer }
+        aviso: { type: string }
+        coincidencia: { type: string, enum: [EXACTA, APROXIMADA, NINGUNA, FALTA_NOMBRE] }
+
+    Reservation:
+      type: object
+      required:
+        - id
+        - userId
+        - pharmacyId
+        - inventoryId
+        - medicationId
+        - saleLevel
+        - saleLevelLabel
+        - quantity
+        - baseUnitFactor
+        - baseUnits
+        - unitPriceCents
+        - totalPriceCents
+        - state
+        - responseExpiresAt
+        - confirmedAt
+        - pickupExpiresAt
+        - version
+      properties:
+        id: { type: string, format: uuid }
+        userId: { type: string, format: uuid }
+        pharmacyId: { type: string, format: uuid }
+        inventoryId: { type: string, format: uuid }
+        medicationId: { type: string, format: uuid }
+        saleLevel: { $ref: '#/components/schemas/SaleLevel' }
+        saleLevelLabel: { type: string, example: blíster }
+        quantity: { type: integer, minimum: 1, example: 2 }
+        baseUnitFactor: { type: integer, minimum: 1, example: 10 }
+        baseUnits: { type: integer, minimum: 1, example: 20 }
+        unitPriceCents: { type: ['integer', 'null'], minimum: 0, example: 350 }
+        totalPriceCents: { type: ['integer', 'null'], minimum: 0, example: 700 }
+        state: { type: string, enum: [PENDIENTE, CONFIRMADA, ENTREGADA, CANCELADA, EXPIRADA] }
+        responseExpiresAt: { type: string, format: date-time }
+        confirmedAt: { type: ['string', 'null'], format: date-time }
+        pickupExpiresAt: { type: ['string', 'null'], format: date-time }
+        version: { type: integer }
+
+    AssistantCard:
+      type: object
+      properties:
+        etiqueta: { type: string }
+        farmacia: { type: object }
+        producto: { type: ['object', 'null'] }
+        precioCentavos: { type: ['integer', 'null'] }
+        precioUnitarioRefCentavos: { type: ['number', 'null'] }
+        etiquetaUnidadRef: { type: ['string', 'null'] }
+        opcionesVenta:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicSaleOption'
+        distanciaKm: { type: ['number', 'null'] }
+        horarioHoy: { type: ['string', 'null'] }
+        reservarUrl: { type: ['string', 'null'] }
