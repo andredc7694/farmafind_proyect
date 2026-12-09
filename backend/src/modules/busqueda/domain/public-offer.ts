@@ -12,10 +12,22 @@ export function orderOffers(offers: readonly PublicOffer[], query: CanonicalPubl
   return [...offers].sort(compareOffers(query));
 }
 
+export function unitRefPriceCentsOf(offer: PublicOffer): number {
+  return offer.precioUnitarioRefCentavos ?? offer.precioReferencialCentavos;
+}
+
 export function compareOffers(query: CanonicalPublicQuery): (a: PublicOffer, b: PublicOffer) => number {
   return (a, b) => {
-    if (query.order === 'precio_asc') return a.precioReferencialCentavos - b.precioReferencialCentavos || a.farmacia.id.localeCompare(b.farmacia.id);
-    if (query.order === 'precio_desc') return b.precioReferencialCentavos - a.precioReferencialCentavos || a.farmacia.id.localeCompare(b.farmacia.id);
+    if (query.order === 'precio_asc') {
+      return unitRefPriceCentsOf(a) - unitRefPriceCentsOf(b)
+        || a.precioReferencialCentavos - b.precioReferencialCentavos
+        || a.farmacia.id.localeCompare(b.farmacia.id);
+    }
+    if (query.order === 'precio_desc') {
+      return unitRefPriceCentsOf(b) - unitRefPriceCentsOf(a)
+        || b.precioReferencialCentavos - a.precioReferencialCentavos
+        || a.farmacia.id.localeCompare(b.farmacia.id);
+    }
     if (query.order === 'cercania') return (a.distanciaKm ?? Infinity) - (b.distanciaKm ?? Infinity) || a.farmacia.id.localeCompare(b.farmacia.id);
     return a.medicamento.nombreComercial.localeCompare(b.medicamento.nombreComercial, 'es') ||
       a.medicamento.presentacion.localeCompare(b.medicamento.presentacion, 'es') || a.farmacia.id.localeCompare(b.farmacia.id);

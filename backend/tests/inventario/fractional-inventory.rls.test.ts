@@ -179,11 +179,13 @@ group('Spec 036b · integración, RLS, paridad TS/SQL, expiración, suspensión 
     rtUrl.username = runtimeRole;
     rtUrl.password = rtPass;
     pool = new Pool({ connectionString: rtUrl.toString(), max: 25 });
+    pool.on('error', () => {});
 
     const wkUrl = new URL(epUrl.toString());
     wkUrl.username = workerRole;
     wkUrl.password = wkPass;
     workerPool = new Pool({ connectionString: wkUrl.toString(), max: 3 });
+    workerPool.on('error', () => {});
 
     phA = randomUUID();
     phB = randomUUID();
@@ -589,7 +591,7 @@ group('Spec 036b · integración, RLS, paridad TS/SQL, expiración, suspensión 
     expect(Number(sumRes.rows[0].bad_price)).toBe(0);
   }, 30_000);
 
-  it('conversión atómica de datos pre-036 (77 -> 80 migraciones): 5 aserciones exactas y 0 diferencias por farmacia', async () => {
+  it('conversión atómica de datos pre-036 (77 -> 82 migraciones): 5 aserciones exactas y 0 diferencias por farmacia', async () => {
     const upSuffix = hex(6);
     const upDbName = `farmafind_f01_test_${upSuffix}`;
     await admin.query(`CREATE DATABASE "${upDbName}"`);
@@ -604,7 +606,9 @@ group('Spec 036b · integración, RLS, paridad TS/SQL, expiración, suspensión 
       upClient = await connect(upUrl.toString());
       const skip = new Set([
         'f02/011_fractional_inventory.sql',
+        'f03/005_public_search_fractional.sql',
         'f04/012_fractional_reservations.sql',
+        'f07/013_search_fractional_location.sql',
         'f025/020_fractional_suspension.sql',
       ]);
       for (const schema of migMod.SCHEMA_ORDER as readonly string[]) {

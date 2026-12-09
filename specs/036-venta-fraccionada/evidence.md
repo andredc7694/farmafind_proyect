@@ -1,4 +1,4 @@
-# Evidence: Spec 036 — Venta por envase, fracción y unidad (Etapa `036b`)
+# Evidence: Spec 036 — Venta por envase, fracción y unidad (Etapas `036b` y `036c`)
 
 **Fecha**: `2026-12-09`  
 **Rama**: `feat/036-venta-fraccionada` (worktree `.cache/wt-036-venta-fraccionada`)  
@@ -82,3 +82,44 @@
   - `cantidad_comprometida`: `210 -> 0` (liberó `unidades_base` exactas, `0` residual).
   - `cantidad_fisica`: `500 -> 500` (intacta).
   - Eventos Outbox `RESERVA_CANCELADA` registrados con `baseUnits = [200, 10]`.
+
+---
+
+# Etapa `036c` — Reservas por nivel, búsqueda pública v4, FarmaIA y frontend (`T017`–`T035`)
+
+**Fecha**: `2026-12-09`  
+**Rama**: `feat/036c-venta-fraccionada` (worktree `.cache/wt-036c-venta-fraccionada` desde `main` `b2daf50`)  
+**Alcance ejecutado**: `T017`–`T035` sin despliegue a producción (`T036` aceptación humana de Andre pendiente; despliegue conjunto `036b + 036c` requiere repetir `T015` sobre `pg_dump` fresco de producción y autorización aparte).
+
+## 5. Verificación SHA-256 (LF) de SQL aprobado (`T017`–`T018`)
+
+- `backend/migrations/f03/005_public_search_fractional.sql` — SHA-256 (LF): `2BCA4B549DECB7FD912F1E8DD502B17F41D28B4B0A2B0F4A14A4BB4B11C38EFE` (copia literal exacta).
+- `backend/migrations/f07/013_search_fractional_location.sql` — SHA-256 (LF): `D5FC654AD0EFC6F5CDBD4CC951333B2D9BB5B5FF6322D4C849B07395E8337F01` (copia literal exacta).
+- Registradas en `scripts/db/migrate-all.mjs` (**82 migraciones**), `backend/src/modules/busqueda/infrastructure/migrate.ts`, `tests/bootstrap/migrate-all.test.mjs` (**8/8**) y `backend/tests/geolocation/f071-migrations.test.ts` (**4/4**).
+
+## 6. Verificación estática, compilación y contratos (`T033`)
+
+| Verificación | Comando | Resultado real |
+|---|---|---|
+| TypeScript estricto + límites modulares | `npm run check` | **OK** (`387` archivos JS, TypeScript estricto y límites modulares correctos) |
+| Arquitectura integrada | `node scripts/f00/check-architecture.mjs --integrated` | **OK** (`0` violaciones) |
+| Compilación backend + frontend | `npm run build` | **OK** (`vite` 173 módulos + `tsc` sin errores) |
+| Contratos OpenAPI | `verify:contracts`, `f011`, `f041`, `f081` | **OK** (`41` + `26` + `3` + `3` operaciones verificadas) |
+
+## 7. Pruebas unitarias, API, RLS desde cero, concurrencia multinivel y regresión (`T021`, `T024`, `T026`, `T032`, `T033`)
+
+| Suite | Alcance | Resultado real |
+|---|---|---|
+| `npm run test:f02:unit` | Reglas fraccionadas, importación, Spec 034 y F02 base | **8/8 archivos (35/35 pruebas)** OK |
+| `npm run test:f03:unit` | Búsqueda pública, caché `v4`, sugerencias, seguridad y contratos | **14/14 archivos (37/37 pruebas)** OK |
+| `npm run test:f04:unit` + `test:f04:api` | Reservas F04 / F04.1 / F08.1 (unitarias + HTTP) | **14/14 archivos (73/73 pruebas)** OK |
+| `npm run test:f061:unit` + `test:f061:api` | FarmaIA Spec 035 + `fractional-comparison.unit.test.ts` (`T026`, sin cambios en fichas ni política clínica) | **17/17 archivos (189/189 pruebas)** OK |
+| Suite unitaria completa de frontend (`frontend/tests/`, excl. `*.spec.js`) | Incluye `fractional-inventory`, `fractional-search`, `fractional-reservations` (`T032`, 8/8) y toda la regresión UI | **70/70 archivos (354/354 pruebas)** OK |
+| RLS + concurrencia + guardia + actualización `77 -> 82` en PG 18.6 efímero (`127.0.0.1:55431`, 82 migraciones en orden de CI, Gate 6 = `0`) | `fractional-reservations.rls` (`T021`, 3/3 incl. 100 paralelas multinivel), `fractional-search.rls` (`T024`, 2/2 incl. `D-03`, `/opciones`, mínimo, caché `v4`), `fractional-inventory.rls` (6/6 incl. conversión `77 -> 82`), `stock-writers-base-units.guard` (3/3), `direct-import.rls` (Spec 034, 5/5), `f022-rls` (3/3), `reservations.rls` (13/13 incl. `AC05`), `public-projection.rls` (4/4) | **8/8 archivos (39/39 pruebas, 0 omitidas)** OK |
+
+## 8. E2E Playwright en copia aislada (`T034`)
+
+- **Runner**: `node scripts/f02/run-fractional-e2e.mjs` -> `frontend/tests/inventory/fractional-sale.spec.js` (contenedor Playwright `mcr.microsoft.com/playwright:v1.65.0-noble`).
+- **Aislamiento**: API en `127.0.0.1:3001`, Vite en `127.0.0.1:5174`, PostgreSQL 18.6 efímero en `127.0.0.1:55432` (**82/82 migraciones**, **Gate 6 = `0` violaciones sobre 74 funciones `SECURITY DEFINER`**) y Redis 7 efímero propio en `127.0.0.1:16389`. DEMO (`3000/5173`), Redis `56379`, `farmafind_f01_test` y producción intactos.
+- **Flujo verificado**: dueño ve stock desglosado (`23 cajas + 7 tabletas`) y aviso `Bajo mínimo (no publicada)` -> baja mínimo a `S/ 1.00` -> edita stock manual a `24 cajas + 5 tabletas` -> búsqueda pública muestra `Caja x100: S/ 40.00`, `Blíster x10: S/ 5.00`, `Tableta: S/ 1.50` y `Equivale a S/ 0.40 c/u (referencia)` sin exponer stock privado -> FarmaIA muestra opciones reales y precio referencial -> cliente selecciona `FRACCION` (`Blíster x10`), reserva `2` (`S/ 10.00`) -> dueño confirma y entrega -> inventario refleja exactamente `23 cajas + 85 tabletas` (`-20` unidades base).
+- **Resultado real**: **1/1 pasado (`30.7 s`)**.

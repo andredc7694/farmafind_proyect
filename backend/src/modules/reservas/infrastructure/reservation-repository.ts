@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import type { SqlClient } from '../../usuarios/contracts/tenant.js';
 import { formatDisplayTitle } from '../../medicamentos/contracts/display.js';
 import type { AttentionFilters, AttentionItem, HistoryFilters, HistoryItem, ReservationRepository, ReservationRow } from '../application/ports.js';
-import type { ReservationState } from '../domain/reservation.js';
+import type { ReservationState, SaleLevel } from '../domain/reservation.js';
 import { pickupExpiration } from '../domain/pickup-window.js';
 import type { PickupPreference } from '../domain/pickup-preference.js';
 
@@ -17,11 +17,22 @@ function formatMedicationLabel(row: Record<string, unknown>): {
   return { medication: extra ? `${base} (${extra})` : base, formaFarmaceutica, laboratorio, marca };
 }
 
+function mapFractionalFields(row: Record<string, unknown>) {
+  return {
+    saleLevel: (row.nivel_venta ? String(row.nivel_venta) : 'ENVASE') as SaleLevel,
+    saleLevelLabel: row.etiqueta_nivel ? String(row.etiqueta_nivel) : 'envase',
+    baseUnitFactor: row.factor_unidades_base !== undefined && row.factor_unidades_base !== null ? Number(row.factor_unidades_base) : 1,
+    baseUnits: row.unidades_base !== undefined && row.unidades_base !== null ? Number(row.unidades_base) : Number(row.cantidad),
+    unitPriceCents: row.precio_nivel_centavos === null || row.precio_nivel_centavos === undefined ? null : Number(row.precio_nivel_centavos),
+    totalPriceCents: row.precio_total_centavos === null || row.precio_total_centavos === undefined ? null : Number(row.precio_total_centavos),
+  };
+}
+
 function map(row:Record<string,unknown>):ReservationRow {
   const extra = row.medicamento !== undefined ? formatMedicationLabel(row) : null;
   return {
     id:String(row.id),userId:String(row.usuario_id),pharmacyId:String(row.farmacia_id),inventoryId:String(row.inventario_id),
-    medicationId:String(row.medicamento_id),quantity:Number(row.cantidad),state:row.estado as ReservationState,
+    medicationId:String(row.medicamento_id),...mapFractionalFields(row),quantity:Number(row.cantidad),state:row.estado as ReservationState,
     responseExpiresAt:(row.respuesta_expira_en as Date).toISOString(),confirmedAt:row.confirmado_en?(row.confirmado_en as Date).toISOString():null,
     pickupExpiresAt:row.recogida_expira_en?(row.recogida_expira_en as Date).toISOString():null,version:Number(row.version),pickupPreference:null,
     ...(extra ? extra : {}),
@@ -35,7 +46,7 @@ async function withPreferences(client:SqlClient,rows:ReservationRow[]):Promise<R
   for(const row of found.rows)byId.set(String(row.reserva_id),row.tipo==='MINUTOS'?{type:'MINUTES',minutes:Number(row.minutos) as 30|60|120}:{type:'WINDOW',start:(row.franja_inicio as Date).toISOString(),end:(row.franja_fin as Date).toISOString()});
   return rows.map(row=>({...row,pickupPreference:byId.get(row.id)??null}));
 }
-const columns='id,usuario_id,farmacia_id,inventario_id,medicamento_id,cantidad,estado,respuesta_expira_en,confirmado_en,recogida_expira_en,version';
+const columns='id,usuario_id,farmacia_id,inventario_id,medicamento_id,cantidad,nivel_venta,etiqueta_nivel,factor_unidades_base,unidades_base,precio_nivel_centavos,precio_total_centavos,estado,respuesta_expira_en,confirmado_en,recogida_expira_en,version';
 function keyHash(key:string){return createHash('sha256').update(key).digest('hex');}
 function fingerprint(value:unknown){return createHash('sha256').update(JSON.stringify(value)).digest('hex');}
 
@@ -61,12 +72,13 @@ export class PgReservationRepository implements ReservationRepository {
     if(filters.state){params.push(filters.state);where.push(`r.estado=$${params.length}`);}
     if(filters.from){params.push(filters.from);where.push(`r.creado_en>=$${params.length}`);}
     if(filters.to){params.push(filters.to);where.push(`r.creado_en<=$${params.length}`);}
-    const result=await this.client.query(`SELECT r.id,r.estado,r.cantidad,${medicationName} AS medicamento,
+    const result=await this.client.query(`SELECT r.id,r.estado,r.cantidad,r.nivel_venta,r.etiqueta_nivel,
+      r.factor_unidades_base,r.unidades_base,r.precio_nivel_centavos,r.precio_total_centavos,${medicationName} AS medicamento,
       m.forma_farmaceutica,m.laboratorio,m.marca,r.creado_en,
       COALESCE(r.recogida_expira_en,r.respuesta_expira_en) AS vence FROM f04.reserva r JOIN f02.medicamento m ON m.id=r.medicamento_id
       WHERE ${where.join(' AND ')} ORDER BY COALESCE(r.recogida_expira_en,r.respuesta_expira_en),r.id LIMIT 500`,params);
     const items=result.rows.map(row=>({id:String(row.id),state:row.estado as AttentionItem['state'],quantity:Number(row.cantidad),
-      ...formatMedicationLabel(row),createdAt:iso(row.creado_en),expiresAt:iso(row.vence),pickupPreference:null as AttentionItem['pickupPreference']}));
+      ...mapFractionalFields(row),...formatMedicationLabel(row),createdAt:iso(row.creado_en),expiresAt:iso(row.vence),pickupPreference:null as AttentionItem['pickupPreference']}));
     const preferences=await this.preferences(items.map(item=>item.id));
     return items.map(item=>({...item,pickupPreference:preferences.get(item.id)??null}));
   }
@@ -78,14 +90,15 @@ export class PgReservationRepository implements ReservationRepository {
     if(filters.to){params.push(filters.to);where.push(`r.creado_en<=$${params.length}`);}
     if(filters.cursor){params.push(filters.cursor.createdAt,filters.cursor.id);where.push(`(r.creado_en,r.id)<($${params.length-1}::timestamptz,$${params.length}::uuid)`);}
     params.push(limit);
-    return {sql:`SELECT r.id,r.estado,r.cantidad,${medicationName} AS medicamento,m.forma_farmaceutica,m.laboratorio,m.marca,
+    return {sql:`SELECT r.id,r.estado,r.cantidad,r.nivel_venta,r.etiqueta_nivel,
+      r.factor_unidades_base,r.unidades_base,r.precio_nivel_centavos,r.precio_total_centavos,${medicationName} AS medicamento,m.forma_farmaceutica,m.laboratorio,m.marca,
       r.creado_en,r.confirmado_en,r.recogida_expira_en,r.motivo_cierre
       FROM f04.reserva r JOIN f02.medicamento m ON m.id=r.medicamento_id WHERE ${where.join(' AND ')} ORDER BY r.creado_en DESC,r.id DESC LIMIT $${params.length}`,params};
   }
   private async historyItems(rows:Array<Record<string,unknown>>):Promise<HistoryItem[]>{
     const preferences=await this.preferences(rows.map(row=>String(row.id)));
     return rows.map(row=>({id:String(row.id),code:String(row.id).slice(0,8),state:row.estado as HistoryItem['state'],quantity:Number(row.cantidad),
-      ...formatMedicationLabel(row),createdAt:iso(row.creado_en),confirmedAt:optionalIso(row.confirmado_en),pickupExpiresAt:optionalIso(row.recogida_expira_en),
+      ...mapFractionalFields(row),...formatMedicationLabel(row),createdAt:iso(row.creado_en),confirmedAt:optionalIso(row.confirmado_en),pickupExpiresAt:optionalIso(row.recogida_expira_en),
       closeReason:(row.motivo_cierre as string|null)??null,pickupPreference:preferences.get(String(row.id))??null}));
   }
   private async preferences(ids:string[]){
@@ -108,8 +121,12 @@ export class PgReservationRepository implements ReservationRepository {
     return {rows:await this.historyItems(truncated?result.rows.slice(0,max):result.rows),truncated};
   }
 
-  async create(input:{actorUserId:string;pharmacyId:string;medicationId:string;quantity:number;responseExpiresAt:Date;idempotencyKey:string;preference?:PickupPreference|null}) {
-    const hash=keyHash(input.idempotencyKey); const print=fingerprint({...input,preference:input.preference??null});
+  async create(input:{actorUserId:string;pharmacyId:string;medicationId:string;quantity:number;saleLevel?:SaleLevel;responseExpiresAt:Date;idempotencyKey:string;preference?:PickupPreference|null}) {
+    const saleLevel:SaleLevel=input.saleLevel??'ENVASE';
+    const hash=keyHash(input.idempotencyKey); const print=fingerprint({
+      actorUserId:input.actorUserId,pharmacyId:input.pharmacyId,medicationId:input.medicationId,
+      quantity:input.quantity,saleLevel,idempotencyKey:input.idempotencyKey,preference:input.preference??null,
+    });
     const known=await this.client.query("SELECT huella,reserva_id FROM f04.idempotencia WHERE actor_usuario_id=$1 AND operacion='CREATE' AND clave_hash=$2",[input.actorUserId,hash]);
     if(known.rows.length){
       if(known.rows[0].huella!==print) throw new Error('Idempotencia en conflicto');
@@ -118,8 +135,8 @@ export class PgReservationRepository implements ReservationRepository {
       return {reservation:(await withPreferences(this.client,[map(replay.rows[0])]))[0],replay:true};
     }
     const correlation=randomUUID();
-    const created=await this.client.query('SELECT f04.reserve_stock($1,$2,$3,$4,$5,$6) AS id',
-      [input.actorUserId,input.pharmacyId,input.medicationId,input.quantity,input.responseExpiresAt,correlation]);
+    const created=await this.client.query('SELECT f04.reserve_stock_level($1,$2,$3,$4,$5,$6,$7) AS id',
+      [input.actorUserId,input.pharmacyId,input.medicationId,input.quantity,saleLevel,input.responseExpiresAt,correlation]);
     const visible=await this.client.query(`SELECT ${columns} FROM f04.reserva WHERE id=$1`,[created.rows[0].id]);
     if(visible.rows.length!==1) throw new Error('Reserva no visible');
     let reservation=map(visible.rows[0]);
@@ -135,9 +152,9 @@ export class PgReservationRepository implements ReservationRepository {
     return {reservation,replay:false};
   }
 
-  async listOwn(actorUserId:string){const r=await this.client.query(`SELECT r.id,r.usuario_id,r.farmacia_id,r.inventario_id,r.medicamento_id,r.cantidad,r.estado,r.respuesta_expira_en,r.confirmado_en,r.recogida_expira_en,r.version,${medicationName} AS medicamento,m.forma_farmaceutica,m.laboratorio,m.marca FROM f04.reserva r JOIN f02.medicamento m ON m.id=r.medicamento_id WHERE r.usuario_id=$1 ORDER BY r.creado_en DESC,r.id`,[actorUserId]);return withPreferences(this.client,r.rows.map(map));}
-  async findOwn(actorUserId:string,id:string){const r=await this.client.query(`SELECT r.id,r.usuario_id,r.farmacia_id,r.inventario_id,r.medicamento_id,r.cantidad,r.estado,r.respuesta_expira_en,r.confirmado_en,r.recogida_expira_en,r.version,${medicationName} AS medicamento,m.forma_farmaceutica,m.laboratorio,m.marca FROM f04.reserva r JOIN f02.medicamento m ON m.id=r.medicamento_id WHERE r.id=$1 AND r.usuario_id=$2`,[id,actorUserId]);return r.rows.length?(await withPreferences(this.client,[map(r.rows[0])]))[0]:null;}
-  async listPharmacy(pharmacyId:string){const r=await this.client.query(`SELECT r.id,r.usuario_id,r.farmacia_id,r.inventario_id,r.medicamento_id,r.cantidad,r.estado,r.respuesta_expira_en,r.confirmado_en,r.recogida_expira_en,r.version,${medicationName} AS medicamento,m.forma_farmaceutica,m.laboratorio,m.marca FROM f04.reserva r JOIN f02.medicamento m ON m.id=r.medicamento_id WHERE r.farmacia_id=$1 ORDER BY r.creado_en,r.id`,[pharmacyId]);return withPreferences(this.client,r.rows.map(map));}
+  async listOwn(actorUserId:string){const r=await this.client.query(`SELECT r.id,r.usuario_id,r.farmacia_id,r.inventario_id,r.medicamento_id,r.cantidad,r.nivel_venta,r.etiqueta_nivel,r.factor_unidades_base,r.unidades_base,r.precio_nivel_centavos,r.precio_total_centavos,r.estado,r.respuesta_expira_en,r.confirmado_en,r.recogida_expira_en,r.version,${medicationName} AS medicamento,m.forma_farmaceutica,m.laboratorio,m.marca FROM f04.reserva r JOIN f02.medicamento m ON m.id=r.medicamento_id WHERE r.usuario_id=$1 ORDER BY r.creado_en DESC,r.id`,[actorUserId]);return withPreferences(this.client,r.rows.map(map));}
+  async findOwn(actorUserId:string,id:string){const r=await this.client.query(`SELECT r.id,r.usuario_id,r.farmacia_id,r.inventario_id,r.medicamento_id,r.cantidad,r.nivel_venta,r.etiqueta_nivel,r.factor_unidades_base,r.unidades_base,r.precio_nivel_centavos,r.precio_total_centavos,r.estado,r.respuesta_expira_en,r.confirmado_en,r.recogida_expira_en,r.version,${medicationName} AS medicamento,m.forma_farmaceutica,m.laboratorio,m.marca FROM f04.reserva r JOIN f02.medicamento m ON m.id=r.medicamento_id WHERE r.id=$1 AND r.usuario_id=$2`,[id,actorUserId]);return r.rows.length?(await withPreferences(this.client,[map(r.rows[0])]))[0]:null;}
+  async listPharmacy(pharmacyId:string){const r=await this.client.query(`SELECT r.id,r.usuario_id,r.farmacia_id,r.inventario_id,r.medicamento_id,r.cantidad,r.nivel_venta,r.etiqueta_nivel,r.factor_unidades_base,r.unidades_base,r.precio_nivel_centavos,r.precio_total_centavos,r.estado,r.respuesta_expira_en,r.confirmado_en,r.recogida_expira_en,r.version,${medicationName} AS medicamento,m.forma_farmaceutica,m.laboratorio,m.marca FROM f04.reserva r JOIN f02.medicamento m ON m.id=r.medicamento_id WHERE r.farmacia_id=$1 ORDER BY r.creado_en,r.id`,[pharmacyId]);return withPreferences(this.client,r.rows.map(map));}
   async pickupWindow(pharmacyId:string){const r=await this.client.query('SELECT plazo_recogida_horas FROM f04.configuracion_farmacia WHERE farmacia_id=$1',[pharmacyId]);return r.rows.length?Number(r.rows[0].plazo_recogida_horas):4;}
   async savePickupWindow(pharmacyId:string,actorUserId:string,hours:number){await this.client.query(`INSERT INTO f04.configuracion_farmacia(farmacia_id,plazo_recogida_horas,actualizado_por)
     VALUES($1,$2,$3) ON CONFLICT(farmacia_id) DO UPDATE SET plazo_recogida_horas=EXCLUDED.plazo_recogida_horas,actualizado_por=EXCLUDED.actualizado_por,actualizado_en=now()`,[pharmacyId,hours,actorUserId]);return hours;}

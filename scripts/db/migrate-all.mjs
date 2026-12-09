@@ -55,7 +55,7 @@ const TEMP_SCHEMA_CREATE_ROLES = Object.freeze({
   f025: ['f025_policy', 'f025_activation_executor', 'f025_suspension_executor'],
 });
 
-/** Manifiesto cerrado de SHA-256 sobre LF de las 80 migraciones aprobadas (69 históricas + 6 de spec 029 + 2 de spec 034 + 3 de spec 036b). */
+/** Manifiesto cerrado de SHA-256 sobre LF de las 82 migraciones aprobadas (69 históricas + 6 de spec 029 + 2 de spec 034 + 3 de spec 036b + 2 de spec 036c). */
 export const MIGRATION_MANIFEST = Object.freeze({
   f01: Object.freeze([
     ['001_identity.sql', '437DB96DA45C1FD4E5147B723D584A2D49F5E915BEFE0E0751093AAD60CDD9F1'],
@@ -95,6 +95,7 @@ export const MIGRATION_MANIFEST = Object.freeze({
     ['002_public_projection.sql', 'FAB4DB9EE979CBBE2D94E8829488D86F90C16342A7675175737125962097A612'],
     ['003_search_terms.sql', 'FDCBBD7F0A7381D7C9A8700406C3A0D4C4CF84384E85B50C10AC4736E003E5BB'],
     ['004_public_search_identity.sql', '3EDF5C02F3A781F8F4E9D2560B6CA4C53E76FA53116BB93863CF8E3428988B45'],
+    ['005_public_search_fractional.sql', '2BCA4B549DECB7FD912F1E8DD502B17F41D28B4B0A2B0F4A14A4BB4B11C38EFE'],
   ]),
   f04: Object.freeze([
     ['001_reservations.sql', 'CD05033021FCA509A06002D98607F3D4E98A588CD66E7983AFF2FB6A56364B00'],
@@ -128,6 +129,7 @@ export const MIGRATION_MANIFEST = Object.freeze({
     ['010_search_terms_location.sql', '005D52E14820CEA02DC431AE9B8CFD1240B5BB8305D753B39A43CF5F5E1A3F6D'],
     ['011_search_identity_location.sql', '9AFE188400AFF77F65A4AEB2B34C9377D6958FBF22E94B35E0297BE7739B8E58'],
     ['012_gate6_policy_owner.sql', 'E5AEDAE75B0949531FCF47B7D4439D7752D737FE244BB47B6F92091685C201B3'],
+    ['013_search_fractional_location.sql', 'D5FC654AD0EFC6F5CDBD4CC951333B2D9BB5B5FF6322D4C849B07395E8337F01'],
   ]),
   f025: Object.freeze([
     ['001_applications.sql', '0DC2EDB8326D5BF72558883EB06677D9E02A69FA82F557464157BC2456236C7D'],

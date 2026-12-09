@@ -200,10 +200,12 @@ dbGroup('Spec 036b · T014b guardia dinámica: los 8 escritores de stock operan 
     const rtUrl = new URL(epUrl.toString());
     rtUrl.username = runtimeRole; rtUrl.password = rtPass;
     pool = new Pool({ connectionString: rtUrl.toString(), max: 5 });
+    pool.on('error', () => {});
 
     const wkUrl = new URL(epUrl.toString());
     wkUrl.username = workerRole; wkUrl.password = wkPass;
     workerPool = new Pool({ connectionString: wkUrl.toString(), max: 2 });
+    workerPool.on('error', () => {});
 
     phId = randomUUID();
     await db.query(`INSERT INTO f01.farmacia_referencia(id, nombre_publico, estado) VALUES ($1, 'Botica Guardia 036b', 'ACTIVA')`, [phId]);

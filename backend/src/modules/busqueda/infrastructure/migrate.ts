@@ -15,6 +15,7 @@ const F03_APPROVED: ReadonlyArray<readonly [string, string | null]> = [
   ['001_public_search.sql', null], ['002_public_projection.sql', null],
   ['003_search_terms.sql', 'FDCBBD7F0A7381D7C9A8700406C3A0D4C4CF84384E85B50C10AC4736E003E5BB'],
   ['004_public_search_identity.sql', '3EDF5C02F3A781F8F4E9D2560B6CA4C53E76FA53116BB93863CF8E3428988B45'],
+  ['005_public_search_fractional.sql', '2BCA4B549DECB7FD912F1E8DD502B17F41D28B4B0A2B0F4A14A4BB4B11C38EFE'],
 ];
 
 /** Lista cerrada de migraciones F07 aprobadas. 001–006 (F07) sin hash histórico; 007–009 (F07.1),
@@ -28,6 +29,7 @@ const F07_APPROVED: ReadonlyArray<readonly [string, string | null]> = [
   ['010_search_terms_location.sql', '005D52E14820CEA02DC431AE9B8CFD1240B5BB8305D753B39A43CF5F5E1A3F6D'],
   ['011_search_identity_location.sql', '9AFE188400AFF77F65A4AEB2B34C9377D6958FBF22E94B35E0297BE7739B8E58'],
   ['012_gate6_policy_owner.sql', 'E5AEDAE75B0949531FCF47B7D4439D7752D737FE244BB47B6F92091685C201B3'],
+  ['013_search_fractional_location.sql', 'D5FC654AD0EFC6F5CDBD4CC951333B2D9BB5B5FF6322D4C849B07395E8337F01'],
 ];
 
 /** Apply only F03 migrations to an isolated F01/F02-shaped local TEST database. */

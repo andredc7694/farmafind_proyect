@@ -23,7 +23,7 @@ import {
 } from '../domain/ficha-model.js';
 import { validateGeneratedTextSafety } from '../domain/ficha-safety-linter.js';
 import { REPLIES, noOffersReply } from '../domain/friendly-replies.js';
-import { byDistance, byPrice, capital, combineOfferGroups, filterVariant, groupOffers, offerCard, offerDosageForm, offerSources,
+import { byDistance, byPrice, capital, combineOfferGroups, effectiveUnitPrice, filterVariant, groupOffers, offerCard, offerDosageForm, offerSources,
   resolveOfferGroups, soles, variantChoices, type OfferGroup } from '../domain/offer-groups.js';
 import { todayStatus } from '../domain/opening-now.js';
 import { PLACE_CHOICES, placeByName } from '../domain/places.js';
@@ -516,7 +516,7 @@ export class ConverseAssistant {
       return reply('ABSTENCION', `No encontré otros productos con la misma forma farmacéutica publicada (${group.principio} ${group.concentracion}, ${formLabel}). ${ALTERNATIVE_NOTICE}`,
         chosen, { verTodas: seeAll });
     }
-    const cheaper = compatible.filter(offer => offer.precioReferencialCentavos < reference.precioReferencialCentavos).sort(byPrice);
+    const cheaper = compatible.filter(offer => effectiveUnitPrice(offer) < effectiveUnitPrice(reference)).sort(byPrice);
     if (cheaper.length === 0) {
       return reply('BUSQUEDA_PUBLICA', `No encontré precios publicados menores que «${refName}» (desde ${soles(reference.precioReferencialCentavos)}) con el mismo principio activo, concentración y forma. ${ALTERNATIVE_NOTICE}`,
         chosen, { verTodas: seeAll });

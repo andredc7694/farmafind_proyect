@@ -1,0 +1,64 @@
+import React, { useEffect, useState } from 'react';
+
+/** Spec 036: configuración del precio mínimo por unidad (tabletas y cápsulas) de la farmacia. */
+export function SaleSettings({ pharmacyId, client, busy = false, onUpdated }) {
+  const [value, setValue] = useState('2.50');
+  const [isDefault, setIsDefault] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [status, setStatus] = useState('');
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!pharmacyId || typeof client?.saleSettings !== 'function') {
+      setLoading(false);
+      return undefined;
+    }
+    let active = true;
+    setLoading(true); setError(''); setStatus('');
+    client.saleSettings(pharmacyId)
+      .then(cfg => {
+        if (!active) return;
+        setValue(Number(cfg.precioMinimoUnidad ?? 2.5).toFixed(2));
+        setIsDefault(Boolean(cfg.esDefecto));
+      })
+      .catch(() => { if (active) setError('No se pudo cargar el mínimo por unidad.'); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [pharmacyId, client]);
+
+  if (!pharmacyId || typeof client?.saleSettings !== 'function') return null;
+
+  async function submit(event) {
+    event.preventDefault();
+    const numeric = Number(value);
+    if (!Number.isFinite(numeric) || numeric < 0 || numeric > 100000) {
+      setError('Ingresa un monto válido en soles (0 a 100 000).');
+      return;
+    }
+    setSaving(true); setError(''); setStatus('');
+    try {
+      const saved = await client.saveSaleSettings(pharmacyId, Number(numeric.toFixed(2)));
+      setValue(Number(saved.precioMinimoUnidad).toFixed(2));
+      setIsDefault(Boolean(saved.esDefecto));
+      setStatus(`Mínimo por unidad guardado: S/ ${Number(saved.precioMinimoUnidad).toFixed(2)}.`);
+      onUpdated?.(saved);
+    } catch (err) {
+      setError(err?.message || 'Solo el dueño o un administrador con permiso puede cambiar el mínimo por unidad.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return <form className="surface-card" onSubmit={submit} aria-label="Precio mínimo por unidad">
+    <h4>Precio mínimo por unidad (tabletas y cápsulas)</h4>
+    <p>Si una tableta o cápsula tiene un precio menor a este mínimo, se guarda en tu inventario pero no se publica ni se reserva por unidad.</p>
+    <label htmlFor="sale-min-unit-price">Mínimo por unidad (S/)</label>
+    <input id="sale-min-unit-price" type="number" min="0" max="100000" step="0.01" required
+      disabled={loading || saving || busy} value={value} onChange={event => setValue(event.target.value)} />
+    <button type="submit" disabled={loading || saving || busy}>{saving ? 'Guardando…' : 'Guardar mínimo'}</button>
+    {isDefault && !loading && <p><small>Valor por defecto del sistema (S/ 2.50).</small></p>}
+    {status && <p role="status">{status}</p>}
+    {error && <p role="alert">{error}</p>}
+  </form>;
+}

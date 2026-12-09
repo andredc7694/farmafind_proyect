@@ -1,5 +1,15 @@
 export const PUBLIC_NOTICE = 'Precio y disponibilidad referenciales; confirma existencias con la farmacia.';
 
+export type PublicSaleLevel = 'ENVASE' | 'FRACCION' | 'UNIDAD';
+
+export interface PublicSaleOption {
+  readonly nivel: PublicSaleLevel;
+  readonly etiqueta: string;
+  readonly unidadesPorNivel: number;
+  readonly precioCentavos: number;
+  readonly precioUnitarioRefCentavos: number;
+}
+
 export interface PublicMedication {
   readonly id: string;
   readonly nombreComercial: string;
@@ -26,6 +36,9 @@ export interface PublicOffer {
   readonly medicamento: PublicMedication;
   readonly farmacia: PublicOfferPharmacy;
   readonly precioReferencialCentavos: number;
+  readonly precioUnitarioRefCentavos?: number;
+  readonly etiquetaUnidadRef?: string;
+  readonly opcionesVenta?: readonly PublicSaleOption[];
   readonly disponibilidadReferencial: 'DISPONIBLE';
   readonly ultimaRevision: string;
   readonly distanciaKm: number | null;

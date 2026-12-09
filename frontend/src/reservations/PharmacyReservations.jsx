@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPoller } from './polling.js';
 import { describePreference } from './preference.js';
+import { formatReservationSummary } from '../shared/fractional-format.js';
 
 const stateLabels = { PENDIENTE: 'Pendiente', CONFIRMADA: 'Confirmada', ENTREGADA: 'Entregada', CANCELADA: 'Cancelada', EXPIRADA: 'Expirada' };
 const minutesLeft = (iso, nowMs) => Math.max(0, Math.ceil((Date.parse(iso) - nowMs) / 60000));
@@ -8,8 +9,9 @@ const minutesLeft = (iso, nowMs) => Math.max(0, Math.ceil((Date.parse(iso) - now
 function QueueItem({ item, nowMs, busy, can, onAction }) {
   const expires = item.expiresAt ?? item.pickupExpiresAt ?? null;
   const overdue = expires !== null && Date.parse(expires) <= nowMs;
+  const levelSummary = formatReservationSummary(item);
   return <li className="surface-card" data-reservation-id={item.id}>
-    <strong>{item.state}</strong><span> Cantidad: {item.quantity}</span>
+    <strong>{item.state}</strong><span> {levelSummary ? `· ${levelSummary}` : `Cantidad: ${item.quantity}`}</span>
     {item.medication && <span> · {item.medication}</span>}
     {expires && <span> · {item.state === 'PENDIENTE' ? 'responder antes de' : 'vence'} {new Date(expires).toLocaleString('es-PE')}
       {overdue ? ' (vencida; el servidor rechazará la acción y la lista se actualizará sola)' : ` (faltan ${minutesLeft(expires, nowMs)} min)`}</span>}
@@ -72,12 +74,14 @@ function History({ client, pharmacyId }) {
     {note && <p role="status">{note}</p>}
     {status === 'error' && <p role="alert">No se pudo cargar el historial.</p>}
     {status === 'ready' && items.length === 0 && <p>No hay reservas cerradas con esos filtros.</p>}
-    <ul className="reservation-queue">{items.map(item => <li className="surface-card" key={item.id}>
-      <strong>{stateLabels[item.state] ?? item.state}</strong><span> · {item.code} · {item.quantity} × {item.medication}</span>
+    <ul className="reservation-queue">{items.map(item => {
+      const levelSummary = formatReservationSummary(item);
+      return <li className="surface-card" key={item.id}>
+        <strong>{stateLabels[item.state] ?? item.state}</strong><span> · {item.code} · {levelSummary ? `${levelSummary} · ${item.medication}` : `${item.quantity} × ${item.medication}`}</span>
       <span> · creada {new Date(item.createdAt).toLocaleString('es-PE')}</span>
       {item.closeReason && <span> · {item.closeReason}</span>}
       {item.pickupPreference && <p>{describePreference(item.pickupPreference)}</p>}
-    </li>)}</ul>
+    </li>; })}</ul>
     {cursor && <button type="button" disabled={status === 'loading'} onClick={() => void load(false)}>Cargar más</button>}
   </div>;
 }

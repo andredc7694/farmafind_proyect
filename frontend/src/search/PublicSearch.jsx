@@ -7,6 +7,7 @@ import { usePublicOpeningHours } from '../geolocation/OpeningHours.jsx';
 import { forgetFilters, parseFilters, readRememberedFilters, rememberFilters, serializeFilters } from './filters-state.js';
 import { forgetCity, readRememberedCity, rememberCity } from './search-location.js';
 import { OfferCard, money } from './OfferCard.jsx';
+import { formatSaleOption, formatUnitRefPrice } from '../shared/fractional-format.js';
 import { ResultsMap } from './ResultsMap.jsx';
 import { WhereDialog } from './WhereDialog.jsx';
 import { publishSearchContext } from './search-context.js';
@@ -155,7 +156,7 @@ export function PublicSearch({ client = createPublicSearchClient(), loadLeaflet,
               userPoint={location} {...(loadLeaflet ? { loadLeaflet } : {})} />
           </div>}
         </div>}
-      {selectedOffers.length > 1 && <section aria-label="Comparación de ofertas" className="comparison-panel"><h2>Comparación de ofertas</h2><p>Precios y disponibilidad referenciales publicados; confirma los datos con la farmacia.</p><div className="comparison-list">{selectedOffers.map(index => { const offer = result.ofertas[index]; return <article className="surface-card" key={`${offer.medicamento.id}-${offer.farmacia.id}-${index}`}><h3>{offer.medicamento.nombreComercial}</h3><p>{offer.farmacia.nombre}</p><strong>{money(offer.precioReferencialCentavos)}</strong><p>Revisado {new Date(offer.ultimaRevision).toLocaleString('es-PE')}</p></article>; })}</div></section>}
+      {selectedOffers.length > 1 && <section aria-label="Comparación de ofertas" className="comparison-panel"><h2>Comparación de ofertas</h2><p>Precios y disponibilidad referenciales publicados; confirma los datos con la farmacia.</p><div className="comparison-list">{selectedOffers.map(index => { const offer = result.ofertas[index]; const opts = Array.isArray(offer.opcionesVenta) && offer.opcionesVenta.length > 0 ? offer.opcionesVenta : null; return <article className="surface-card" key={`${offer.medicamento.id}-${offer.farmacia.id}-${index}`}><h3>{offer.medicamento.nombreComercial}</h3><p>{offer.farmacia.nombre}</p>{opts ? <ul>{opts.map(o => <li key={o.nivel}>{formatSaleOption(o)}</li>)}</ul> : <strong>{money(offer.precioReferencialCentavos)}</strong>}{offer.precioUnitarioRefCentavos !== undefined && offer.precioUnitarioRefCentavos !== null && <p><small>{formatUnitRefPrice(offer.precioUnitarioRefCentavos)}</small></p>}<p>Revisado {new Date(offer.ultimaRevision).toLocaleString('es-PE')}</p></article>; })}</div></section>}
       {result.paginacion && <nav className="result-pagination" aria-label="Páginas de resultados"><button type="button" disabled={status === 'loading' || result.paginacion.pagina <= 1} onClick={() => void runSearch(result.paginacion.pagina - 1)}>Anterior</button><span>Página {result.paginacion.pagina} de {Math.max(1, result.paginacion.totalPaginas)}</span><button type="button" disabled={status === 'loading' || result.paginacion.pagina >= result.paginacion.totalPaginas} onClick={() => void runSearch(result.paginacion.pagina + 1)}>Siguiente</button></nav>}
     </section>}
   </main>;
