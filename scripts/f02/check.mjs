@@ -19,6 +19,8 @@ const files = mode === 'unit' ? [
 ] : [
   'backend/tests/inventory/rls-foundation.test.ts',
   'backend/tests/inventory/direct-import.rls.test.ts',
+  'backend/tests/inventario/fractional-inventory.rls.test.ts',
+  'backend/tests/inventario/stock-writers-base-units.guard.test.ts',
 ];
 const env = { ...process.env };
 if (mode === 'rls') {
