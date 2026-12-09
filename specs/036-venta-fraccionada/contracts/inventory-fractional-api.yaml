@@ -1,0 +1,401 @@
+openapi: 3.1.0
+info:
+  title: FarmaFind — Spec 036 Contratos de Inventario, Importación y Configuración de Venta
+  version: 0.1.0-draft
+  description: >
+    Contratos REST propuestos para Etapa 036b (importación con columnas opcionales de fracción/unidad,
+    avisos no bloqueantes, inventario desglosado en unidades base, revisión manual y configuración del
+    precio mínimo por unidad en tabletas y cápsulas). Todos los endpoints requieren sesión autenticada
+    y autorización verificada por RLS en PostgreSQL.
+paths:
+  /farmacias/{pharmacyId}/inventario/configuracion-venta:
+    get:
+      summary: Consultar configuración de venta fraccionada de la farmacia (mínimo por unidad)
+      parameters:
+        - $ref: '#/components/parameters/PharmacyId'
+      responses:
+        '200':
+          description: Configuración vigente de la farmacia (250 céntimos por defecto si no se personalizó)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PharmacySaleSettings'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotVisible'
+    put:
+      summary: Actualizar precio mínimo por unidad para tabletas y cápsulas (requiere CSRF y rol autorizado D-01)
+      parameters:
+        - $ref: '#/components/parameters/PharmacyId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [precioMinimoUnidad]
+              properties:
+                precioMinimoUnidad:
+                  type: number
+                  minimum: 0
+                  maximum: 100000
+                  description: Precio mínimo en soles (p. ej. 2.50); máximo 2 decimales.
+      responses:
+        '200':
+          description: Configuración actualizada e invalidación de caché de búsqueda ejecutada post-commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PharmacySaleSettings'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenCsrf'
+        '404':
+          $ref: '#/components/responses/NotVisible'
+
+  /farmacias/{pharmacyId}/inventario:
+    get:
+      summary: Listar inventario propio con stock en unidades base, desglose legible y niveles de venta
+      parameters:
+        - $ref: '#/components/parameters/PharmacyId'
+      responses:
+        '200':
+          description: Lista de productos del inventario de la farmacia activa
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/InventoryListItem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotVisible'
+
+  /farmacias/{pharmacyId}/inventario/{medicationId}:
+    put:
+      summary: Revisión física manual de precios por nivel, unidades por envase/fracción y stock desglosado
+      parameters:
+        - $ref: '#/components/parameters/PharmacyId'
+        - name: medicationId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ManualInventoryReviewRequest'
+      responses:
+        '200':
+          description: Inventario actualizado con movimiento registrado en escala BASE y avisos no bloqueantes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ManualInventoryReviewResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          description: Conflicto de stock (total en unidades base menor a cantidadComprometida)
+        '404':
+          $ref: '#/components/responses/NotVisible'
+
+  /farmacias/{pharmacyId}/importaciones/directa/vista-previa:
+    post:
+      summary: Vista previa de solo lectura de importación directa con soporte de columnas de fracción/unidad y avisos no bloqueantes
+      parameters:
+        - $ref: '#/components/parameters/PharmacyId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [archivo, mapeo]
+              properties:
+                archivo:
+                  type: string
+                  format: binary
+                mapeo:
+                  type: string
+                  description: >
+                    JSON de ImportMapping. Acepta campos opcionales nuevos:
+                    unidadesPorFraccion, precioFraccion, precioUnidad, unidadesSueltas.
+                seleccion:
+                  type: string
+      responses:
+        '200':
+          description: Plan fila por fila con 4 estados (NUEVO, SE_ACTUALIZARA, SIN_CAMBIOS, EXCLUIDA) y avisos no bloqueantes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DirectImportPreviewResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotVisible'
+
+  /farmacias/{pharmacyId}/importaciones/directa/ejecutar:
+    post:
+      summary: Ejecutar importación directa atómica e idempotente (conserva Idempotency-Key y confirmación de exclusiones)
+      parameters:
+        - $ref: '#/components/parameters/PharmacyId'
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 16
+            maxLength: 200
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [archivo, mapeo]
+              properties:
+                archivo:
+                  type: string
+                  format: binary
+                mapeo:
+                  type: string
+                seleccion:
+                  type: string
+                confirmarExclusiones:
+                  type: string
+      responses:
+        '200':
+          description: Importación confirmada atómicamente (incluye conteo de avisos no bloqueantes)
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - importacionId
+                  - estado
+                  - agregados
+                  - actualizados
+                  - sinCambios
+                  - excluidas
+                  - conflictosReserva
+                  - nuevosCatalogo
+                  - avisosNoBloqueantes
+                  - idempotente
+                properties:
+                  importacionId: { type: string, format: uuid }
+                  estado: { type: string, enum: [CONFIRMADA] }
+                  agregados: { type: integer, minimum: 0 }
+                  actualizados: { type: integer, minimum: 0 }
+                  sinCambios: { type: integer, minimum: 0 }
+                  excluidas: { type: integer, minimum: 0 }
+                  conflictosReserva: { type: integer, minimum: 0 }
+                  nuevosCatalogo: { type: integer, minimum: 0 }
+                  avisosNoBloqueantes: { type: integer, minimum: 0 }
+                  idempotente: { type: boolean }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          description: Conflicto de idempotencia
+        '404':
+          $ref: '#/components/responses/NotVisible'
+
+components:
+  parameters:
+    PharmacyId:
+      name: pharmacyId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  responses:
+    BadRequest:
+      description: Entrada inválida
+    Unauthorized:
+      description: Sesión no válida
+    ForbiddenCsrf:
+      description: Token CSRF inválido
+    NotVisible:
+      description: Recurso no visible (aislamiento tenant/RLS)
+
+  schemas:
+    PharmacySaleSettings:
+      type: object
+      required: [farmaciaId, precioMinimoUnidadCentavos, precioMinimoUnidad, esDefecto, actualizadoAt]
+      properties:
+        farmaciaId: { type: string, format: uuid }
+        precioMinimoUnidadCentavos: { type: integer, minimum: 0, maximum: 10000000 }
+        precioMinimoUnidad: { type: number, minimum: 0 }
+        esDefecto: { type: boolean }
+        actualizadoAt: { type: ['string', 'null'], format: date-time }
+
+    NonBlockingWarningCode:
+      type: string
+      enum:
+        - PRECIO_UNIDAD_BAJO_MINIMO
+        - FRACCION_MAS_CARA_QUE_UNIDAD
+        - ENVASE_MAS_CARO_QUE_FRACCION
+        - FRACCION_UNIDADES_INVALIDAS
+        - NIVEL_NO_APLICA_FORMA
+        - FRACCION_INCOMPLETA
+
+    NonBlockingWarning:
+      type: object
+      required: [codigo, campo, mensaje]
+      properties:
+        codigo: { $ref: '#/components/schemas/NonBlockingWarningCode' }
+        campo: { type: string }
+        mensaje: { type: string }
+
+    InventoryListItem:
+      type: object
+      required:
+        - id
+        - farmaciaId
+        - medicamentoId
+        - nombre
+        - concentracion
+        - presentacion
+        - formaFarmaceutica
+        - clasificacion
+        - precioReferencial
+        - precioFraccion
+        - precioUnidad
+        - unidadPublicada
+        - unidadesPorEnvase
+        - unidadesPorFraccion
+        - cantidadFisica
+        - cantidadComprometida
+        - cantidadDisponible
+        - stockFisicoTexto
+        - stockComprometidoTexto
+        - stockDisponibleTexto
+        - etiquetas
+        - ultimaRevision
+        - version
+      properties:
+        id: { type: string, format: uuid }
+        farmaciaId: { type: string, format: uuid }
+        medicamentoId: { type: string, format: uuid }
+        nombre: { type: string }
+        principioActivo: { type: ['string', 'null'] }
+        porCompletar: { type: boolean }
+        concentracion: { type: string }
+        presentacion: { type: string }
+        formaFarmaceutica: { type: string }
+        clasificacion: { type: string }
+        laboratorio: { type: string }
+        marca: { type: string }
+        precioReferencial: { type: number, description: Precio de envase en soles }
+        precioFraccion: { type: ['number', 'null'] }
+        precioUnidad: { type: ['number', 'null'] }
+        unidadPublicada:
+          type: boolean
+          description: false si no hay precioUnidad, la forma no lo permite o es menor al mínimo vigente de la farmacia
+        unidadesPorEnvase: { type: integer, minimum: 1, maximum: 100000 }
+        unidadesPorFraccion: { type: ['integer', 'null'], minimum: 2, maximum: 100000 }
+        cantidadFisica: { type: integer, minimum: 0, description: Total físico en unidades base }
+        cantidadComprometida: { type: integer, minimum: 0, description: Total comprometido en unidades base }
+        cantidadDisponible: { type: integer, minimum: 0, description: Disponible en unidades base }
+        stockFisicoTexto: { type: string, example: '23 cajas + 7 tabletas' }
+        stockComprometidoTexto: { type: string, example: '2 cajas' }
+        stockDisponibleTexto: { type: string, example: '21 cajas + 7 tabletas' }
+        etiquetas:
+          type: object
+          required: [envase, fraccion, unidad]
+          properties:
+            envase: { type: string, example: caja }
+            fraccion: { type: ['string', 'null'], example: blíster }
+            unidad: { type: ['string', 'null'], example: tableta }
+        ultimaRevision: { type: string, format: date-time }
+        version: { type: integer }
+
+    ManualInventoryReviewRequest:
+      type: object
+      additionalProperties: false
+      required: [precioReferencial, motivo]
+      description: >
+        Acepta stock en modo desglosado (envasesCompletos + unidadesSueltas opcional) o modo heredado
+        (cantidadFisica en unidades base cuando no se envía envasesCompletos).
+      properties:
+        precioReferencial: { type: number, minimum: 0, description: Precio del envase completo en soles }
+        cantidadFisica: { type: integer, minimum: 0, maximum: 2147483647 }
+        envasesCompletos: { type: integer, minimum: 0, maximum: 2147483647 }
+        unidadesSueltas: { type: integer, minimum: 0, maximum: 2147483647 }
+        unidadesPorEnvase: { type: integer, minimum: 1, maximum: 100000 }
+        unidadesPorFraccion: { type: ['integer', 'null'], minimum: 2, maximum: 100000 }
+        precioFraccion: { type: ['number', 'null'], minimum: 0 }
+        precioUnidad: { type: ['number', 'null'], minimum: 0 }
+        motivo: { type: string, minLength: 1, maxLength: 240 }
+
+    ManualInventoryReviewResponse:
+      allOf:
+        - $ref: '#/components/schemas/InventoryListItem'
+        - type: object
+          required: [avisos]
+          properties:
+            avisos:
+              type: array
+              items:
+                $ref: '#/components/schemas/NonBlockingWarning'
+
+    DirectImportPreviewResponse:
+      type: object
+      required: [huella, requiereConfirmacionExclusiones, precioMinimoUnidadCentavos, resumen, filas]
+      properties:
+        huella: { type: string }
+        requiereConfirmacionExclusiones: { type: boolean }
+        precioMinimoUnidadCentavos: { type: integer }
+        resumen:
+          type: object
+          required: [total, nuevos, actualizaran, sinCambios, excluidas, conflictosReserva, porCompletar, nuevosEnCatalogo, filasConAvisos]
+          properties:
+            total: { type: integer }
+            nuevos: { type: integer }
+            actualizaran: { type: integer }
+            sinCambios: { type: integer }
+            excluidas: { type: integer }
+            conflictosReserva: { type: integer }
+            porCompletar: { type: integer }
+            nuevosEnCatalogo: { type: integer }
+            filasConAvisos: { type: integer }
+        filas:
+          type: array
+          items:
+            type: object
+            required: [fila, estado, motivoExclusion, porCompletar, producto, precioCentavos, cantidadFisica, cantidadComprometida, stockTexto, avisos]
+            properties:
+              fila: { type: integer }
+              estado: { type: string, enum: [NUEVO, SE_ACTUALIZARA, SIN_CAMBIOS, EXCLUIDA] }
+              motivoExclusion: { type: ['string', 'null'] }
+              porCompletar: { type: boolean }
+              producto: { type: object }
+              precioCentavos: { type: ['integer', 'null'] }
+              precioFraccionCentavos: { type: ['integer', 'null'] }
+              precioUnidadCentavos: { type: ['integer', 'null'] }
+              unidadPublicada: { type: boolean }
+              unidadesPorEnvase: { type: integer }
+              unidadesPorFraccion: { type: ['integer', 'null'] }
+              cantidadFisica: { type: ['integer', 'null'], description: Total en unidades base }
+              cantidadComprometida: { type: ['integer', 'null'], description: Comprometido en unidades base }
+              stockTexto: { type: ['string', 'null'], example: '23 cajas + 7 tabletas' }
+              avisos:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NonBlockingWarning'

@@ -1,5 +1,12 @@
 # Estado del proyecto FarmaFind
 
+## Spec 036 — Venta por envase, fracción y unidad (Etapa 036a documental — pendiente de aprobación) · 2026-12-09
+
+- **Rama y worktree:** `feat/036-venta-fraccionada` en `.cache/wt-036-venta-fraccionada` desde `main` (`567ff14`).
+- **Alcance de Etapa 036a:** solo documentación Spec Kit (`spec.md`, `checklists/requirements.md`, `research.md`, `data-model.md`, `contracts/`, `plan.md`, `quickstart.md`, `tasks.md`), 4 propuestas SQL en `specs/036-venta-fraccionada/sql/` con SHA-256 sobre LF (sin copiar a `backend/migrations/`) y propuesta opcional de enmienda constitucional `v3.2.0` (sin aplicar a `.specify/memory/constitution.md`). Cero código de producción escrito.
+- **Etapas propuestas:** `036b` (importación, inventario, mínimo por farmacia y migración de datos en base efímera) y `036c` (reservas por nivel, búsqueda pública, FarmaIA y frontend).
+- **Pendiente de aprobación de Andre:** revisión de `spec.md`, `plan.md`, `tasks.md`, decisiones `D-01`–`D-05`, las 4 propuestas SQL (`f02_011`, `f03_005`, `f04_012`, `f07_013`) y enmienda opcional `v3.2.0` antes de iniciar `036b`.
+
 ## Spec 035 — FarmaIA con fichas revisadas (Etapa 2 implementada y verificada; 0 SQL nuevo) · 2026-12-08
 
 - **Rama y worktree:** `feat/035-farmaia-fichas` en `.cache/wt-035-farmaia-fichas` desde `main` (`c3f765e`).
@@ -112,6 +119,7 @@
 | 029 F09.0 BD producción | ✔ 2026-11-29 | ✔ D-01..08 (6 SQL aprobados) | ✔ 2026-11-29 | ✔ 13/13 | — | ✔ Etapa 2A+2B | — | ✔ ACEPTO 2026-11-29 (#30) |
 | 034 Importación directa | ✔ 034a+034b | ✔ D-01..04 | ✔ 034a+034b | 27/29 (prod. pend.) | — | ✔ 034a+034b | — | 034a ACEPTADO · 034b en PR/CI |
 | 035 FarmaIA fichas | ✔ 2026-12-08 | ✔ D-01..04=A, D-05=B | ✔ 2026-12-08 | 23/24 (acept. y prod. pend.) | — | ✔ Etapa 2 (0 SQL) | — | PR/CI en curso (prod. pend.) |
+| 036 Venta fraccionada | Borrador 036a | D-01..05 pend. | Borrador 036a | 0/36 (pend. aprob.) | — | Pendiente (`036b`/`036c`) | — | Pendiente |
 
 ## Estado de las funcionalidades
 | Fase | Estado |
