@@ -44,6 +44,8 @@ describe('Spec 030 — configuración y cuota diaria compartida (multi-instancia
     expect(cfg.importAi.model).toBe('gemini-3.5-flash-lite');
     expect(cfg.ai.dailyCallLimit).toBe(250);
     expect(cfg.ai.dailyTokenLimit).toBe(100_000);
+    expect(cfg.ai.timeoutMs).toBe(8000);
+    expect(loadExternalServicesConfig({ FARMAFIND_AI_TIMEOUT_MS: '6000' }).ai.timeoutMs).toBe(6000);
   });
 
   it('comparte el límite diario exacto y el turno 1 req/s entre dos instancias de la API', async () => {

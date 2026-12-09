@@ -149,4 +149,58 @@ describe('Spec 035 · frases de malestar corporal nunca se tratan como búsqueda
     expect(ibu.tarjetas).toHaveLength(1);
     expect(tools.search).toHaveBeenCalledTimes(2);
   });
+
+  it('cuando MEDICATION_INFO no encuentra ficha de medicamento pero la frase coincide con síntoma aprobado, devuelve la ficha de síntoma', async () => {
+    const cases: Array<{ query: string; term: string; expectedTitle: string }> = [
+      { query: 'que es bueno para la fiebre', term: 'fiebre', expectedTitle: 'Fiebre leve en adultos' },
+      { query: 'algo bueno para la tos', term: 'tos', expectedTitle: 'Tos leve' },
+      { query: 'que sirve para la diarrea', term: 'diarrea', expectedTitle: 'Diarrea leve en adultos' },
+    ];
+
+    // 1. Con Gemini clasificando como MEDICATION_INFO (el caso observado en producción)
+    const geminiAsMedInfo: ConversationProvider = {
+      classify: vi.fn(async query => {
+        const match = cases.find(c => c.query === query);
+        return { intent: 'MEDICATION_INFO', term: match?.term ?? 'paracetamol', providerUsed: 'gemini' };
+      }),
+    };
+    const toolsGemini = createTools();
+    const geminiService = new ConverseAssistant(geminiAsMedInfo, new InMemoryReviewedSourceCatalog([]), toolsGemini, NOW, fichas);
+
+    for (const item of cases) {
+      const res = await geminiService.execute({ consulta: item.query, contexto: {} }, 'corr-med-sym');
+      expect(res.estado, item.query).toBe('INFORMATIVA');
+      expect(res.proveedor, item.query).toBe('gemini');
+      expect(res.fuentes[0], item.query).toMatchObject({ tipo: 'FICHA', titulo: item.expectedTitle });
+    }
+    expect(toolsGemini.search).not.toHaveBeenCalled();
+
+    // «para que sirve el paracetamol» sigue dando la ficha del medicamento
+    const medRes = await geminiService.execute({ consulta: 'para que sirve el paracetamol', contexto: {} }, 'corr-para-ficha');
+    expect(medRes.estado).toBe('INFORMATIVA');
+    expect(medRes.fuentes[0]).toMatchObject({ tipo: 'FICHA', titulo: 'Paracetamol' });
+
+    // 2. En modo mock las 3 frases también devuelven su ficha de síntoma aprobada
+    const mockService = new ConverseAssistant(new MockConversationProvider(), new InMemoryReviewedSourceCatalog([]), createTools(), NOW, fichas);
+    for (const item of cases) {
+      const res = await mockService.execute({ consulta: item.query, contexto: {} }, 'corr-mock-sym');
+      expect(res.estado, item.query).toBe('INFORMATIVA');
+      expect(res.fuentes[0], item.query).toMatchObject({ tipo: 'FICHA', titulo: item.expectedTitle });
+    }
+  });
+
+  it('si Gemini supera el límite de espera al redactar la ficha, cae al texto literal de la ficha aprobada', async () => {
+    const slowProvider: ConversationProvider = {
+      classify: vi.fn(async () => ({ intent: 'MEDICATION_INFO', term: 'paracetamol', providerUsed: 'gemini' })),
+      composeFromFicha: vi.fn(
+        () => new Promise<string>(resolve => setTimeout(() => resolve('Texto tardío'), 250)),
+      ),
+    };
+    const service = new ConverseAssistant(slowProvider, new InMemoryReviewedSourceCatalog([]), createTools(), NOW, fichas, 40);
+    const res = await service.execute({ consulta: 'para que sirve el paracetamol', contexto: {} }, 'corr-timeout');
+    expect(res.estado).toBe('INFORMATIVA');
+    expect(res.proveedor).toBe('mock');
+    expect(res.respuesta).toContain('Paracetamol — Para qué se usa:');
+    expect(res.fuentes[0]).toMatchObject({ tipo: 'FICHA', titulo: 'Paracetamol' });
+  });
 });
