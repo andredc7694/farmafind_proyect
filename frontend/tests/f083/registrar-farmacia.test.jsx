@@ -58,9 +58,9 @@ describe('F08.3 · H4 Registrar mi farmacia', () => {
 
     fireEvent.change(screen.getByLabelText('Distrito'), { target: { value: 'Jesús Nazareno' } });
     fireEvent.change(screen.getByLabelText('Nombre comercial'), { target: { value: 'Botica Huamanga' } });
-    fireEvent.change(screen.getByLabelText('Contacto ficticio'), { target: { value: '999000111' } });
-    fireEvent.change(screen.getByLabelText('Dirección ficticia'), { target: { value: 'Av. Los Incas 719' } });
-    fireEvent.change(screen.getByLabelText('Representante ficticio'), { target: { value: 'Ana TEST' } });
+    fireEvent.change(screen.getByLabelText('Contacto'), { target: { value: '999000111' } });
+    fireEvent.change(screen.getByLabelText('Dirección'), { target: { value: 'Av. Los Incas 719' } });
+    fireEvent.change(screen.getByLabelText('Representante'), { target: { value: 'Ana TEST' } });
     fireEvent.submit(screen.getByRole('button', { name: 'Guardar borrador' }).closest('form'));
 
     await waitFor(() => expect(application.create).toHaveBeenCalledWith({

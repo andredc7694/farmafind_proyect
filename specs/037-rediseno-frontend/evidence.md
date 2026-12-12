@@ -51,3 +51,28 @@ Build de producción ejecutado con `VITE_APP_MODE=bootstrap` y `VITE_PUBLIC_SEAR
 - **Puertos y contenedores aislados**: Web `http://127.0.0.1:5174`, API `http://127.0.0.1:3001`, PostgreSQL 18.6 efímero en `127.0.0.1:55432` (**82/82 migraciones**, **Gate 6 = `0`** sobre 74 funciones `SECURITY DEFINER`), Redis 7 efímero en `127.0.0.1:16389`.
 - **Comprobación HTTP real**: `GET http://127.0.0.1:5174/` -> `200`, `GET http://127.0.0.1:3001/health` -> `200`, `GET http://127.0.0.1:3001/api/v1/busquedas?q=paracetamol` -> `200`.
 - **Entornos protegidos intactos**: DEMO (`3000/5173`), Redis `56379`, `farmafind_f01_test`, `.cache/f025-docker/mfa-key.local.txt` y producción no fueron tocados.
+
+---
+
+# Fase 2 — Parte pública y FarmaIA ordenada (`T011`–`T018`)
+
+**Fecha**: `2026-12-12`  
+**Rama / Worktree**: `feat/037-fase2-parte-publica` en `.cache/wt-037-fase2-parte-publica` (desde `main` `3d593d6`, tras merge commit de PR #56)  
+**Alcance ejecutado**: `T011`–`T017` completadas (`T018` en PR con CI y copia aislada para revisión visual de Andre).  
+**Reglas preservadas**: `0` cambios en `backend/`, `notifications/`, contratos OpenAPI ni SQL; `0` CDN; `0` secretos; costo `US$0`.
+
+## 5. Verificación estática, contratos y tamaño del paquete (Fase 2)
+
+| Verificación | Resultado real |
+|---|---|
+| `npm run check` | **OK** (`405` archivos JS, TypeScript estricto y límites modulares correctos) |
+| `node scripts/f00/check-architecture.mjs --integrated` | **OK** (`0` violaciones) |
+| Contratos OpenAPI (`verify:contracts`, `f011`, `f041`, `f081`) | **OK** (`41` + `26` + `3` + `3` operaciones verificadas) |
+| Build Vite (`dist/assets/index-*.js`) | `538.30 kB` (`162.63 kB` gzip; `+6.36 kB` gzip respecto a Fase 1) |
+| Build Vite (`dist/assets/ChartCanvas-*.js`, carga diferida `React.lazy`) | `178.58 kB` (`62.23 kB` gzip; cargado solo bajo demanda al mostrar gráficos) |
+| Build Vite (`dist/assets/index-*.css`) | `79.23 kB` (`18.98 kB` gzip; `+0.86 kB` gzip respecto a Fase 1) |
+
+## 6. Pruebas reales ejecutadas (Fase 2)
+
+- Suite completa de frontend (`frontend/tests/`, excl. `*.spec.js`): **72/72 archivos · 366/366 pruebas en verde** (70/70 heredados actualizados para `D-03 = A`, limpieza de `TEST/DEMO`/`ficticio` y confirmación al cancelar solicitud + `design-system-037.test.jsx` 8/8 + nueva suite `frontend/tests/search/public-redesign-037.test.jsx` 4/4).
+- Nueva suite `public-redesign-037.test.jsx`: verifica portada sin textos demo/Bootstrap con SVG propio, `OfferCard` con ilustración SVG automática por `formaFarmaceutica` (`tablet`/`bottle`), venta fraccionada + equivalencia referencial, gráfico `G-01` plegable en resultados y en panel de comparación (`D-05 = A`), `NearbyPharmacies` sin aviso TEST/DEMO y `ChatBubble` con respuesta ordenada (sello jade `Ficha revisada` -> uso habitual -> alerta ámbar `Acude al médico` -> tarjetas con SVG y venta fraccionada).

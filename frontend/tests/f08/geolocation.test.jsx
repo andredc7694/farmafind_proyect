@@ -15,7 +15,7 @@ describe('geolocalización TEST en F08', () => {
     const getPosition = vi.fn().mockRejectedValue(new Error('denegado'));
     const loadLeaflet = vi.fn();
     render(<NearbyPharmacies client={client} getPosition={getPosition} loadLeaflet={loadLeaflet} />);
-    expect(screen.getByText(/únicamente en el entorno TEST\/DEMO/)).toBeTruthy();
+    expect(screen.queryByText(/TEST\/DEMO/)).toBeNull();
     expect(getPosition).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Usar mi ubicación una vez' }));
     await screen.findByText(/No se obtuvo permiso/);
