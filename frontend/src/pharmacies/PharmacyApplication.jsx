@@ -1,6 +1,10 @@
 import React, { useEffect, useState } from 'react';
+import { Building2 } from 'lucide-react';
 import { createSessionClient } from '../identity/session-client.js';
 import { createPharmacyApplicationClient } from './application-client.js';
+import { ConfirmDialog, EmptyState } from '../design/Primitives.jsx';
+import { StatusBadge } from '../design/StatusBadge.jsx';
+import { SkeletonCard } from '../design/Skeleton.jsx';
 import {
   AYACUCHO_PROVINCES, HUAMANGA_DISTRICT_NAMES, PERU_DEPARTMENTS,
   isAyacuchoDepartment, isHuamangaProvince, matchAddressOption, normalizeAddressForForm,
@@ -14,25 +18,30 @@ const initial = {
 };
 
 export const APPLICATION_STATUS_INFO = Object.freeze({
-  BORRADOR: { label: 'Borrador', tone: 'state-neutral', help: 'Aún no se envió. Puedes editarla y enviarla cuando estés listo.' },
-  PENDIENTE: { label: 'Pendiente', tone: 'state-pending', help: 'Ya fue enviada y espera que FarmaFind empiece a revisarla.' },
-  EN_REVISION: { label: 'En revisión', tone: 'state-review', help: 'FarmaFind está revisando tus datos.' },
-  OBSERVADA: { label: 'Observada', tone: 'state-observed', help: 'FarmaFind te pidió corregir algo. Edítala y vuelve a enviarla.' },
-  APROBADA: { label: 'Aprobada', tone: 'state-approved', help: 'Tu farmacia fue aprobada y ya está activa en FarmaFind.' },
-  RECHAZADA: { label: 'Rechazada', tone: 'state-rejected', help: 'La solicitud no fue aprobada. Puedes crear una nueva si corresponde.' },
-  CANCELADA: { label: 'Cancelada', tone: 'state-neutral', help: 'Cancelaste esta solicitud.' },
+  BORRADOR: { label: 'Borrador', tone: 'neutral', help: 'Aún no se envió. Puedes editarla y enviarla cuando estés listo.' },
+  PENDIENTE: { label: 'Pendiente', tone: 'warning', help: 'Ya fue enviada y espera que FarmaFind empiece a revisarla.' },
+  EN_REVISION: { label: 'En revisión', tone: 'info', help: 'FarmaFind está revisando tus datos.' },
+  OBSERVADA: { label: 'Observada', tone: 'warning', help: 'FarmaFind te pidió corregir algo. Edítala y vuelve a enviarla.' },
+  APROBADA: { label: 'Aprobada', tone: 'success', help: 'Tu farmacia fue aprobada y ya está activa en FarmaFind.' },
+  RECHAZADA: { label: 'Rechazada', tone: 'danger', help: 'La solicitud no fue aprobada. Puedes crear una nueva si corresponde.' },
+  CANCELADA: { label: 'Cancelada', tone: 'neutral', help: 'Cancelaste esta solicitud.' },
 });
 
 function hasExtraOption(value, options) {
   return Boolean(value) && !options.includes(value);
 }
 
+/**
+ * F02.5 / F08.3 / Spec 037 (Fase 2 · T015): registro de farmacia en español sencillo,
+ * sin etiquetas «ficticio» ni «TEST/DEMO», con StatusBadge (máx. 4 colores) y confirmación roja al cancelar.
+ */
 export function PharmacyApplication() {
   const [session, setSession] = useState(undefined);
   const [items, setItems] = useState([]);
   const [itemsStatus, setItemsStatus] = useState('loading');
   const [form, setForm] = useState(initial);
   const [editing, setEditing] = useState(null);
+  const [cancelTarget, setCancelTarget] = useState(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [messageKind, setMessageKind] = useState('ok');
@@ -97,147 +106,257 @@ export function PharmacyApplication() {
     });
   }
 
-  if (session === undefined) return <p role="status">Comprobando sesión…</p>;
-  if (session === 'unavailable') return <p role="alert">No se pudo comprobar la sesión. Revisa la conexión y vuelve a intentarlo.</p>;
+  if (session === undefined) return <main className="page-stack"><SkeletonCard lines={3} /><p role="status" className="visually-hidden">Comprobando sesión…</p></main>;
+  if (session === 'unavailable') return <main className="page-stack"><p role="alert">No se pudo comprobar la sesión. Revisa la conexión y vuelve a intentarlo.</p></main>;
   if (!session) {
-    return <main className="page-stack">
-      <section className="card">
-        <h1>Registrar mi farmacia</h1>
-        <p>Inicia sesión o crea una cuenta normal para presentar una solicitud. Enviarla no otorga permisos de farmacia.</p>
-        <a href="/identity?return=%2Ffarmacias%2Fsolicitar">Ir a mi cuenta</a>
-      </section>
-    </main>;
+    return (
+      <main className="page-stack">
+        <section className="card app-anon-card">
+          <p className="eyebrow">FarmaFind para farmacias</p>
+          <h1>Registrar mi farmacia</h1>
+          <p>Inicia sesión o crea una cuenta para presentar una solicitud. Enviarla no otorga permisos de farmacia hasta su aprobación.</p>
+          <div className="card-actions">
+            <a className="button-link" href="/identity?return=%2Ffarmacias%2Fsolicitar">Ir a Mi cuenta</a>
+          </div>
+        </section>
+      </main>
+    );
   }
 
   const useProvinceSelect = isAyacuchoDepartment(form.departamento);
   const useDistrictSelect = isHuamangaProvince(form.departamento, form.provincia);
 
-  const isProdMode = (() => { try { return import.meta.env?.VITE_APP_MODE === 'production'; } catch { return false; } })();
+  return (
+    <main className="page-stack">
+      <header className="page-intro">
+        <p className="eyebrow">FarmaFind para farmacias</p>
+        <h1>Registrar mi farmacia</h1>
+        <p>Guardar o enviar una solicitud no activa la farmacia hasta que FarmaFind la revise y apruebe.</p>
+      </header>
 
-  return <main className="page-stack">
-    <header className="page-intro">
-      <h1>Registrar mi farmacia</h1>
-      <p>{isProdMode
-        ? 'Guardar o enviar una solicitud no activa la farmacia hasta que FarmaFind la revise y apruebe.'
-        : 'Entorno TEST/DEMO. Usa solo datos ficticios. Guardar o enviar una solicitud no activa la farmacia hasta que FarmaFind la apruebe.'}</p>
-    </header>
-    {message && <p className={messageKind === 'error' ? 'notice-error' : 'notice-ok'} role={messageKind === 'error' ? 'alert' : 'status'}>{message}</p>}
+      {message && (
+        <p className={messageKind === 'error' ? 'notice-error' : 'notice-ok'} role={messageKind === 'error' ? 'alert' : 'status'}>
+          {message}
+        </p>
+      )}
 
-    <section className="card" aria-labelledby="pharmacy-app-form-title">
-      <h2 id="pharmacy-app-form-title">{editing ? 'Editar solicitud' : 'Nueva solicitud'}</h2>
-      <p className="card-hint">Completa los datos básicos de tu farmacia. Primero se guarda como borrador y luego puedes enviarla a revisión.</p>
-      <form className="stacked-form" onSubmit={event => {
-        event.preventDefault();
-        void action(async () => {
-          if (editing) await client.edit(editing.id, editing.version, form);
-          else await client.create(form);
-          setForm(initial); setEditing(null);
-        }, editing ? 'Cambios guardados en tu solicitud.' : 'Borrador guardado. Cuando quieras, envíalo desde «Mis solicitudes».');
-      }}>
-        <div className="form-field">
-          <label htmlFor="app-nombre">Nombre comercial</label>
-          <input id="app-nombre" required maxLength={160} value={form.nombreComercial} placeholder="Ej.: Botica San Juan"
-            onChange={event => setForm({ ...form, nombreComercial: event.target.value })} />
-          <p className="field-hint">El nombre con el que tus clientes conocen la farmacia.</p>
+      <section className="card" aria-labelledby="pharmacy-app-form-title">
+        <div className="section-title-row">
+          <Building2 size={20} strokeWidth={2} aria-hidden="true" />
+          <h2 id="pharmacy-app-form-title">{editing ? 'Editar solicitud' : 'Nueva solicitud'}</h2>
         </div>
+        <p className="card-hint">Completa los datos básicos de tu farmacia. Primero se guarda como borrador y luego puedes enviarla a revisión.</p>
 
-        <div className="form-field">
-          <label htmlFor="app-contacto">Contacto ficticio</label>
-          <input id="app-contacto" required maxLength={160} value={form.contacto} placeholder="Ej.: 999 000 111 o botica@ejemplo.com"
-            onChange={event => setForm({ ...form, contacto: event.target.value })} />
-          <p className="field-hint">Teléfono o correo de contacto para coordinar la revisión (solo datos ficticios en TEST/DEMO).</p>
-        </div>
+        <form
+          className="stacked-form"
+          onSubmit={event => {
+            event.preventDefault();
+            void action(async () => {
+              if (editing) await client.edit(editing.id, editing.version, form);
+              else await client.create(form);
+              setForm(initial); setEditing(null);
+            }, editing ? 'Cambios guardados en tu solicitud.' : 'Borrador guardado. Cuando quieras, envíalo desde «Mis solicitudes».');
+          }}
+        >
+          <div className="form-field">
+            <label htmlFor="app-nombre">Nombre comercial</label>
+            <input
+              id="app-nombre"
+              required
+              maxLength={160}
+              value={form.nombreComercial}
+              placeholder="Ej.: Botica San Juan"
+              onChange={event => setForm({ ...form, nombreComercial: event.target.value })}
+            />
+            <p className="field-hint">El nombre con el que tus clientes conocen la farmacia.</p>
+          </div>
 
-        <div className="form-field">
-          <label htmlFor="app-direccion">Dirección ficticia</label>
-          <input id="app-direccion" required maxLength={240} value={form.direccion} placeholder="Ej.: Av. Los Incas 719"
-            onChange={event => setForm({ ...form, direccion: event.target.value })} />
-          <p className="field-hint">Calle o avenida y número del local.</p>
-        </div>
+          <div className="form-field">
+            <label htmlFor="app-contacto">Contacto</label>
+            <input
+              id="app-contacto"
+              required
+              maxLength={160}
+              value={form.contacto}
+              placeholder="Ej.: 999 000 111 o botica@ejemplo.com"
+              onChange={event => setForm({ ...form, contacto: event.target.value })}
+            />
+            <p className="field-hint">Teléfono o correo de contacto para coordinar la revisión de tu farmacia.</p>
+          </div>
 
-        <div className="form-field">
-          <label htmlFor="app-departamento">Departamento</label>
-          <select id="app-departamento" required value={form.departamento} onChange={event => changeDepartment(event.target.value)}>
-            <option value="">Elige un departamento</option>
-            {hasExtraOption(form.departamento, PERU_DEPARTMENTS) && <option value={form.departamento}>{form.departamento} (valor guardado)</option>}
-            {PERU_DEPARTMENTS.map(dep => <option key={dep} value={dep}>{dep}</option>)}
-          </select>
-          <p className="field-hint">Los 24 departamentos del Perú y el Callao.</p>
-        </div>
+          <div className="form-field">
+            <label htmlFor="app-direccion">Dirección</label>
+            <input
+              id="app-direccion"
+              required
+              maxLength={240}
+              value={form.direccion}
+              placeholder="Ej.: Av. Los Incas 719"
+              onChange={event => setForm({ ...form, direccion: event.target.value })}
+            />
+            <p className="field-hint">Calle o avenida y número del local.</p>
+          </div>
 
-        <div className="form-field">
-          <label htmlFor="app-provincia">Provincia</label>
-          {useProvinceSelect
-            ? <select id="app-provincia" required value={form.provincia} onChange={event => changeProvince(event.target.value)}>
+          <div className="form-field">
+            <label htmlFor="app-departamento">Departamento</label>
+            <select id="app-departamento" required value={form.departamento} onChange={event => changeDepartment(event.target.value)}>
+              <option value="">Elige un departamento</option>
+              {hasExtraOption(form.departamento, PERU_DEPARTMENTS) && <option value={form.departamento}>{form.departamento} (valor guardado)</option>}
+              {PERU_DEPARTMENTS.map(dep => <option key={dep} value={dep}>{dep}</option>)}
+            </select>
+            <p className="field-hint">Los 24 departamentos del Perú y el Callao.</p>
+          </div>
+
+          <div className="form-field">
+            <label htmlFor="app-provincia">Provincia</label>
+            {useProvinceSelect ? (
+              <select id="app-provincia" required value={form.provincia} onChange={event => changeProvince(event.target.value)}>
                 <option value="">Elige una provincia</option>
                 {hasExtraOption(form.provincia, AYACUCHO_PROVINCES) && <option value={form.provincia}>{form.provincia} (valor guardado)</option>}
                 {AYACUCHO_PROVINCES.map(prov => <option key={prov} value={prov}>{prov}</option>)}
               </select>
-            : <input id="app-provincia" required maxLength={100} value={form.provincia} placeholder="Ej.: Lima"
-                onChange={event => changeProvince(event.target.value)} />}
-          <p className="field-hint">{useProvinceSelect ? 'Elige una de las 11 provincias de Ayacucho.' : 'Escribe el nombre de tu provincia.'}</p>
-        </div>
+            ) : (
+              <input
+                id="app-provincia"
+                required
+                maxLength={100}
+                value={form.provincia}
+                placeholder="Ej.: Lima"
+                onChange={event => changeProvince(event.target.value)}
+              />
+            )}
+            <p className="field-hint">{useProvinceSelect ? 'Elige una de las 11 provincias de Ayacucho.' : 'Escribe el nombre de tu provincia.'}</p>
+          </div>
 
-        <div className="form-field">
-          <label htmlFor="app-distrito">Distrito</label>
-          {useDistrictSelect
-            ? <select id="app-distrito" required value={form.distrito} onChange={event => setForm({ ...form, distrito: event.target.value })}>
+          <div className="form-field">
+            <label htmlFor="app-distrito">Distrito</label>
+            {useDistrictSelect ? (
+              <select id="app-distrito" required value={form.distrito} onChange={event => setForm({ ...form, distrito: event.target.value })}>
                 <option value="">Elige un distrito</option>
                 {hasExtraOption(form.distrito, HUAMANGA_DISTRICT_NAMES) && <option value={form.distrito}>{form.distrito} (valor guardado)</option>}
                 {HUAMANGA_DISTRICT_NAMES.map(dist => <option key={dist} value={dist}>{dist}</option>)}
               </select>
-            : <input id="app-distrito" required maxLength={100} value={form.distrito} placeholder="Ej.: Miraflores"
-                onChange={event => setForm({ ...form, distrito: event.target.value })} />}
-          <p className="field-hint">{useDistrictSelect ? 'Elige uno de los 16 distritos de Huamanga.' : 'Escribe el nombre de tu distrito.'}</p>
-        </div>
+            ) : (
+              <input
+                id="app-distrito"
+                required
+                maxLength={100}
+                value={form.distrito}
+                placeholder="Ej.: Miraflores"
+                onChange={event => setForm({ ...form, distrito: event.target.value })}
+              />
+            )}
+            <p className="field-hint">{useDistrictSelect ? 'Elige uno de los 16 distritos de Huamanga.' : 'Escribe el nombre de tu distrito.'}</p>
+          </div>
 
-        <div className="form-field">
-          <label htmlFor="app-representante">Representante ficticio</label>
-          <input id="app-representante" required maxLength={160} value={form.representante} placeholder="Ej.: María Pérez"
-            onChange={event => setForm({ ...form, representante: event.target.value })} />
-          <p className="field-hint">Nombre de la persona responsable de la solicitud.</p>
-        </div>
+          <div className="form-field">
+            <label htmlFor="app-representante">Representante</label>
+            <input
+              id="app-representante"
+              required
+              maxLength={160}
+              value={form.representante}
+              placeholder="Ej.: María Pérez"
+              onChange={event => setForm({ ...form, representante: event.target.value })}
+            />
+            <p className="field-hint">Nombre de la persona responsable de la solicitud.</p>
+          </div>
 
-        <div className="card-actions">
-          <button type="submit" disabled={busy}>{editing ? 'Guardar cambios' : 'Guardar borrador'}</button>
-          {editing && <button type="button" className="secondary-button" onClick={() => { setEditing(null); setForm(initial); }}>Descartar edición</button>}
-        </div>
-      </form>
-    </section>
+          <div className="card-actions">
+            <button type="submit" disabled={busy}>{editing ? 'Guardar cambios' : 'Guardar borrador'}</button>
+            {editing && (
+              <button type="button" className="secondary-button" onClick={() => { setEditing(null); setForm(initial); }}>
+                Descartar edición
+              </button>
+            )}
+          </div>
+        </form>
+      </section>
 
-    <section className="card" aria-labelledby="my-applications-title">
-      <h2 id="my-applications-title">Mis solicitudes</h2>
-      {itemsStatus === 'loading' && <p role="status">Cargando tus solicitudes…</p>}
-      {itemsStatus === 'error' && <p role="alert">No se pudieron cargar tus solicitudes. Revisa la conexión.</p>}
-      {itemsStatus === 'ready' && !items.length && <p>Aún no tienes solicitudes.</p>}
-      {items.length > 0 && <ul className="application-list">
-        {items.map(item => {
-          const info = APPLICATION_STATUS_INFO[item.estado] ?? { label: item.estado, tone: 'state-neutral', help: 'Estado actual de tu solicitud.' };
-          return <li key={item.id} className="application-item">
-            <div className="application-item-head">
-              <strong>{item.nombreComercial}</strong>
-              <span className={`state-badge ${info.tone}`}>{info.label}</span>
-            </div>
-            <p className="application-state-help">{info.help}</p>
-            <div className="card-actions">
-              {['BORRADOR', 'OBSERVADA'].includes(item.estado) && <button type="button" disabled={busy}
-                onClick={() => void action(() => client.submit(item.id, item.version), 'Solicitud enviada a revisión.')}>Enviar solicitud</button>}
-              {['BORRADOR', 'OBSERVADA'].includes(item.estado) && <button type="button" className="secondary-button" disabled={busy}
-                onClick={() => void client.one(item.id).then(value => {
-                  setEditing({ id: item.id, version: item.version });
-                  const normalized = normalizeAddressForForm(value);
-                  setForm({
-                    nombreComercial: value.nombreComercial ?? '', contacto: value.contacto ?? '',
-                    direccion: value.direccion ?? '', representante: value.representante ?? '',
-                    ...normalized,
-                  });
-                }).catch(error => { setMessageKind('error'); setMessage(error.message); })}>Editar</button>}
-              {['BORRADOR', 'PENDIENTE', 'EN_REVISION', 'OBSERVADA'].includes(item.estado) && <button type="button" className="secondary-button" disabled={busy}
-                onClick={() => void action(() => client.cancel(item.id, item.version), 'Solicitud cancelada.')}>Cancelar</button>}
-            </div>
-          </li>;
-        })}
-      </ul>}
-    </section>
-  </main>;
+      <section className="card" aria-labelledby="my-applications-title">
+        <h2 id="my-applications-title">Mis solicitudes</h2>
+        {itemsStatus === 'loading' && <><SkeletonCard lines={2} /><p role="status" className="visually-hidden">Cargando tus solicitudes…</p></>}
+        {itemsStatus === 'error' && <p role="alert">No se pudieron cargar tus solicitudes. Revisa la conexión.</p>}
+        {itemsStatus === 'ready' && !items.length && (
+          <EmptyState title="Aún no tienes solicitudes.">
+            Completa el formulario superior para crear tu primera solicitud de farmacia.
+          </EmptyState>
+        )}
+        {items.length > 0 && (
+          <ul className="application-list">
+            {items.map(item => {
+              const info = APPLICATION_STATUS_INFO[item.estado] ?? { label: item.estado, tone: 'neutral', help: 'Estado actual de tu solicitud.' };
+              return (
+                <li key={item.id} className="application-item">
+                  <div className="application-item-head">
+                    <strong>{item.nombreComercial}</strong>
+                    <StatusBadge tone={info.tone}>{info.label}</StatusBadge>
+                  </div>
+                  <p className="application-state-help">{info.help}</p>
+                  <div className="card-actions">
+                    {['BORRADOR', 'OBSERVADA'].includes(item.estado) && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void action(() => client.submit(item.id, item.version), 'Solicitud enviada a revisión.')}
+                      >
+                        Enviar solicitud
+                      </button>
+                    )}
+                    {['BORRADOR', 'OBSERVADA'].includes(item.estado) && (
+                      <button
+                        type="button"
+                        className="secondary-button"
+                        disabled={busy}
+                        onClick={() => void client.one(item.id).then(value => {
+                          setEditing({ id: item.id, version: item.version });
+                          const normalized = normalizeAddressForForm(value);
+                          setForm({
+                            nombreComercial: value.nombreComercial ?? '', contacto: value.contacto ?? '',
+                            direccion: value.direccion ?? '', representante: value.representante ?? '',
+                            ...normalized,
+                          });
+                        }).catch(error => { setMessageKind('error'); setMessage(error.message); })}
+                      >
+                        Editar
+                      </button>
+                    )}
+                    {['BORRADOR', 'PENDIENTE', 'EN_REVISION', 'OBSERVADA'].includes(item.estado) && (
+                      <button
+                        type="button"
+                        className="ff-btn ff-btn--danger"
+                        disabled={busy}
+                        onClick={() => setCancelTarget(item)}
+                      >
+                        Cancelar
+                      </button>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      <ConfirmDialog
+        open={Boolean(cancelTarget)}
+        title="Cancelar solicitud"
+        variant="danger"
+        confirmLabel="Sí, cancelar solicitud"
+        cancelLabel="Volver"
+        busy={busy}
+        onCancel={() => setCancelTarget(null)}
+        onConfirm={() => {
+          const target = cancelTarget;
+          setCancelTarget(null);
+          if (target) void action(() => client.cancel(target.id, target.version), 'Solicitud cancelada.');
+        }}
+      >
+        {cancelTarget
+          ? `¿Seguro que deseas cancelar la solicitud de «${cancelTarget.nombreComercial}»? Esta acción no se puede deshacer.`
+          : null}
+      </ConfirmDialog>
+    </main>
+  );
 }
