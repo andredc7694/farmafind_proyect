@@ -100,7 +100,7 @@ describe('F06.2 asistente en panel (antes burbuja F08.1)', () => {
     expect(field.value).toBe('');
     await act(async () => resolve(answer({ estado: 'AYUDA', respuesta: 'Usa «Ver farmacias en el mapa».', aviso: 'AVISO-REPETIDO', fuentes: [] })));
     await screen.findByRole('article', { name: 'Respuesta 1' });
-    expect(screen.getByRole('link', { name: 'Ver farmacias en el mapa' }).getAttribute('href')).toBe('/search/mapa');
+    expect(screen.getByRole('link', { name: 'Ver farmacias en el mapa' }).getAttribute('href')).toBe('/search?vista=mapa');
     expect(screen.queryByText('AVISO-REPETIDO')).toBeNull();
     expect(screen.getAllByText(/No da diagnósticos, tratamientos ni dosis/)).toHaveLength(1);
   });

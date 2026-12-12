@@ -76,7 +76,7 @@ export function ResultsMap({ offers, hours = {}, selectedId = null, onSelect, us
       }
       if (userPoint && Number.isFinite(userPoint.latitude) && Number.isFinite(userPoint.longitude)) {
         // Solo se dibuja; no centra el mapa, no se guarda y no se envía a nadie.
-        L.circle([userPoint.latitude, userPoint.longitude], { radius: 120, color: '#0b5c8a', fillColor: '#0b5c8a', fillOpacity: 0.25,
+        L.circle([userPoint.latitude, userPoint.longitude], { radius: 120, color: '#0369a1', fillColor: '#38bdf8', fillOpacity: 0.28,
           interactive: false }).addTo(map);
       }
       if (!disposed) setStatus('ready');

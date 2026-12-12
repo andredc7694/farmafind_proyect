@@ -28,7 +28,7 @@ export function PharmacyMap({pharmacies,loadLeaflet=importLeaflet}) {
         const title=document.createElement('strong'); title.textContent=pharmacy.nombre;
         const address=document.createElement('p'); address.textContent=pharmacy.direccion;
         popup.append(title,address);
-        L.circleMarker([pharmacy.latitud,pharmacy.longitud],{radius:8,color:'#176b52',fillColor:'#176b52',fillOpacity:0.8})
+        L.circleMarker([pharmacy.latitud,pharmacy.longitud],{radius:8,color:'#0369a1',fillColor:'#1f8c75',fillOpacity:0.85})
           .addTo(map).bindPopup(popup);
       }
       if (!disposed) setStatus('ready');

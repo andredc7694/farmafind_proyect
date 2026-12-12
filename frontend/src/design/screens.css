@@ -629,3 +629,203 @@ main.page-stack h1 {
   body:has(.stacked-form) .chat-toggle-label { display: none; }
   body:has(.stacked-form) .chat-toggle { padding: 0.72rem; }
 }
+
+/* Spec 037 · Fase 2: estilos específicos de parte pública y FarmaIA ordenada */
+.bootstrap .ff-btn--danger,
+.page-stack .ff-btn--danger {
+  color: var(--on-danger);
+  background: var(--danger);
+  border-color: transparent;
+}
+.bootstrap .ff-btn--danger:hover:not(:disabled),
+.page-stack .ff-btn--danger:hover:not(:disabled) {
+  background: var(--danger-hover);
+}
+.hero-svg { width: 100%; max-width: 420px; height: auto; display: block; margin-inline: auto; position: relative; z-index: 1; }
+.pathway-card-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.pathway-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--cyan-tint);
+  color: var(--primary);
+  border: 1px solid var(--line);
+}
+.pathway-action { display: inline-flex; align-items: center; gap: 0.35rem; }
+.search-subtitle { color: var(--ink-muted); margin: 0.35rem 0 0; font-size: var(--text-base); }
+.suggest-input-wrap { position: relative; display: flex; align-items: center; }
+.suggest-input-icon { position: absolute; left: 0.85rem; color: var(--ink-muted); pointer-events: none; }
+.suggest-input-wrap input { padding-left: 2.55rem !important; }
+.search-filter-panel summary,
+.search-view-toggle button { display: inline-flex; align-items: center; gap: 0.4rem; }
+.search-price-chart {
+  margin: 1rem 0 1.2rem;
+  padding: 0.85rem 1.05rem;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+.search-price-chart summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--primary);
+  min-height: 36px;
+}
+.search-price-chart[open] summary { margin-bottom: 0.85rem; }
+.offer-header { display: flex; align-items: flex-start; gap: 0.85rem; margin-bottom: 0.55rem; }
+.offer-visual {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: var(--radius-md);
+  background: var(--cyan-tint);
+  border: 1px solid var(--line);
+}
+.offer-head-text { flex: 1; min-width: 0; }
+.offer-head-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.45rem; }
+.offer-product { margin: 0.3rem 0 0.15rem; font-size: var(--text-sm); line-height: 1.45; }
+.offer-options { margin: 0.6rem 0; display: grid; gap: 0.45rem; }
+.offer-options-list { list-style: none; padding: 0 !important; margin: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.offer-option-item {
+  margin: 0 !important;
+  padding: 0.32rem 0.68rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+  border: 1px solid var(--line-strong);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--ink);
+}
+.offer-option-item--envase { background: var(--cyan-tint); border-color: var(--primary); color: var(--cyan-ink); }
+.offer-unit-ref { margin: 0; }
+.offer-unit-ref small {
+  display: inline-block;
+  padding: 0.18rem 0.6rem;
+  border-radius: var(--radius-pill);
+  background: var(--jade-tint);
+  color: var(--jade-dark);
+  font-weight: 700;
+  font-size: var(--text-xs);
+}
+.offer-facts li { display: flex; align-items: flex-start; gap: 0.45rem; margin-block: 0.2rem !important; }
+.offer-facts li svg { flex: none; margin-top: 0.2rem; color: var(--primary); }
+.comparison-card { display: grid; gap: 0.5rem; align-content: start; }
+.comparison-card-head { display: flex; align-items: center; gap: 0.65rem; }
+.comparison-card-head h3, .comparison-card-head p { margin: 0; }
+.where-dialog-head { display: flex; align-items: center; gap: 0.5rem; color: var(--primary); }
+.where-dialog-head h2 { margin: 0; color: var(--ink); }
+.where-dialog .where-option { display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
+.map-consent-head { display: flex; align-items: flex-start; gap: 0.65rem; margin-bottom: 0.75rem; }
+.map-consent-head svg { flex: none; margin-top: 0.2rem; color: var(--primary); }
+.map-consent-head p { margin: 0; font-size: var(--text-sm); }
+.nearby-address { display: flex; align-items: flex-start; gap: 0.45rem; margin: 0.4rem 0; color: var(--ink-muted); font-size: var(--text-sm); }
+.nearby-address svg { flex: none; margin-top: 0.2rem; color: var(--primary); }
+.nearby-distance, .nearby-offer { margin: 0.35rem 0; font-size: var(--text-sm); }
+.pharmacy-directions { margin: 0.55rem 0 0; }
+.pharmacy-directions a { display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 700; font-size: var(--text-sm); }
+.public-hours { margin: 0.4rem 0; font-size: var(--text-sm); }
+.public-hours summary { display: inline-flex; align-items: center; gap: 0.4rem; cursor: pointer; font-weight: 600; color: var(--ink); }
+.section-title-row { display: flex; align-items: center; gap: 0.55rem; color: var(--primary); }
+.section-title-row h2 { margin: 0; color: var(--ink); }
+.application-item {
+  padding: 1rem 1.15rem;
+  border-radius: var(--radius-md);
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  display: grid;
+  gap: 0.5rem;
+}
+.application-item-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.application-state-help { margin: 0; color: var(--ink-muted); font-size: var(--text-sm); }
+
+/* FarmaIA estructurada (T016) */
+.chat-reviewed-badge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.6rem;
+  margin-bottom: 0.55rem;
+}
+.chat-reviewed-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.78rem;
+  color: var(--jade-dark);
+  font-weight: 600;
+}
+.chat-medical-alert {
+  margin-top: 0.6rem;
+  padding: 0.62rem 0.78rem;
+  border-radius: var(--radius-sm);
+  border-left: 4px solid var(--amber);
+  background: var(--amber-tint);
+  color: var(--amber-ink);
+  font-size: var(--text-xs);
+  display: grid;
+  gap: 0.25rem;
+}
+.chat-medical-alert-title {
+  display: flex;
+  align-items: center;
+  gap: 0.38rem;
+  font-weight: 800;
+}
+.chat-cards-section { margin-top: 0.65rem; }
+.chat-section-kicker {
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--primary);
+  margin: 0 0 0.35rem !important;
+}
+.chat-card-top { display: flex; align-items: flex-start; gap: 0.6rem; }
+.chat-card-visual {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-sm);
+  background: var(--cyan-tint);
+  border: 1px solid var(--line);
+}
+.chat-card-info { flex: 1; min-width: 0; }
+.chat-card-unit-ref {
+  padding: 0.1rem 0.45rem;
+  border-radius: var(--radius-pill);
+  background: var(--jade-tint);
+  color: var(--jade-dark);
+  font-weight: 700;
+}
+
+/* Spec 037 · Opción A: explorador de farmacias sin medicamento en Buscar medicamentos (vista Mapa) */
+.pharmacy-explorer { display: grid; gap: 1rem; margin-top: 1.25rem; }
+.pharmacy-explorer-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.85rem; }
+.pharmacy-explorer-head h2 { margin: 0; font-size: 1.3rem; }
+.radius-selector { display: inline-flex; flex-wrap: wrap; gap: 0.45rem; }
+.bootstrap .radius-selector button {
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--control-border);
+  font-weight: 650;
+}
+.bootstrap .radius-selector button[aria-pressed="true"],
+.bootstrap .radius-selector button:hover:not(:disabled) {
+  color: var(--cyan-ink);
+  background: var(--cyan-tint);
+  border-color: var(--primary);
+}
+.pharmacy-explorer-prompt { display: grid; gap: 0.85rem; }
+.pharmacy-explorer-prompt p { margin: 0; color: var(--ink-muted); }
+.pharmacy-explorer-body { display: grid; gap: 1rem; }
+.pharmacy-explorer-map { display: grid; gap: 0.45rem; }
+.pharmacy-explorer-map .map-privacy { display: flex; align-items: center; gap: 0.4rem; margin: 0; }

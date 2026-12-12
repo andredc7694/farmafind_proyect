@@ -45,7 +45,7 @@ async function setTheme(page, value) {
 }
 
 const screens = [
-  ['inicio', '/'], ['búsqueda pública', '/search'], ['farmacias cercanas', '/search/mapa'], ['identidad (entrar)', '/identity'],
+  ['inicio', '/'], ['búsqueda pública', '/search'], ['mapa en búsqueda', '/search?vista=mapa'], ['identidad (entrar)', '/identity'],
 ];
 for (const mode of ['CLARO', 'OSCURO']) {
   test(`axe: pantallas públicas en tema ${mode}`, async ({ browser }) => {

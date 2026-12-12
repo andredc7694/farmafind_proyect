@@ -1,10 +1,20 @@
-/** Spec 037: barra horizontal pública limpia (4 enlaces), sin opciones de administración. */
+/** Spec 037 (D-04 actualizada · Opción A): barra horizontal pública limpia (3 enlaces), sin opciones de administración. */
 export const publicNavigation = [
   { href: '/', label: 'Inicio' },
   { href: '/search', label: 'Buscar medicamentos' },
-  { href: '/search/mapa', label: 'Farmacias' },
   { href: '/farmacias/solicitar', label: 'Registrar mi farmacia' },
 ];
+
+/**
+ * Spec 037 (Opción A): redirige rutas legadas de mapa (/mapa, /search/mapa) a /search?vista=mapa
+ * conservando parámetros existentes (p. ej. ?q=paracetamol) y el hash.
+ */
+export function redirectLegacyMapPath(pathname = '/', search = '', hash = '') {
+  if (pathname !== '/mapa' && pathname !== '/search/mapa') return null;
+  const params = new URLSearchParams(search);
+  params.set('vista', 'mapa');
+  return `/search?${params.toString()}${hash}`;
+}
 
 export const reservationsLink = { href: '/reservations', label: 'Mis reservas' };
 

@@ -39,7 +39,8 @@ test('visitante: menú público mínimo, tema que se recuerda, búsqueda con sug
   for (const label of ['Inicio', 'Buscar medicamentos']) await expect(menu(page).getByRole('link', { name: label })).toBeVisible();
   await expect(menu(page).getByRole('link', { name: 'Farmacias cercanas' })).toHaveCount(0);
   await open(page, '/mapa'); // la ruta antigua lleva al mapa dentro de la búsqueda
-  expect(new URL(page.url()).pathname).toBe('/search/mapa');
+  expect(new URL(page.url()).pathname).toBe('/search');
+  expect(new URL(page.url()).searchParams.get('vista')).toBe('mapa');
   await open(page, '/');
   for (const label of ['Mis reservas', 'Panel de farmacia', 'Ubicación de farmacia', 'Revisar solicitudes']) await expect(menu(page).getByRole('link', { name: label })).toHaveCount(0);
   // Tema: se aplica al instante y se recuerda tras recargar (sin sesión: solo en el navegador).

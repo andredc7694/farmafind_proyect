@@ -11,7 +11,7 @@ test('pantalla técnica React de F00', async ({ page, services }) => {
     if (!['127.0.0.1', 'localhost'].includes(url.hostname)) return route.abort();
     return route.continue();
   });
-  const response = await page.goto(services.url('frontend'));
+  const response = await page.goto(`${services.url('frontend').replace(/\/$/, '')}/bootstrap`);
   expect(response?.status()).toBe(200);
   await expect(page.getByRole('heading', { name: 'FarmaFind — Bootstrap', exact: true })).toBeVisible();
   await expect(page.getByText('Modo técnico: sin funcionalidades de negocio', { exact: true })).toBeVisible();

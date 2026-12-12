@@ -46,10 +46,12 @@ describe('F02.5 solicitud desde React',()=>{
     fireEvent.click(await screen.findByRole('button',{name:'Enviar solicitud'}));
     await waitFor(()=>expect(application.submit).toHaveBeenCalledWith(draft.id,4));
   });
-  it('ofrece cancelar durante revisión conforme a FR-005',async()=>{
+  it('ofrece cancelar durante revisión conforme a FR-005 con confirmación explícita',async()=>{
     application.own.mockResolvedValue([{...draft,estado:'EN_REVISION',version:3}]);
     render(<PharmacyApplication/>);
     fireEvent.click(await screen.findByRole('button',{name:'Cancelar'}));
+    expect(application.cancel).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole('button',{name:'Sí, cancelar solicitud'}));
     await waitFor(()=>expect(application.cancel).toHaveBeenCalledWith(draft.id,3));
   });
 });

@@ -209,7 +209,7 @@ export function AppShell({ children, path = window.location.pathname }) {
           </div>
           <div className="site-footer-links">
             <a href="/search">Buscar medicamentos</a>
-            <a href="/search/mapa">Farmacias</a>
+            <a href="/search?vista=mapa">Ver farmacias en el mapa</a>
             <a href="/farmacias/solicitar">Registrar mi farmacia</a>
           </div>
           <p className="footer-caveat">FarmaFind no sustituye una consulta profesional de salud.</p>
