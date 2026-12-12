@@ -1,5 +1,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
+import '@fontsource-variable/inter';
+import './design/index.css';
 import { Bootstrap } from './Bootstrap.jsx';
 import { IdentityApp } from './identity/IdentityApp.jsx';
 import { PublicSearch } from './search/PublicSearch.jsx';
@@ -14,8 +16,6 @@ import { LocationReview } from './geolocation/LocationReview.jsx';
 import { CatalogReview } from './inventory/CatalogReview.jsx';
 import { ProfilePage } from './identity/ProfilePage.jsx';
 import { initTheme } from './app/theme.js';
-import './design/tokens.css';
-import './style.css';
 
 // El asistente vive solo en la burbuja flotante: sus rutas antiguas llevan a la búsqueda.
 if (/^\/assistant(\/|$)/.test(window.location.pathname)) window.history.replaceState(null, '', '/search');

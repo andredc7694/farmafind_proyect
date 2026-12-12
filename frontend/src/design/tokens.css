@@ -1,109 +1,239 @@
+/* Spec 037: Sistema de diseño Arctic Cyan — Única fuente de verdad para modo claro, oscuro y sistema.
+ * Todos los pares de contraste cumplen WCAG 2.1 AA (verificados automáticamente por contrast.test.js).
+ * Los bloques oscuro y sistema comparten exactamente los mismos valores hexadecimales. */
+
 :root {
   color-scheme: light;
-  --ink: #193c3b;
-  --ink-muted: #4a6360;
-  --petrol: #103d46;
-  --petrol-dark: #082e37;
-  --emerald: #087f5b;
-  --emerald-dark: #056648;
-  --on-accent: #ffffff;
-  --mint: #dff4e9;
+  /* Superficies Arctic Cyan Claro */
+  --canvas: #f5f8fc;
   --surface: #ffffff;
-  --surface-soft: #f8fbf9;
-  --canvas: #f5f8f6;
-  --tint: #e4f4ed;
-  --tint-2: #edf7f2;
-  --tint-3: #edf4ef;
-  --tint-4: #e1f2ea;
-  --line: #d8e5df;
-  --line-strong: #6f8f84;
-  --control-border: #6f8f84;
-  --selection: #b3e4d1;
-  --danger: #9e2b30;
-  --focus: #c56c18;
-  --shadow: 0 12px 34px rgba(17, 60, 57, .08);
-  --badge-pending-bg: #fff1d6;
-  --badge-pending-ink: #6e4300;
-  --badge-review-bg: #dcebff;
-  --badge-review-ink: #1d4f91;
-  --badge-observed-bg: #f1e4ff;
-  --badge-observed-ink: #5b2d8a;
-  --badge-rejected-bg: #fde3e4;
-  --badge-rejected-ink: #8a2328;
-  font-family: 'Segoe UI', Inter, system-ui, -apple-system, sans-serif;
+  --surface-soft: #eef4fa;
+  --surface-elevated: #ffffff;
+  --ink: #0f1f33;
+  --ink-muted: #475c73;
+
+  /* Paleta Arctic Cyan: azul #0369A1, cian #38BDF8, jade #1F8C75, ámbar #EDA530 */
+  --primary: #0369a1;
+  --primary-hover: #02527e;
+  --on-primary: #ffffff;
+  --cyan: #38bdf8;
+  --cyan-ink: #0369a1;
+  --cyan-tint: #e0f4fe;
+  --jade: #1f8c75;
+  --jade-dark: #146e5b;
+  --jade-tint: #dff5ef;
+  --amber: #eda530;
+  --amber-ink: #825200;
+  --amber-tint: #fef3dc;
+  --danger: #b42318;
+  --danger-hover: #911c13;
+  --on-danger: #ffffff;
+  --danger-tint: #fdecec;
+  --neutral-bg: #e7eef6;
+  --neutral-ink: #364b63;
+
+  /* Bordes, foco y selección */
+  --line: #d6e3f0;
+  --line-strong: #6a829c;
+  --control-border: #6a829c;
+  --focus: #0369a1;
+  --selection: #bae6fd;
+
+  /* Compatibilidad semántica (mapeada a Arctic Cyan; máx. 4 colores semánticos, sin morado) */
+  --petrol: #0c3554;
+  --petrol-dark: #09243b;
+  --emerald: #0369a1;
+  --emerald-dark: #02527e;
+  --on-accent: #ffffff;
+  --mint: #e0f4fe;
+  --tint: #e8f4fc;
+  --tint-2: #edf6fc;
+  --tint-3: #e7eef6;
+  --tint-4: #dff2fb;
+  --badge-pending-bg: #fef3dc;
+  --badge-pending-ink: #825200;
+  --badge-review-bg: #e0f4fe;
+  --badge-review-ink: #0369a1;
+  --badge-observed-bg: #fef3dc;
+  --badge-observed-ink: #825200;
+  --badge-rejected-bg: #fdecec;
+  --badge-rejected-ink: #b42318;
+
+  /* Degradados, vidrio, resplandores y profundidad */
+  --gradient-primary: linear-gradient(135deg, #0369a1 0%, #0284c7 100%);
+  --gradient-primary-hover: linear-gradient(135deg, #02527e 0%, #0369a1 100%);
+  --gradient-brand: linear-gradient(135deg, #0369a1 0%, #1f8c75 100%);
+  --gradient-hero: radial-gradient(60% 55% at 86% 16%, rgba(56, 189, 248, 0.24), transparent 70%),
+    radial-gradient(45% 50% at 12% 90%, rgba(31, 140, 117, 0.22), transparent 68%),
+    linear-gradient(132deg, #0b3556 0%, #0369a1 56%, #146e5b 100%);
+  --canvas-glow: radial-gradient(50% 35% at 85% 0%, rgba(56, 189, 248, 0.11), transparent 70%),
+    radial-gradient(42% 32% at 10% 8%, rgba(31, 140, 117, 0.07), transparent 68%);
+  --glass-bg: rgba(255, 255, 255, 0.84);
+  --backdrop-scrim: rgba(12, 20, 32, 0.52);
+  --shadow-sm: 0 2px 8px rgba(15, 31, 51, 0.05);
+  --shadow: 0 10px 28px rgba(15, 31, 51, 0.08);
+  --shadow-lg: 0 20px 52px rgba(3, 105, 161, 0.14);
+
+  /* Tipografía, escala, radios y movimiento */
+  --font-sans: 'Inter Variable', 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Menlo, monospace;
+  --text-xs: 0.875rem;
+  --text-sm: 0.9375rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: clamp(1.75rem, 3vw, 2.35rem);
+  --text-hero: clamp(2.25rem, 4.6vw, 3.6rem);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-pill: 999px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 150ms;
+  --dur-base: 240ms;
+  --dur-slow: 420ms;
+
+  font-family: var(--font-sans);
+  font-size: 16px;
   color: var(--ink);
   background: var(--canvas);
   font-synthesis: none;
 }
 
-/* Tema oscuro explícito. Los valores se repiten (sin variables) en el bloque «sistema» de abajo: una prueba
-   comprueba que ambos coinciden y que todos los pares de contraste cumplen AA. */
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --ink: #e4f1ed;
-  --ink-muted: #b4cbc5;
-  --petrol: #cfe9e2;
-  --petrol-dark: #061f26;
-  --emerald: #3fcf9b;
-  --emerald-dark: #6fe0b5;
-  --on-accent: #04261c;
-  --mint: #1c3a35;
-  --surface: #152625;
-  --surface-soft: #1a2e2c;
-  --canvas: #0e1a19;
-  --tint: #1b3a33;
-  --tint-2: #19332f;
-  --tint-3: #1d3330;
-  --tint-4: #1a3631;
-  --line: #2f4a46;
-  --line-strong: #7fa398;
-  --control-border: #7fa398;
-  --selection: #2b6b57;
-  --danger: #ff9a9e;
-  --focus: #ffb15c;
-  --shadow: 0 12px 34px rgba(0, 0, 0, .45);
-  --badge-pending-bg: #3b2e12;
-  --badge-pending-ink: #ffd58a;
-  --badge-review-bg: #15304f;
-  --badge-review-ink: #a9cdff;
-  --badge-observed-bg: #33204a;
-  --badge-observed-ink: #dcbcff;
-  --badge-rejected-bg: #3d1d20;
-  --badge-rejected-ink: #ffb3b6;
+  --canvas: #0c1420;
+  --surface: #162334;
+  --surface-soft: #1c2c42;
+  --surface-elevated: #1e3048;
+  --ink: #eaf2fb;
+  --ink-muted: #a6bdd6;
+
+  --primary: #38bdf8;
+  --primary-hover: #7dd3fc;
+  --on-primary: #062033;
+  --cyan: #38bdf8;
+  --cyan-ink: #7dd3fc;
+  --cyan-tint: #13314a;
+  --jade: #34d399;
+  --jade-dark: #6ee7b7;
+  --jade-tint: #123834;
+  --amber: #f5b942;
+  --amber-ink: #fcd37b;
+  --amber-tint: #3b2c12;
+  --danger: #f87171;
+  --danger-hover: #fca5a5;
+  --on-danger: #2b0909;
+  --danger-tint: #3f191d;
+  --neutral-bg: #22334a;
+  --neutral-ink: #c3d5e8;
+
+  --line: #263a54;
+  --line-strong: #6d88a8;
+  --control-border: #6d88a8;
+  --focus: #38bdf8;
+  --selection: #1b496e;
+
+  --petrol: #bae6fd;
+  --petrol-dark: #070e18;
+  --emerald: #38bdf8;
+  --emerald-dark: #7dd3fc;
+  --on-accent: #062033;
+  --mint: #13314a;
+  --tint: #152b42;
+  --tint-2: #172d44;
+  --tint-3: #1c2c42;
+  --tint-4: #13314a;
+  --badge-pending-bg: #3b2c12;
+  --badge-pending-ink: #fcd37b;
+  --badge-review-bg: #13314a;
+  --badge-review-ink: #7dd3fc;
+  --badge-observed-bg: #3b2c12;
+  --badge-observed-ink: #fcd37b;
+  --badge-rejected-bg: #3f191d;
+  --badge-rejected-ink: #f87171;
+
+  --gradient-primary: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 100%);
+  --gradient-primary-hover: linear-gradient(135deg, #7dd3fc 0%, #38bdf8 100%);
+  --gradient-brand: linear-gradient(135deg, #38bdf8 0%, #34d399 100%);
+  --gradient-hero: radial-gradient(60% 55% at 86% 16%, rgba(56, 189, 248, 0.16), transparent 70%),
+    radial-gradient(45% 50% at 12% 90%, rgba(52, 211, 153, 0.14), transparent 68%),
+    linear-gradient(135deg, #0b1829 0%, #102a45 58%, #113537 100%);
+  --canvas-glow: radial-gradient(50% 35% at 85% 0%, rgba(56, 189, 248, 0.10), transparent 70%),
+    radial-gradient(42% 32% at 10% 8%, rgba(52, 211, 153, 0.06), transparent 68%);
+  --glass-bg: rgba(12, 20, 32, 0.84);
+  --backdrop-scrim: rgba(4, 8, 15, 0.72);
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.35);
+  --shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+  --shadow-lg: 0 24px 56px rgba(0, 0, 0, 0.62);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']):not([data-theme='dark']) {
     color-scheme: dark;
-    --ink: #e4f1ed;
-    --ink-muted: #b4cbc5;
-    --petrol: #cfe9e2;
-    --petrol-dark: #061f26;
-    --emerald: #3fcf9b;
-    --emerald-dark: #6fe0b5;
-    --on-accent: #04261c;
-    --mint: #1c3a35;
-    --surface: #152625;
-    --surface-soft: #1a2e2c;
-    --canvas: #0e1a19;
-    --tint: #1b3a33;
-    --tint-2: #19332f;
-    --tint-3: #1d3330;
-    --tint-4: #1a3631;
-    --line: #2f4a46;
-    --line-strong: #7fa398;
-    --control-border: #7fa398;
-    --selection: #2b6b57;
-    --danger: #ff9a9e;
-    --focus: #ffb15c;
-    --shadow: 0 12px 34px rgba(0, 0, 0, .45);
-    --badge-pending-bg: #3b2e12;
-    --badge-pending-ink: #ffd58a;
-    --badge-review-bg: #15304f;
-    --badge-review-ink: #a9cdff;
-    --badge-observed-bg: #33204a;
-    --badge-observed-ink: #dcbcff;
-    --badge-rejected-bg: #3d1d20;
-    --badge-rejected-ink: #ffb3b6;
+    --canvas: #0c1420;
+    --surface: #162334;
+    --surface-soft: #1c2c42;
+    --surface-elevated: #1e3048;
+    --ink: #eaf2fb;
+    --ink-muted: #a6bdd6;
+
+    --primary: #38bdf8;
+    --primary-hover: #7dd3fc;
+    --on-primary: #062033;
+    --cyan: #38bdf8;
+    --cyan-ink: #7dd3fc;
+    --cyan-tint: #13314a;
+    --jade: #34d399;
+    --jade-dark: #6ee7b7;
+    --jade-tint: #123834;
+    --amber: #f5b942;
+    --amber-ink: #fcd37b;
+    --amber-tint: #3b2c12;
+    --danger: #f87171;
+    --danger-hover: #fca5a5;
+    --on-danger: #2b0909;
+    --danger-tint: #3f191d;
+    --neutral-bg: #22334a;
+    --neutral-ink: #c3d5e8;
+
+    --line: #263a54;
+    --line-strong: #6d88a8;
+    --control-border: #6d88a8;
+    --focus: #38bdf8;
+    --selection: #1b496e;
+
+    --petrol: #bae6fd;
+    --petrol-dark: #070e18;
+    --emerald: #38bdf8;
+    --emerald-dark: #7dd3fc;
+    --on-accent: #062033;
+    --mint: #13314a;
+    --tint: #152b42;
+    --tint-2: #172d44;
+    --tint-3: #1c2c42;
+    --tint-4: #13314a;
+    --badge-pending-bg: #3b2c12;
+    --badge-pending-ink: #fcd37b;
+    --badge-review-bg: #13314a;
+    --badge-review-ink: #7dd3fc;
+    --badge-observed-bg: #3b2c12;
+    --badge-observed-ink: #fcd37b;
+    --badge-rejected-bg: #3f191d;
+    --badge-rejected-ink: #f87171;
+
+    --gradient-primary: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 100%);
+    --gradient-primary-hover: linear-gradient(135deg, #7dd3fc 0%, #38bdf8 100%);
+    --gradient-brand: linear-gradient(135deg, #38bdf8 0%, #34d399 100%);
+    --gradient-hero: radial-gradient(60% 55% at 86% 16%, rgba(56, 189, 248, 0.16), transparent 70%),
+      radial-gradient(45% 50% at 12% 90%, rgba(52, 211, 153, 0.14), transparent 68%),
+      linear-gradient(135deg, #0b1829 0%, #102a45 58%, #113537 100%);
+    --canvas-glow: radial-gradient(50% 35% at 85% 0%, rgba(56, 189, 248, 0.10), transparent 70%),
+      radial-gradient(42% 32% at 10% 8%, rgba(52, 211, 153, 0.06), transparent 68%);
+    --glass-bg: rgba(12, 20, 32, 0.84);
+    --backdrop-scrim: rgba(4, 8, 15, 0.72);
+    --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.35);
+    --shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+    --shadow-lg: 0 24px 56px rgba(0, 0, 0, 0.62);
   }
 }
