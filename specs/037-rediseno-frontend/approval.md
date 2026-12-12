@@ -57,3 +57,7 @@
 ## Corrección de Fases 2 y 3 · 2026-12-12
 
 - Andre solicitó ejecutar T049–T054 con los patrones aprobados de la Fase 4 y las pantallas existentes. Confirmó que la operación de reservas se mantiene en el panel de farmacia y se enlaza desde Mis reservas. El nuevo PR queda abierto para su revisión.
+
+## Aprobación de correcciones de Fases 2 y 3 · 2026-12-12
+
+- Andre aprobó el PR #60 tras revisarlo en la copia local y autorizó su integración mediante merge commit y la actualización de main por fast-forward. Autorizó la Fase 5a (T035–T036) y conservar la copia local para reutilizarla.

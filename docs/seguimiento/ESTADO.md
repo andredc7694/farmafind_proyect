@@ -1,5 +1,9 @@
 # Estado del proyecto FarmaFind
 
+## Correcciones de Fases 2 y 3 aprobadas · 2026-12-12
+
+- Andre aprobó el PR #60 tras revisarlo en la copia local y autorizó su integración por merge commit. Autoriza Fase 5a (T035–T036) conservando la copia aislada existente.
+
 ## Corrección de Fases 2 y 3 · 2026-12-12
 
 - **Fase 4 aprobada e integrada.** T034 aprobada por Andre el 2026-12-12. PR #59 integrado con merge commit `f9625d7` y CI 4/4 en verde. Carpeta principal actualizada por fast-forward y copia de Fase 4 retirada.

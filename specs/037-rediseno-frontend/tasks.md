@@ -86,7 +86,7 @@
 - [x] T051 [US3] Reorganizar Mi perfil con identidad, roles disponibles, pestañas, barra de guardado y tabla de sesiones con confirmaciones.
 - [x] T052 [US3] Mostrar Mis reservas para todas las cuentas, crear solo desde una oferta y enlazar la operación al panel cuando corresponda.
 - [x] T053 [US2] Homogeneizar formularios públicos y de cuenta con la base visual de la Fase 4.
-- [ ] T054 [US2] Revisar las correcciones con Andre en claro, oscuro y celular tras las pruebas afectadas y el CI del PR, en la copia local aislada.
+- [x] T054 [US2] Revisar las correcciones con Andre en claro, oscuro y celular tras las pruebas afectadas y el CI del PR, en la copia local aislada. Aprobado por Andre el 2026-12-12.
 
 ---
 ## FASE 5 — Panel de administración (PR #5 · `US5`)
