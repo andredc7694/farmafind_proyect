@@ -10,6 +10,7 @@ import { Menu, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
 export function SidebarLayout({
   title = 'Panel',
   subtitle = '',
+  statusLabel = null,
   navLabel = 'Secciones',
   items = [],
   activeId = null,
@@ -85,7 +86,8 @@ export function SidebarLayout({
           <div className="ff-sidebar__brand" title={collapsed ? title : undefined}>
             <span className="ff-sidebar__brand-mark" aria-hidden="true">{title.split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0]).join('').toUpperCase()}</span>
             <span className="ff-sidebar__brand-copy"><strong className="ff-sidebar__title">{title}</strong>
-            {subtitle && <span className="ff-sidebar__subtitle">{subtitle}</span>}</span>
+            {subtitle && <span className="ff-sidebar__subtitle">{subtitle}</span>}
+            {statusLabel && <span className="ff-sidebar__status">{statusLabel}</span>}</span>
           </div>
           <button
             ref={closeRef}

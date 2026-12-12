@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Clock } from 'lucide-react';
+import { Clock, Copy } from 'lucide-react';
 import { DAY_NAMES, createOpeningHoursClient, describeDay, limaIsoDay } from './my-pharmacy-clients.js';
-import { StatusBadge } from '../design/StatusBadge.jsx';
 import { StatusNotice } from '../design/Primitives.jsx';
 import { SkeletonCard } from '../design/Skeleton.jsx';
 
@@ -82,21 +81,16 @@ export function OpeningHoursEditor({ pharmacyId, canWrite = false, client = defa
       {state === 'error' && <StatusNotice kind="error">No se pudo cargar el horario.</StatusNotice>}
       {state === 'ready' && (canWrite ? (
         <form onSubmit={save} className="opening-hours-form">
-          <div className="opening-hours-toolbar"><button type="button" className="secondary-button" onClick={() => copyDay(0, [1, 2, 3, 4])}>Copiar lunes a días hábiles</button><span>Lunes a viernes 8:00–21:00</span></div>
+          <div className="opening-hours-toolbar"><button type="button" className="secondary-button opening-hours-toolbar__copy" onClick={() => copyDay(0, [1, 2, 3, 4])}>Copiar lunes a días hábiles</button><span>Lunes a viernes 8:00–21:00</span></div>
           <div className="opening-hours-editor">
           <div className="opening-hours-grid">
             {days.map((day, index) => (
-              <fieldset key={day.dia} className="opening-day">
-                <legend>
-                  <span>{DAY_NAMES[index]}</span>
-                  <StatusBadge tone={day.cerrado ? 'neutral' : 'success'}>
-                    {day.cerrado ? 'Cerrado' : 'Abierto'}
-                  </StatusBadge>
-                  <button type="button" className="opening-copy-day" aria-label={`Copiar ${DAY_NAMES[index]} a otros días`} onClick={() => copyDay(index, days.map((_, target) => target).filter(target => target !== index))}>Copiar día</button>
-                </legend>
+              <div key={day.dia} className={`opening-day${day.cerrado ? ' is-closed' : ''}`}>
+                <strong className="opening-day__name">{DAY_NAMES[index]}</strong>
                 <label className="opening-toggle">
                   <input
                     type="checkbox"
+                    aria-label={`${DAY_NAMES[index]}: ${day.cerrado ? 'cerrado' : 'abierto'}`}
                     checked={!day.cerrado}
                     onChange={event => update(index, event.target.checked
                       ? { cerrado: false, abre: day.abre ?? '08:00', cierra: day.cierra ?? '21:00' }
@@ -114,13 +108,14 @@ export function OpeningHoursEditor({ pharmacyId, canWrite = false, client = defa
                       Cierra
                       <input type="time" value={day.cierra ?? ''} required onChange={event => update(index, { cierra: event.target.value })} />
                     </label>
-                    <div className="opening-day__bar" aria-label={`${DAY_NAMES[index]}: ${hoursFor(day)} horas`}><span style={{ left: `${(Number(day.abre.slice(0, 2)) * 60 + Number(day.abre.slice(3))) / 1440 * 100}%`, width: `${hoursFor(day) / 24 * 100}%` }} /></div>
                     {day.abre && day.cierra && day.abre >= day.cierra && (
                       <span className="field-error" role="alert">El cierre debe ser después de la apertura.</span>
                     )}
                   </div>
                 )}
-              </fieldset>
+                <span className="opening-day__total">{hoursFor(day)} h</span>
+                <button type="button" className="secondary-button opening-copy-day" title={`Copiar ${DAY_NAMES[index]} a otros días`} aria-label={`Copiar ${DAY_NAMES[index]} a otros días`} onClick={() => copyDay(index, days.map((_, target) => target).filter(target => target !== index))}><Copy size={16} aria-hidden="true" /></button>
+              </div>
             ))}
           </div>
           <aside className="opening-weekly-summary"><h4>Vista semanal</h4>{days.map((day,index)=><div key={day.dia}><span>{DAY_NAMES[index]}</span><i><b style={{width:`${Math.min(100,hoursFor(day)/24*100)}%`}} /></i><strong>{hoursFor(day)} h</strong></div>)}<p><strong>{weeklyHours} horas</strong><span>{openDays} de 7 días abiertos</span></p></aside>

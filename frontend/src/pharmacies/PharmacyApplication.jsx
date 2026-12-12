@@ -354,6 +354,7 @@ export function PharmacyApplication() {
       <ConfirmDialog
         open={Boolean(cancelTarget)}
         title="Cancelar solicitud"
+        description={cancelTarget ? `Si cancelas la solicitud de «${cancelTarget.nombreComercial}», dejará de estar en trámite. Esta acción no se puede deshacer.` : undefined}
         variant="danger"
         confirmLabel="Sí, cancelar solicitud"
         cancelLabel="Volver"
@@ -364,11 +365,7 @@ export function PharmacyApplication() {
           setCancelTarget(null);
           if (target) void action(() => client.cancel(target.id, target.version), 'Solicitud cancelada.');
         }}
-      >
-        {cancelTarget
-          ? `¿Seguro que deseas cancelar la solicitud de «${cancelTarget.nombreComercial}»? Esta acción no se puede deshacer.`
-          : null}
-      </ConfirmDialog>
+      />
     </main>
   );
 }

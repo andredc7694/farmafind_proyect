@@ -101,8 +101,10 @@ export function SelectField({ id, label, hint = '', error = '', children, classN
  * Soporta `variant="danger"` para acciones destructivas (suspender, rechazar, desactivar, revocar, cancelar).
  */
 export function ConfirmDialog({
+  open = true,
   title,
   description,
+  children,
   busy = false,
   variant = 'primary',
   cancelLabel = 'Volver',
@@ -113,6 +115,7 @@ export function ConfirmDialog({
   const uid = useId();
   const ref = useRef(null);
   useEffect(() => {
+    if (!open) return undefined;
     const dialog = ref.current;
     if (dialog?.showModal) {
       try { dialog.showModal(); } catch { dialog.setAttribute('open', ''); }
@@ -120,15 +123,18 @@ export function ConfirmDialog({
       dialog?.setAttribute('open', '');
     }
     return () => { if (dialog?.open && dialog.close) dialog.close(); };
-  }, []);
+  }, [open]);
+
+  if (!open) return null;
 
   return (
     <dialog
       ref={ref}
       className={`confirm-dialog${variant === 'danger' ? ' confirm-dialog--danger' : ''}`}
       aria-labelledby={`${uid}-title`}
-      aria-describedby={description ? `${uid}-desc` : undefined}
+      aria-describedby={description || children ? `${uid}-desc` : undefined}
       onCancel={event => { event.preventDefault(); onCancel(); }}
+      onClick={event => { if (event.target === event.currentTarget) onCancel(); }}
     >
       <div className="confirm-dialog__head">
         {variant === 'danger' && (
@@ -138,7 +144,7 @@ export function ConfirmDialog({
         )}
         <h3 id={`${uid}-title`}>{title}</h3>
       </div>
-      {description && <p id={`${uid}-desc`} className="confirm-dialog__desc">{description}</p>}
+      {(description || children) && <p id={`${uid}-desc`} className="confirm-dialog__desc">{description ?? children}</p>}
       <div className="dialog-actions">
         <button type="button" className="secondary-button" autoFocus disabled={busy} onClick={onCancel}>
           {cancelLabel}

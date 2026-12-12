@@ -53,7 +53,7 @@ describe('F07.1 · estado, historial y límites (FR-004, FR-006)', () => {
       pendiente: { propuestaId: 'p', direccion: 'Av. Ficticia 1', ciudad: 'lima', latitud: -12.05, longitud: -77.04 },
       historial: [{ fecha: '2026-11-26T12:00:00.000Z', accion: 'PROPUESTA', autor: 'Tú', motivo: null, direccion: 'Av. Ficticia 1' }] }) };
     render(<LocationAdmin pharmacyId="alfa" delegationCodes={['GEO_LOCATION_PROPOSE']} client={{ propose: vi.fn() }} statusClient={statusClient} />);
-    expect(await screen.findByText('Estado: En revisión')).toBeTruthy();
+    expect((await screen.findAllByText('En revisión')).some(node => node.closest('.ff-badge'))).toBe(true);
     expect(screen.getByText(/En revisión: Av. Ficticia 1/)).toBeTruthy();
     expect(screen.getByText(/Propuesta enviada · Tú/)).toBeTruthy();
   });
@@ -81,6 +81,9 @@ describe('F07.1 · horario (FR-008)', () => {
     expect(await screen.findByText('Vista semanal')).toBeTruthy();
     expect(screen.getByText('72 horas')).toBeTruthy();
     expect(screen.getByText('6 de 7 días abiertos')).toBeTruthy();
+    expect(document.querySelectorAll('.opening-day')).toHaveLength(7);
+    expect(document.querySelectorAll('.opening-day__bar')).toHaveLength(0);
+    expect(screen.getByRole('button', { name: 'Copiar Lunes a otros días' }).getAttribute('title')).toContain('Copiar Lunes');
     fireEvent.click(screen.getByRole('button', { name: 'Copiar lunes a días hábiles' }));
     expect(screen.getByRole('button', { name: 'Copiar lunes a días hábiles' })).toBeTruthy();
     const opens = await screen.findAllByLabelText('Abre');

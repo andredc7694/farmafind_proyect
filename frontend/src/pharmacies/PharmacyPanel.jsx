@@ -293,12 +293,6 @@ export function PharmacyPanel({
     icon: SECTION_ICONS[item.id] ?? LayoutDashboard,
   }));
 
-  const switcherSlot = (
-    <div className="pharmacy-identity-card">
-      <span className="pharmacy-identity-card__initials" aria-hidden="true">{current.pharmacyName.split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0]).join('').toUpperCase()}</span>
-      <div><strong>{current.pharmacyName}</strong><StatusBadge tone="success">Activa</StatusBadge></div>
-    </div>
-  );
   const pharmacySwitcher = memberships.length > 1 ? (
     <div role="group" aria-label="Farmacia activa" className="panel-switcher">
       {memberships.map(item => (
@@ -320,11 +314,12 @@ export function PharmacyPanel({
       <SidebarLayout
         title={current.pharmacyName}
         subtitle="Panel de farmacia"
+        statusLabel="Activa"
         navLabel="Secciones de la farmacia"
         items={sidebarItems}
         activeId={activeSection}
         onSelect={setSectionId}
-        headerSlot={<>{switcherSlot}{pharmacySwitcher}</>}
+        headerSlot={pharmacySwitcher}
       >
         <header className="page-intro">
           <p className="eyebrow">Panel operativo</p>

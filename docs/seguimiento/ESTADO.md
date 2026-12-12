@@ -1,5 +1,10 @@
 # Estado del proyecto FarmaFind
 
+## Fase 4b corregida, pendiente de aprobación de Andre · 2026-12-12
+
+- En la rama `feat/037-fase4-panel-farmacia`, PR #59 sin merge: se unificó la identidad del menú lateral; ubicación tiene un solo estado, línea de tiempo compacta y pin limpio; horario usa filas por día y tarjetas bajo 1100 px; «Volver» cierra la confirmación de cancelar solicitud. Sin cambios de negocio, API, backend, SQL ni permisos.
+- Verificación local: frontend **74/74 archivos y 384/384 pruebas**, `npm run check` OK (409 archivos JS), build OK con `VITE_APP_MODE=bootstrap`, E2E **1/1** en copia aislada `3001/5174`. Chrome revisado en claro, oscuro y celular, sin desbordamiento horizontal a 1280 ni 390 px. Pendiente: revisión visual humana de Andre.
+
 ## Ajuste previo a aprobación de Fase 4 · 2026-12-12
 
 - En `feat/037-fase4-panel-farmacia`, PR #59 sin merge: paneles de farmacia y admin con ancho disponible hasta 1600 px; Inventario en cinco columnas y detalle lateral accesible con stock, precios, mínimo y movimientos; tabla a tarjetas bajo 1100 px y sin desbordamiento a 1280 px.

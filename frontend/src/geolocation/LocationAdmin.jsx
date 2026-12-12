@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { MapPin, Search } from 'lucide-react';
+import { Check, MapPin, Search } from 'lucide-react';
 import { createLocationAdminClient } from './location-admin-client.js';
 import { createAddressSuggestionClient, createLocationStatusClient } from './my-pharmacy-clients.js';
 import { distanceMessage, distanceWarning, findCityCenter } from './distance-check.js';
@@ -182,13 +182,18 @@ export function LocationAdmin({ pharmacyId, delegationCodes = [], suggestedProfi
     </div>
     {view && <div className="surface-card location-status" aria-live="polite">
       <div className="location-status__map" aria-hidden="true"><MapPin size={24}/></div>
-      <div className="panel-card-head">
-        <p><strong>Estado: {stateLabel[view.estado] ?? view.estado}</strong></p>
+      <div className="location-status__body">
+        <h3>Ubicación publicada</h3>
+        {view.publicada ? <p>{view.publicada.direccion}{view.publicada.ciudad ? `, ${view.publicada.ciudad}` : ''}</p>
+          : <p>Tu farmacia aún no aparece en el mapa público; sí aparece en la búsqueda.</p>}
         <StatusBadge status={view.estado}>{stateLabel[view.estado] ?? view.estado}</StatusBadge>
       </div>
-      {view.publicada ? <p>Publicada: {view.publicada.direccion}{view.publicada.ciudad ? `, ${view.publicada.ciudad}` : ''}.</p>
-        : <p>Tu farmacia aún no aparece en el mapa público; sí aparece en la búsqueda.</p>}
-      <ol className="location-status__timeline" aria-label="Estado de la ubicación"><li className="is-done">Propuesta</li><li className={view.estado === 'EN_REVISION' || view.estado === 'VERIFICADA' ? 'is-done' : ''}>En revisión</li><li className={view.estado === 'VERIFICADA' ? 'is-done' : ''}>Verificada</li></ol>
+      <ol className="location-status__timeline" aria-label="Estado de la ubicación">
+        <li className="is-done"><Check size={14} aria-hidden="true"/>Propuesta</li>
+        <li className={view.estado === 'EN_REVISION' || view.estado === 'VERIFICADA' ? 'is-done' : ''}><Check size={14} aria-hidden="true"/>En revisión</li>
+        <li className={view.estado === 'VERIFICADA' ? 'is-done' : ''}><Check size={14} aria-hidden="true"/>Publicada</li>
+      </ol>
+      {canPropose && !proposalStarted && <button type="button" className="secondary-button location-status__action" onClick={() => { setProposalStep(0); setProposalStarted(true); }}>Proponer cambio</button>}
       {view.pendiente && <p>En revisión: {view.pendiente.direccion}, {view.pendiente.ciudad}.</p>}
       {view.historial.length > 0 && <details><summary>Historial de cambios</summary>
         <ol className="location-history">{view.historial.map((item, index) => <li key={`${item.fecha}-${index}`}>
@@ -295,7 +300,7 @@ export function LocationAdmin({ pharmacyId, delegationCodes = [], suggestedProfi
       </div>
       </>}
     </form>}
-    {canPropose && !proposalStarted && <button type="button" className="secondary-button" onClick={() => { setProposalStep(0); setProposalStarted(true); }}>Proponer cambio</button>}
+    {canPropose && !proposalStarted && !view && <button type="button" className="secondary-button" onClick={() => { setProposalStep(0); setProposalStarted(true); }}>Proponer cambio</button>}
     {canReview && <form className="surface-card stacked-form" onSubmit={event => {
       event.preventDefault(); const data = new FormData(event.currentTarget);
       void perform(() => client.review(pharmacyId, String(data.get('propuestaId')),
