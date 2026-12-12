@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Check, Copy, ExternalLink, ShieldCheck } from 'lucide-react';
 import QRCode from 'qrcode';
+import { StatusBadge } from '../design/StatusBadge.jsx';
 
 const codePattern = /^[0-9]{6}$/;
 
@@ -29,33 +31,50 @@ function CodeForm({ label, button, busy, onSubmit }) {
     setProblem(null); setCode('');
     onSubmit(value);
   }
-  return <form onSubmit={submit}>
-    <label htmlFor="mfa-code">{label}</label>
-    <input id="mfa-code" inputMode="numeric" autoComplete="one-time-code" value={code} maxLength={6}
-      onChange={event => setCode(event.target.value)} required />
-    {problem && <p role="alert">{problem}</p>}
-    <button type="submit" disabled={busy}>{button}</button>
-  </form>;
+  return (
+    <form onSubmit={submit}>
+      <label htmlFor="mfa-code">{label}</label>
+      <input
+        id="mfa-code"
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        value={code}
+        maxLength={6}
+        placeholder="000000"
+        onChange={event => setCode(event.target.value)}
+        required
+      />
+      {problem && <p className="notice-error" role="alert">{problem}</p>}
+      <button type="submit" disabled={busy}>{button}</button>
+    </form>
+  );
 }
 
+/** Contenedor blanco explícito del QR para garantizar lectura fiable con cámara incluso en modo oscuro. */
 function QrCode({ value }) {
   const { size, path } = buildQrSvgData(value);
   const quiet = 4;
   const viewSize = size + quiet * 2;
-  return <div className="mfa-qr" style={{ background: '#fff', display: 'inline-block', padding: '8px', borderRadius: '8px' }}>
-    <svg role="img" aria-label="Código QR para verificación en dos pasos" width="220" height="220"
-      viewBox={`${-quiet} ${-quiet} ${viewSize} ${viewSize}`} shapeRendering="crispEdges">
-      <rect x={-quiet} y={-quiet} width={viewSize} height={viewSize} fill="#ffffff" />
-      <path d={path} fill="#000000" />
-    </svg>
-  </div>;
+  return (
+    <div className="mfa-qr mfa-qr-safe" data-qr-safe="light" style={{ background: '#ffffff', display: 'inline-block', padding: '12px', borderRadius: '14px' }}>
+      <svg
+        role="img"
+        aria-label="Código QR para verificación en dos pasos"
+        width="220"
+        height="220"
+        viewBox={`${-quiet} ${-quiet} ${viewSize} ${viewSize}`}
+        shapeRendering="crispEdges"
+      >
+        <rect x={-quiet} y={-quiet} width={viewSize} height={viewSize} fill="#ffffff" />
+        <path d={path} fill="#000000" />
+      </svg>
+    </div>
+  );
 }
 
 /**
- * Segundo factor (TOTP) de cuentas con rol de plataforma.
- * mode="verify": sesión restringida tras iniciar sesión (MFA_PENDIENTE / VERIFY).
- * mode="enroll": activación (QR SVG generado con qrcode + clave manual agrupada de a 4 + botón Copiar + primer código).
- * La interfaz no decide nada: el servidor autoriza cada paso.
+ * Segundo factor (TOTP) de cuentas con rol de plataforma (Spec 037 Fase 3 · T020).
+ * Contenedor blanco seguro del QR en modo oscuro, clave agrupada con botón Copiar Lucide.
  */
 export function MfaEnroll({ mode, api, onDone, onLogout, autoStart = false, alreadyActive = false }) {
   const [enrollment, setEnrollment] = useState(null);
@@ -103,35 +122,80 @@ export function MfaEnroll({ mode, api, onDone, onLogout, autoStart = false, alre
   }
 
   if (mode === 'verify') {
-    return <section className="account-panel" aria-labelledby="mfa-title">
-      <h2 id="mfa-title">Segundo factor</h2>
-      <p>Escribe el código de 6 dígitos de tu aplicación de autenticación para continuar.</p>
-      <CodeForm label="Código de verificación" button="Verificar" busy={busy}
-        onSubmit={code => void submit(() => api.verifyMfa(code), onDone)} />
-      {message && <p role="alert">{message}</p>}
-      <button type="button" onClick={onLogout}>Cerrar sesión</button>
-    </section>;
+    return (
+      <section className="account-panel surface-card" aria-labelledby="mfa-title">
+        <div className="section-title-row">
+          <ShieldCheck size={20} strokeWidth={2} aria-hidden="true" />
+          <h2 id="mfa-title">Segundo factor</h2>
+        </div>
+        <p className="field-hint">Escribe el código de 6 dígitos de tu aplicación de autenticación para continuar.</p>
+        <CodeForm
+          label="Código de verificación"
+          button="Verificar"
+          busy={busy}
+          onSubmit={code => void submit(() => api.verifyMfa(code), onDone)}
+        />
+        {message && <p className="notice-error" role="alert">{message}</p>}
+        <div className="card-actions">
+          <button type="button" className="secondary-button" onClick={onLogout}>Cerrar sesión</button>
+        </div>
+      </section>
+    );
   }
 
-  return <section className={autoStart ? 'account-panel' : 'card'} aria-labelledby="mfa-enroll-title">
-    <h2 id="mfa-enroll-title">Verificación en dos pasos</h2>
-    <p className="card-hint">Obligatoria para cuentas con rol de plataforma: escanea el código QR con tu aplicación de autenticación e ingresa el código de 6 dígitos para activar tu acceso.</p>
-    {done && <p role="status">Segundo factor activo en esta sesión.</p>}
-    {!done && !enrollment && <button type="button" disabled={busy} onClick={() => void begin()}>
-      {busy ? 'Generando código QR…' : 'Activar segundo factor'}
-    </button>}
-    {enrollment && <>
-      <QrCode value={enrollment.otpauthUri} />
-      <p>Si no puedes escanear, ingrésala a mano en tu app. <strong>Se muestra una sola vez.</strong></p>
-      <p>
-        <code aria-label="Clave del segundo factor">{formatSecretGroups(enrollment.secret)}</code>{' '}
-        <button type="button" onClick={() => void copySecret()}>{copied ? 'Copiada' : 'Copiar'}</button>
+  return (
+    <section className={autoStart ? 'account-panel surface-card' : 'card'} aria-labelledby="mfa-enroll-title">
+      <div className="offer-head-row">
+        <div className="section-title-row">
+          <ShieldCheck size={20} strokeWidth={2} aria-hidden="true" />
+          <h2 id="mfa-enroll-title">Verificación en dos pasos</h2>
+        </div>
+        {done && <StatusBadge tone="success">Activa</StatusBadge>}
+      </div>
+      <p className="card-hint">
+        Obligatoria para cuentas con rol de plataforma: escanea el código QR con tu aplicación de autenticación e ingresa el código de 6 dígitos para activar tu acceso.
       </p>
-      <p><a href={enrollment.otpauthUri}>Abrir en la aplicación de autenticación</a></p>
-      <CodeForm label="Primer código generado" button="Activar" busy={busy}
-        onSubmit={code => void submit(() => api.activateMfa(code), onDone)} />
-    </>}
-    {message && <p role="alert">{message}</p>}
-    {autoStart && onLogout && <button type="button" onClick={onLogout}>Cerrar sesión</button>}
-  </section>;
+      {done && <p className="notice-ok" role="status">Segundo factor activo en esta sesión.</p>}
+      {!done && !enrollment && (
+        <button type="button" disabled={busy} onClick={() => void begin()}>
+          {busy ? 'Generando código QR…' : 'Activar segundo factor'}
+        </button>
+      )}
+      {enrollment && (
+        <div className="mfa-enroll-body">
+          <QrCode value={enrollment.otpauthUri} />
+          <p className="field-hint">
+            Si no puedes escanear, ingrésala a mano en tu app. <strong>Se muestra una sola vez.</strong>
+          </p>
+          <div className="mfa-secret-row">
+            <code className="mfa-secret-code" aria-label="Clave del segundo factor">
+              {formatSecretGroups(enrollment.secret)}
+            </code>
+            <button type="button" className="secondary-button" onClick={() => void copySecret()}>
+              {copied ? <Check size={16} strokeWidth={2} aria-hidden="true" /> : <Copy size={16} strokeWidth={2} aria-hidden="true" />}
+              <span>{copied ? 'Copiada' : 'Copiar'}</span>
+            </button>
+          </div>
+          <p className="pharmacy-directions">
+            <a href={enrollment.otpauthUri}>
+              <span>Abrir en la aplicación de autenticación</span>
+              <ExternalLink size={14} strokeWidth={2} aria-hidden="true" />
+            </a>
+          </p>
+          <CodeForm
+            label="Primer código generado"
+            button="Activar"
+            busy={busy}
+            onSubmit={code => void submit(() => api.activateMfa(code), onDone)}
+          />
+        </div>
+      )}
+      {message && <p className="notice-error" role="alert">{message}</p>}
+      {autoStart && onLogout && (
+        <div className="card-actions">
+          <button type="button" className="secondary-button" onClick={onLogout}>Cerrar sesión</button>
+        </div>
+      )}
+    </section>
+  );
 }
