@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { AlertTriangle } from 'lucide-react';
+import { StatusNotice } from '../design/Primitives.jsx';
 
 const excludable = ['FILA_DUPLICADA', 'REFERENCIA_NO_CONCILIADA'];
 
@@ -28,23 +30,46 @@ export function ExclusionConfirm({ rows, busy, onConfirm }) {
   const { ready, duplicated, pending, blocking, different } = exclusionSummary(rows);
   const excluded = duplicated + pending;
 
-  if (blocking > 0) return <p>Hay {plural(blocking, 'fila con errores de datos', 'filas con errores de datos')}:
-    corrígelas en el archivo. Esas filas no se pueden excluir.</p>;
-  if (excluded === 0 || ready === 0) return excluded > 0 ? <p>No hay ninguna fila lista para confirmar.</p> : null;
+  if (blocking > 0) {
+    return (
+      <StatusNotice kind="error">
+        Hay {plural(blocking, 'fila con errores de datos', 'filas con errores de datos')}: corrígelas en el archivo. Esas filas no se pueden excluir.
+      </StatusNotice>
+    );
+  }
+  if (excluded === 0 || ready === 0) return excluded > 0 ? <StatusNotice kind="warning">No hay ninguna fila lista para confirmar.</StatusNotice> : null;
 
   const what = [duplicated && `${duplicated} por revisar (duplicadas)`, pending && `${pending} de pendientes de catálogo`]
     .filter(Boolean).join(' y ');
   const kind = duplicated && pending ? `(${what})` : duplicated ? 'por revisar' : 'de pendientes de catálogo';
   const label = `Excluir ${excluded === 1 ? 'la fila' : `las ${excluded} filas`} ${kind} y confirmar ${ready === 1 ? 'la fila lista' : `las ${ready} listas`}`;
 
-  if (!asking) return <p><button type="button" disabled={busy} onClick={() => setAsking(true)}>{label}</button></p>;
-  return <div className="surface-card" role="group" aria-label="Confirmar exclusión">
-    <p><strong>Se importarán {plural(ready, 'fila', 'filas')} y quedarán fuera {plural(excluded, 'fila', 'filas')}</strong>{duplicated && pending ? `: ${what}.` : duplicated ? ' por revisar (duplicadas).' : ' de pendientes de catálogo.'}</p>
-    {duplicated > 0 && <p>De cada producto repetido se importa solo la primera fila.
-      {different > 0 && ` En ${plural(different, 'fila repetida', 'filas repetidas')} el precio o el stock es distinto al de la primera: esos valores no se importan.`}</p>}
-    <p>Las filas excluidas no crean productos ni stock. Se guarda todo lo demás o no se guarda nada.</p>
-    <button type="button" disabled={busy} onClick={() => void onConfirm({ duplicadas: duplicated, pendientes: pending })}>
-      Sí, excluir {excluded} y confirmar {ready}</button>{' '}
-    <button type="button" className="secondary-button" disabled={busy} onClick={() => setAsking(false)}>Cancelar</button>
-  </div>;
+  if (!asking) {
+    return (
+      <div className="card-actions">
+        <button type="button" className="secondary-button" disabled={busy} onClick={() => setAsking(true)}>{label}</button>
+      </div>
+    );
+  }
+  return (
+    <div className="surface-card panel-warning-card page-stack" role="group" aria-label="Confirmar exclusión">
+      <div className="section-title-row">
+        <AlertTriangle size={20} strokeWidth={2} aria-hidden="true" />
+        <p><strong>Se importarán {plural(ready, 'fila', 'filas')} y quedarán fuera {plural(excluded, 'fila', 'filas')}</strong>{duplicated && pending ? `: ${what}.` : duplicated ? ' por revisar (duplicadas).' : ' de pendientes de catálogo.'}</p>
+      </div>
+      {duplicated > 0 && (
+        <p className="card-hint">
+          De cada producto repetido se importa solo la primera fila.
+          {different > 0 && ` En ${plural(different, 'fila repetida', 'filas repetidas')} el precio o el stock es distinto al de la primera: esos valores no se importan.`}
+        </p>
+      )}
+      <p className="card-hint">Las filas excluidas no crean productos ni stock. Se guarda todo lo demás o no se guarda nada.</p>
+      <div className="card-actions">
+        <button type="button" disabled={busy} onClick={() => void onConfirm({ duplicadas: duplicated, pendientes: pending })}>
+          Sí, excluir {excluded} y confirmar {ready}
+        </button>
+        <button type="button" className="secondary-button" disabled={busy} onClick={() => setAsking(false)}>Cancelar</button>
+      </div>
+    </div>
+  );
 }

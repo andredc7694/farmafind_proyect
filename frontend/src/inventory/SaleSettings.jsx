@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
+import { SlidersHorizontal } from 'lucide-react';
+import { StatusNotice } from '../design/Primitives.jsx';
 
-/** Spec 036: configuración del precio mínimo por unidad (tabletas y cápsulas) de la farmacia. */
+/** Spec 036 / Spec 037 (Fase 4 · T029): configuración del precio mínimo por unidad (tabletas y cápsulas). */
 export function SaleSettings({ pharmacyId, client, busy = false, onUpdated }) {
   const [value, setValue] = useState('2.50');
   const [isDefault, setIsDefault] = useState(true);
@@ -50,15 +52,37 @@ export function SaleSettings({ pharmacyId, client, busy = false, onUpdated }) {
     }
   }
 
-  return <form className="surface-card" onSubmit={submit} aria-label="Precio mínimo por unidad">
-    <h4>Precio mínimo por unidad (tabletas y cápsulas)</h4>
-    <p>Si una tableta o cápsula tiene un precio menor a este mínimo, se guarda en tu inventario pero no se publica ni se reserva por unidad.</p>
-    <label htmlFor="sale-min-unit-price">Mínimo por unidad (S/)</label>
-    <input id="sale-min-unit-price" type="number" min="0" max="100000" step="0.01" required
-      disabled={loading || saving || busy} value={value} onChange={event => setValue(event.target.value)} />
-    <button type="submit" disabled={loading || saving || busy}>{saving ? 'Guardando…' : 'Guardar mínimo'}</button>
-    {isDefault && !loading && <p><small>Valor por defecto del sistema (S/ 2.50).</small></p>}
-    {status && <p role="status">{status}</p>}
-    {error && <p role="alert">{error}</p>}
-  </form>;
+  return (
+    <form className="surface-card panel-section-card stacked-form" onSubmit={submit} aria-label="Precio mínimo por unidad">
+      <div className="section-title-row">
+        <SlidersHorizontal size={18} strokeWidth={2} aria-hidden="true" />
+        <h4>Precio mínimo por unidad (tabletas y cápsulas)</h4>
+      </div>
+      <p className="card-hint">
+        Si una tableta o cápsula tiene un precio menor a este mínimo, se guarda en tu inventario pero no se publica ni se reserva por unidad.
+      </p>
+      <div className="form-field">
+        <label htmlFor="sale-min-unit-price">Mínimo por unidad (S/)</label>
+        <div className="input-with-action">
+          <input
+            id="sale-min-unit-price"
+            type="number"
+            min="0"
+            max="100000"
+            step="0.01"
+            required
+            disabled={loading || saving || busy}
+            value={value}
+            onChange={event => setValue(event.target.value)}
+          />
+          <button type="submit" disabled={loading || saving || busy}>
+            {saving ? 'Guardando…' : 'Guardar mínimo'}
+          </button>
+        </div>
+        {isDefault && !loading && <p className="field-hint"><small>Valor por defecto del sistema (S/ 2.50).</small></p>}
+      </div>
+      {status && <StatusNotice kind="ok">{status}</StatusNotice>}
+      {error && <StatusNotice kind="error">{error}</StatusNotice>}
+    </form>
+  );
 }
