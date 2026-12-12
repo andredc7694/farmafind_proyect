@@ -42,7 +42,22 @@ test('Inventario usa cinco columnas sin desbordamiento a 1280 px y tarjetas bajo
     for (const section of ['inventario', 'farmacia', 'personal']) {
       await page.goto(`/farmacias/panel?seccion=${section}`);
       if (section === 'inventario') await page.getByRole('table', { name: 'Inventario de la farmacia activa' }).waitFor();
-      if (section === 'farmacia') await page.locator('.opening-day').first().waitFor();
+      if (section === 'farmacia') {
+        await page.locator('.opening-day').first().waitFor();
+        const saturday = page.locator('.opening-day').nth(5);
+        await saturday.locator('input[type="time"]').nth(1).fill('14:05');
+        await expect(saturday.locator('.opening-day__total')).toHaveText('5 h 5 min');
+        const hoursLayout = await saturday.evaluate(row => {
+          const total = row.querySelector('.opening-day__total').getBoundingClientRect();
+          const copy = row.querySelector('.opening-copy-day').getBoundingClientRect();
+          const times = row.querySelector('.opening-day__times').getBoundingClientRect();
+          const weekly = document.querySelector('.opening-weekly-summary > div:nth-of-type(6) strong');
+          return { totalRight: total.right, copyLeft: copy.left, verticalOffset: Math.abs((total.top + total.bottom - times.top - times.bottom) / 2), weeklyWrap: getComputedStyle(weekly).whiteSpace };
+        });
+        expect(hoursLayout.totalRight).toBeLessThan(hoursLayout.copyLeft);
+        expect(hoursLayout.verticalOffset).toBeLessThan(12);
+        expect(hoursLayout.weeklyWrap).toBe('nowrap');
+      }
       if (section === 'personal') await page.getByRole('table', { name: 'Personal de la farmacia' }).waitFor();
       await page.evaluate(value => document.documentElement.setAttribute('data-theme', value), theme);
       await expect(collapse).toBeVisible();

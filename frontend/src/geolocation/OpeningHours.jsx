@@ -12,6 +12,12 @@ const emptyWeek = () => DAY_NAMES.map((_, index) => ({
   cierra: index === 6 ? null : '21:00',
 }));
 
+const formatDuration = minutes => {
+  const hours = Math.floor(minutes / 60);
+  const remainingMinutes = minutes % 60;
+  return remainingMinutes ? `${hours} h ${remainingMinutes} min` : `${hours} h`;
+};
+
 /** F071-FR-008 / Spec 037 (Fase 4 · T028): editor del horario (un tramo por día o «Cerrado»). */
 export function OpeningHoursEditor({ pharmacyId, canWrite = false, client = defaultClient }) {
   const [state, setState] = useState('loading');
@@ -38,8 +44,8 @@ export function OpeningHoursEditor({ pharmacyId, canWrite = false, client = defa
   const update = (index, patch) => setDays(list => list.map((day, i) => (i === index ? { ...day, ...patch } : day)));
   const invalid = days.some(day => !day.cerrado && (!day.abre || !day.cierra || day.abre >= day.cierra));
   const dirty = Boolean(savedDays && JSON.stringify(days) !== JSON.stringify(savedDays));
-  const hoursFor = day => day.cerrado ? 0 : Math.max(0, (Number(day.cierra.slice(0, 2)) * 60 + Number(day.cierra.slice(3)) - Number(day.abre.slice(0, 2)) * 60 - Number(day.abre.slice(3))) / 60);
-  const weeklyHours = days.reduce((sum, day) => sum + hoursFor(day), 0);
+  const minutesFor = day => day.cerrado || !day.abre || !day.cierra ? 0 : Math.max(0, Number(day.cierra.slice(0, 2)) * 60 + Number(day.cierra.slice(3)) - Number(day.abre.slice(0, 2)) * 60 - Number(day.abre.slice(3)));
+  const weeklyMinutes = days.reduce((sum, day) => sum + minutesFor(day), 0);
   const openDays = days.filter(day => !day.cerrado).length;
   const copyDay = (sourceIndex, targets) => setDays(list => list.map((day, index) => targets.includes(index) ? { ...list[sourceIndex], dia: day.dia } : day));
 
@@ -113,12 +119,12 @@ export function OpeningHoursEditor({ pharmacyId, canWrite = false, client = defa
                     )}
                   </div>
                 )}
-                <span className="opening-day__total">{hoursFor(day)} h</span>
+                <span className="opening-day__total">{formatDuration(minutesFor(day))}</span>
                 <button type="button" className="secondary-button opening-copy-day" title={`Copiar ${DAY_NAMES[index]} a otros días`} aria-label={`Copiar ${DAY_NAMES[index]} a otros días`} onClick={() => copyDay(index, days.map((_, target) => target).filter(target => target !== index))}><Copy size={16} aria-hidden="true" /></button>
               </div>
             ))}
           </div>
-          <aside className="opening-weekly-summary"><h4>Vista semanal</h4>{days.map((day,index)=><div key={day.dia}><span>{DAY_NAMES[index]}</span><i><b style={{width:`${Math.min(100,hoursFor(day)/24*100)}%`}} /></i><strong>{hoursFor(day)} h</strong></div>)}<p><strong>{weeklyHours} horas</strong><span>{openDays} de 7 días abiertos</span></p></aside>
+          <aside className="opening-weekly-summary"><h4>Vista semanal</h4>{days.map((day,index)=><div key={day.dia}><span>{DAY_NAMES[index]}</span><i><b style={{width:`${Math.min(100,minutesFor(day)/(24*60)*100)}%`}} /></i><strong>{formatDuration(minutesFor(day))}</strong></div>)}<p><strong>{formatDuration(weeklyMinutes)}</strong><span>{openDays} de 7 días abiertos</span></p></aside>
           </div>
           {dirty && <div className="unsaved-bar"><strong>Cambios sin guardar</strong><div><button type="button" className="secondary-button" onClick={() => setDays(savedDays)}>Cancelar</button><button type="submit" disabled={busy || invalid}>{busy ? 'Guardando…' : 'Guardar horario'}</button></div></div>}
         </form>

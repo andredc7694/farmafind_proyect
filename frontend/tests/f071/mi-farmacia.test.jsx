@@ -79,7 +79,7 @@ describe('F07.1 · horario (FR-008)', () => {
       save: vi.fn().mockResolvedValue({ version: 3, dias: week() }) };
     render(<OpeningHoursEditor pharmacyId="alfa" canWrite client={client} />);
     expect(await screen.findByText('Vista semanal')).toBeTruthy();
-    expect(screen.getByText('72 horas')).toBeTruthy();
+    expect(screen.getByText('72 h')).toBeTruthy();
     expect(screen.getByText('6 de 7 días abiertos')).toBeTruthy();
     expect(document.querySelectorAll('.opening-day')).toHaveLength(7);
     expect(document.querySelectorAll('.opening-day__bar')).toHaveLength(0);
@@ -97,6 +97,25 @@ describe('F07.1 · horario (FR-008)', () => {
     expect(client.save.mock.calls[0][1].dias[0]).toEqual({ dia: 1, cerrado: false, abre: '09:00', cierra: '20:00' });
     expect(client.save.mock.calls[0][1].dias[6]).toEqual({ dia: 7, cerrado: true, abre: null, cierra: null });
     expect(await screen.findByText(/Horario guardado/)).toBeTruthy();
+  });
+  it('formatea la duración en minutos enteros en fila, vista y total semanal', async () => {
+    const days = Array.from({ length: 7 }, (_, index) => ({
+      dia: index + 1,
+      cerrado: index === 6,
+      abre: index === 6 ? null : index === 5 ? '09:00' : '08:00',
+      cierra: index === 6 ? null : index === 5 ? '14:05' : '21:00',
+    }));
+    render(<OpeningHoursEditor pharmacyId="alfa" canWrite client={{ read: vi.fn().mockResolvedValue({ version: 1, dias: days }) }} />);
+    await screen.findByText('Vista semanal');
+    const rows = document.querySelectorAll('.opening-day');
+    expect(rows[0].querySelector('.opening-day__total').textContent).toBe('13 h');
+    expect(rows[5].querySelector('.opening-day__total').textContent).toBe('5 h 5 min');
+    expect(rows[6].querySelector('.opening-day__total').textContent).toBe('0 h');
+    const summaryRows = document.querySelectorAll('.opening-weekly-summary > div');
+    expect(summaryRows[0].querySelector('strong').textContent).toBe('13 h');
+    expect(summaryRows[5].querySelector('strong').textContent).toBe('5 h 5 min');
+    expect(summaryRows[6].querySelector('strong').textContent).toBe('0 h');
+    expect(document.querySelector('.opening-weekly-summary p strong').textContent).toBe('70 h 5 min');
   });
   it('sin permiso de escritura solo lo muestra', async () => {
     render(<OpeningHoursEditor pharmacyId="alfa" client={{ read: vi.fn().mockResolvedValue({ version: 1, dias: week() }) }} />);

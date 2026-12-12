@@ -1,5 +1,10 @@
 # Estado del proyecto FarmaFind
 
+## Ajuste de duración del Horario, pendiente de aprobación de Andre · 2026-12-12
+
+- En la rama `feat/037-fase4-panel-farmacia`, PR #59 sin merge: el Horario calcula duraciones en minutos enteros y presenta un único formato (`13 h`, `5 h 5 min`, `0 h`, `70 h 5 min`) en filas, vista semanal y total. Las columnas de duración tienen ancho reservado para no invadir el botón de copiar ni partirse en la vista semanal. Guardado y validaciones sin cambios.
+- Verificación del ajuste: suite frontend completa **74/74 archivos, 385/385 pruebas**, prueba de Horario **12/12**, E2E Chrome **1/1** en la copia aislada `3001/5174`, `npm run check` OK (409 archivos JS) y build `VITE_APP_MODE=bootstrap` OK. El horario 09:00–14:05 se guardó en la copia con sesión normal del dueño y, tras recargar, muestra `5 h 5 min` y total `70 h 5 min`.
+
 ## Fase 4b corregida, pendiente de aprobación de Andre · 2026-12-12
 
 - En la rama `feat/037-fase4-panel-farmacia`, PR #59 sin merge: se unificó la identidad del menú lateral; ubicación tiene un solo estado, línea de tiempo compacta y pin limpio; horario usa filas por día y tarjetas bajo 1100 px; «Volver» cierra la confirmación de cancelar solicitud. Sin cambios de negocio, API, backend, SQL ni permisos.
