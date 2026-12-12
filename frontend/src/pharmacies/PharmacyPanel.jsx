@@ -1,4 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  ClipboardCheck,
+  History,
+  LayoutDashboard,
+  Package,
+  Settings,
+  Store,
+  Upload,
+  Users,
+} from 'lucide-react';
 import { createSessionClient } from '../identity/session-client.js';
 import { createReservationsClient } from '../reservations/reservations-client.js';
 import { PharmacyReservations } from '../reservations/PharmacyReservations.jsx';
@@ -8,8 +18,20 @@ import { MyPharmacy } from './MyPharmacy.jsx';
 import { PharmacySummary } from './PharmacySummary.jsx';
 import { createPharmacySuspensionClient } from './suspension-client.js';
 import { panelSections } from '../app/navigation.js';
+import { SidebarLayout } from '../design/SidebarLayout.jsx';
 
 const importCapabilities = ['inventory.import.preview', 'inventory.import.confirm'];
+
+const SECTION_ICONS = {
+  resumen: LayoutDashboard,
+  farmacia: Store,
+  inventario: Package,
+  importar: Upload,
+  reservas: ClipboardCheck,
+  historial: History,
+  personal: Users,
+  configuracion: Settings,
+};
 
 function PickupSettings({ client, pharmacyId }) {
   const [hours, setHours] = useState(4);
@@ -57,7 +79,7 @@ function PharmacyHistory({ client, pharmacyId, capabilities }) {
 }
 
 /**
- * Panel de farmacia (F08.1): secciones por capacidad, en el orden de la spec, compuestas con los componentes existentes.
+ * Panel de farmacia (F08.1 / Spec 037 Fase 1): menú lateral propio colapsable por capacidades.
  * Es presentación: cada petición la autoriza el servidor y, si una capacidad se revoca, la siguiente lectura falla.
  */
 export function PharmacyPanel({
@@ -153,25 +175,53 @@ export function PharmacyPanel({
 
   if (status === 'none' || !current) return <p role="status">Tu cuenta no tiene tareas asignadas en ninguna farmacia.</p>;
 
-  return <div className="page-stack pharmacy-panel">
-    <header>
-      <h1>Panel de farmacia</h1>
-      {memberships.length > 1 ? <div role="group" aria-label="Farmacia activa">{memberships.map(item =>
-        <button type="button" key={item.pharmacyId} aria-pressed={item.pharmacyId === pharmacyId}
-          onClick={() => setPharmacyId(item.pharmacyId)}>{item.pharmacyName}</button>)}</div>
-        : <p>{current.pharmacyName}</p>}
-    </header>
-    <nav aria-label="Secciones de la farmacia"><ul className="panel-nav">{sections.map(item => <li key={item.id}>
-      <button type="button" aria-current={item.id === activeSection ? 'true' : undefined} onClick={() => setSectionId(item.id)}>{item.label}</button></li>)}</ul></nav>
-    <div key={`${pharmacyId}:${activeSection}`}>
-      {activeSection === 'resumen' && <PharmacySummary pharmacyId={pharmacyId} capabilities={codes} />}
-      {activeSection === 'farmacia' && <MyPharmacy pharmacyId={pharmacyId} codes={codes} />}
-      {activeSection === 'inventario' && <InventoryView pharmacyId={pharmacyId} section="inventario" capabilities={codes.filter(code => !importCapabilities.includes(code))} />}
-      {activeSection === 'importar' && <InventoryView pharmacyId={pharmacyId} section="importar" capabilities={codes.filter(code => code === 'inventory.read' || importCapabilities.includes(code))} />}
-      {activeSection === 'reservas' && <PharmacyReservations client={reservationsClient} pharmacyId={pharmacyId} capabilities={codes} showSettings={false} showTabs={false} />}
-      {activeSection === 'historial' && <PharmacyHistory client={reservationsClient} pharmacyId={pharmacyId} capabilities={codes} />}
-      {activeSection === 'personal' && <StaffAdmin pharmacyId={pharmacyId} />}
-      {activeSection === 'configuracion' && <PickupSettings client={reservationsClient} pharmacyId={pharmacyId} />}
+  const sidebarItems = sections.map(item => ({
+    ...item,
+    icon: SECTION_ICONS[item.id] ?? LayoutDashboard,
+  }));
+
+  const switcherSlot = memberships.length > 1 ? (
+    <div role="group" aria-label="Farmacia activa" className="action-row">
+      {memberships.map(item => (
+        <button
+          type="button"
+          key={item.pharmacyId}
+          aria-pressed={item.pharmacyId === pharmacyId}
+          className="secondary-button"
+          onClick={() => setPharmacyId(item.pharmacyId)}
+        >
+          {item.pharmacyName}
+        </button>
+      ))}
     </div>
-  </div>;
+  ) : null;
+
+  return (
+    <div className="pharmacy-panel">
+      <SidebarLayout
+        title="Panel de farmacia"
+        subtitle={current.pharmacyName}
+        navLabel="Secciones de la farmacia"
+        items={sidebarItems}
+        activeId={activeSection}
+        onSelect={setSectionId}
+        headerSlot={switcherSlot}
+      >
+        <header className="page-intro">
+          <h1>Panel de farmacia</h1>
+          <p>{current.pharmacyName}</p>
+        </header>
+        <div key={`${pharmacyId}:${activeSection}`}>
+          {activeSection === 'resumen' && <PharmacySummary pharmacyId={pharmacyId} capabilities={codes} />}
+          {activeSection === 'farmacia' && <MyPharmacy pharmacyId={pharmacyId} codes={codes} />}
+          {activeSection === 'inventario' && <InventoryView pharmacyId={pharmacyId} section="inventario" capabilities={codes.filter(code => !importCapabilities.includes(code))} />}
+          {activeSection === 'importar' && <InventoryView pharmacyId={pharmacyId} section="importar" capabilities={codes.filter(code => code === 'inventory.read' || importCapabilities.includes(code))} />}
+          {activeSection === 'reservas' && <PharmacyReservations client={reservationsClient} pharmacyId={pharmacyId} capabilities={codes} showSettings={false} showTabs={false} />}
+          {activeSection === 'historial' && <PharmacyHistory client={reservationsClient} pharmacyId={pharmacyId} capabilities={codes} />}
+          {activeSection === 'personal' && <StaffAdmin pharmacyId={pharmacyId} />}
+          {activeSection === 'configuracion' && <PickupSettings client={reservationsClient} pharmacyId={pharmacyId} />}
+        </div>
+      </SidebarLayout>
+    </div>
+  );
 }

@@ -1,9 +1,17 @@
-import { pharmacyNavigation, publicNavigation, reservationsLink } from './routes.js';
+import { adminNavigation, pharmacyNavigation, publicNavigation, reservationsLink } from './routes.js';
 
 const closedApplications = ['APROBADA', 'RECHAZADA', 'CANCELADA'];
 
-/** F08.1/F02.2: modelo de navegación por actor. Es solo presentación: cada acción privada la revalida el servidor. */
-export function actorKind({ session = null, memberships = [], canReview = false, canManagePharmacies = false, canReviewLocations = false, canReviewCatalog = false, applications = [] } = {}) {
+/** F08.1/F02.2/Spec 037: modelo de navegación por actor. Es solo presentación: cada acción privada la revalida el servidor. */
+export function actorKind({
+  session = null,
+  memberships = [],
+  canReview = false,
+  canManagePharmacies = false,
+  canReviewLocations = false,
+  canReviewCatalog = false,
+  applications = [],
+} = {}) {
   if (!session) return 'visitante';
   if (canReview || canManagePharmacies || canReviewLocations || canReviewCatalog) return 'revisor';
   if (memberships.some(item => ['DUENO', 'ADMINISTRADOR'].includes(item.roleCode))) return 'propietario';
@@ -13,34 +21,71 @@ export function actorKind({ session = null, memberships = [], canReview = false,
   return 'cliente';
 }
 
-/** Enlaces del menú principal según el actor, sin duplicados. */
-export function navigationFor({ session = null, memberships = [], canReview = false, canManagePharmacies = false, canReviewLocations = false, canReviewCatalog = false, applications = [] } = {}) {
+/**
+ * Enlaces de la barra horizontal pública según el actor (D-04 A):
+ * - Nunca expone enlaces de administración en la barra pública (viven en su menú lateral propio y en Mi cuenta).
+ * - El trabajador ve únicamente el acceso a su panel.
+ */
+export function navigationFor(actor = {}) {
+  const {
+    session = null,
+    memberships = [],
+    canReview = false,
+    canManagePharmacies = false,
+    canReviewLocations = false,
+    canReviewCatalog = false,
+    applications = [],
+  } = actor;
   const kind = actorKind({ session, memberships, canReview, canManagePharmacies, canReviewLocations, canReviewCatalog, applications });
   const pharmacy = pharmacyNavigation(memberships);
-  // El trabajador solo ve su panel (con las secciones que le delegaron).
+
   if (kind === 'trabajador') {
     const panel = pharmacy.filter(link => link.href === '/farmacias/panel');
     return panel.length ? panel : pharmacy;
   }
+
   const open = kind === 'solicitante'
     ? publicNavigation.map(link => (link.href === '/farmacias/solicitar' ? { ...link, label: 'Mi solicitud' } : link))
     : publicNavigation;
-  const links = [...open,
+
+  const links = [
+    ...open,
     ...(kind === 'cliente' || kind === 'solicitante' ? [reservationsLink] : []),
     ...pharmacy,
-    ...(session && canReview ? [{ href: '/admin/farmacias/solicitudes', label: 'Revisar solicitudes' }] : []),
-    ...(session && canManagePharmacies ? [{ href: '/admin/farmacias/estado', label: 'Gestionar farmacias' }] : []),
-    ...(session && canReviewLocations ? [{ href: '/admin/farmacias/ubicaciones', label: 'Revisar ubicaciones' }] : []),
-    ...(session && canReviewCatalog ? [{ href: '/admin/catalogo/propuestas', label: 'Revisar catálogo' }] : [])];
+  ];
   const seen = new Set();
   return links.filter(link => (seen.has(link.href) ? false : seen.add(link.href)));
 }
 
-/** Enlaces dentro de «Mi cuenta». El propietario ve ahí sus reservas como cliente. */
-export function accountLinksFor({ session = null, memberships = [], canReview = false } = {}) {
+/** Enlaces del menú lateral de administración para el actor autenticado. */
+export function adminNavigationFor(actor = {}) {
+  return adminNavigation(actor);
+}
+
+/**
+ * Enlaces dentro de «Mi cuenta» (D-04 A).
+ * - Visitante: entrar o crear cuenta.
+ * - Propietario: Mi perfil + Mis reservas.
+ * - Revisor/admin: Mi perfil + accesos autorizados a su panel lateral de administración.
+ */
+export function accountLinksFor(actor = {}) {
+  const {
+    session = null,
+    memberships = [],
+    canReview = false,
+    canManagePharmacies = false,
+    canReviewLocations = false,
+    canReviewCatalog = false,
+  } = actor;
   if (!session) return [{ href: '/identity', label: 'Entrar o crear cuenta' }];
-  return [{ href: '/mi-perfil', label: 'Mi perfil' },
-    ...(actorKind({ session, memberships, canReview }) === 'propietario' ? [reservationsLink] : [])];
+  const adminLinks = adminNavigation({ session, canReview, canManagePharmacies, canReviewLocations, canReviewCatalog })
+    .map(({ href, label }) => ({ href, label }));
+  return [
+    { href: '/mi-perfil', label: 'Mi perfil' },
+    ...(actorKind({ session, memberships, canReview, canManagePharmacies, canReviewLocations, canReviewCatalog }) === 'propietario'
+      ? [reservationsLink] : []),
+    ...adminLinks,
+  ];
 }
 
 const sections = [

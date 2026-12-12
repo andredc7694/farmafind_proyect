@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { ChevronDown, LogOut, UserCircle2 } from 'lucide-react';
 
 /**
- * «Mi cuenta» desplegable: perfil, accesos personales y cerrar sesión. Solo presentación: el servidor autoriza.
- * F08.2: el tema ya no está aquí; es un ícono en la cabecera (ThemeSwitcher).
+ * «Mi cuenta» desplegable: perfil, accesos personales/administrativos y cerrar sesión.
+ * Solo presentación: el servidor autoriza cada acción. El tema vive en ThemeSwitcher.
  */
 export function AccountMenu({ links, signedIn, onLogout }) {
   const menu = useRef(null);
@@ -24,12 +25,26 @@ export function AccountMenu({ links, signedIn, onLogout }) {
     try { await onLogout(); } catch { setFailed(true); }
   }
 
-  return <details ref={menu} className="account-menu" onKeyDown={onKeyDown}>
-    <summary>Mi cuenta</summary>
-    <div className="account-menu-panel">
-      {links.map(link => <a key={link.href} href={link.href}>{link.label}</a>)}
-      {signedIn && <button type="button" className="secondary-button" onClick={() => void logout()}>Cerrar sesión</button>}
-      {failed && <p role="alert">No se pudo cerrar la sesión. Inténtalo de nuevo.</p>}
-    </div>
-  </details>;
+  return (
+    <details ref={menu} className="account-menu" onKeyDown={onKeyDown}>
+      <summary>
+        <UserCircle2 size={18} strokeWidth={2} aria-hidden="true" />
+        <span>Mi cuenta</span>
+        <ChevronDown size={15} strokeWidth={2} aria-hidden="true" />
+      </summary>
+      <div className="account-menu-panel">
+        {links.map(link => <a key={link.href} href={link.href}>{link.label}</a>)}
+        {signedIn && (
+          <>
+            <hr className="account-menu-divider" />
+            <button type="button" className="secondary-button ff-btn ff-btn--secondary" onClick={() => void logout()}>
+              <LogOut size={16} strokeWidth={2} aria-hidden="true" />
+              <span>Cerrar sesión</span>
+            </button>
+          </>
+        )}
+        {failed && <p role="alert">No se pudo cerrar la sesión. Inténtalo de nuevo.</p>}
+      </div>
+    </details>
+  );
 }

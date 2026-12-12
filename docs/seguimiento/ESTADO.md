@@ -1,11 +1,12 @@
 # Estado del proyecto FarmaFind
 
-## Spec 037 — Rediseño integral del frontend (Etapa `037a` documental lista; pendiente aprobación de Andre) · 2026-12-12
+## Spec 037 — Rediseño integral del frontend (Etapa `037a` aprobada; Fase 1 lista en PR, pendiente revisión visual de Andre) · 2026-12-12
 
 - **Rama y worktree:** `feat/037-rediseno-frontend` en `.cache/wt-037-rediseno-frontend` desde `main` (`71c9768`).
-- **Etapa `037a` (solo documentación, 0 código de producción):** generados `specs/037-rediseno-frontend/spec.md`, `research.md`, `design-system.md`, `plan.md`, `tasks.md` (`T001`–`T048` en 6 fases), `quickstart.md` y `checklists/requirements.md`.
-- **Auditoría completa:** inventariadas las **26 pantallas funcionales** (+ `/bootstrap` = 27) y los **97 archivos** de `frontend/src/` (**59 `.jsx`**, **36 `.js`**, **2 `.css`**); 29/29 pares de contraste Arctic Cyan verificados en modo claro (`#F5F8FC`/`#FFFFFF`) y modo oscuro (`#0C1420`/`#162334`); 9 bloques de gráficos (`G-01`–`G-09`) respaldados 100 % por endpoints existentes (0 cambios de backend/BD, costo US$0).
-- **Pendiente (Puerta SDD):** aprobación de Andre sobre `037a` y decisiones `D-01`–`D-05` antes de iniciar Fase 1 (`T001`). Sin PR a `main` ni despliegue.
+- **Aprobación registrada (`specs/037-rediseno-frontend/approval.md`):** Andre aprobó `037a` y las decisiones `D-01 = A` (`chart.js` v4 + wrapper propio), `D-02 = A` (`@fontsource-variable/inter`), `D-03 = A`, `D-04 = A` (4 enlaces en barra pública, sin enlaces admin en barra pública) y `D-05 = A`, autorizando solo la **Fase 1** (`T001`–`T010`).
+- **Implementación Fase 1 (`T001`–`T009`):** paleta Arctic Cyan claro (`#F5F8FC`/`#FFFFFF`) y oscuro (`#0C1420`/`#162334`) con paridad `prefers-color-scheme`, fuente Inter local sin CDN, CSS modular centralizado (`frontend/src/design/`), primitivas actualizadas + `StatusBadge` (máx. 4 colores semánticos), componentes avanzados (`Tabs`, `Stepper`, `ResponsiveTable`, `EmptyState`, `Skeleton`, `Toast`, `SidebarLayout`), wrapper `ChartCanvas` + mappers `G-01`–`G-09`, 11+1 ilustraciones SVG de formas farmacéuticas, barra pública de vidrio por rol, menú lateral colapsable en panel de farmacia y `/admin/*`, selector de tema con Lucide y base visual de burbuja FarmaIA. `0` cambios en backend, API, permisos, validaciones ni SQL.
+- **Verificación real (`specs/037-rediseno-frontend/evidence.md`):** `npm run check` OK (`403` archivos JS + TS estricto), `check:architecture --integrated` `0` violaciones, contratos OpenAPI 4/4 OK, `npm audit --workspace @farmafind/frontend` `0` vulnerabilidades, `0` URLs CDN, build Vite OK (`index.js` `150.34 -> 156.27 kB` gzip, `+5.93 kB`), suite frontend completa **71/71 archivos (362/362 pruebas)** en verde (incluye contraste AA claro/oscuro, teclado, `prefers-reduced-motion`, 16 formas SVG y gráficos).
+- **Pendiente (sin merge ni Fase 2):** revisión visual de Andre en la copia local aislada (`127.0.0.1:5174`, API `3001`, PG/Redis efímeros), aprobación para merge de Fase 1 y autorización de Fase 2. Sin despliegue a producción.
 
 ## Spec 036 — Venta por envase, fracción y unidad (Etapas 036b y 036c ACEPTADAS en T036; sin despliegue a producción) · 2026-12-09
 
