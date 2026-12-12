@@ -2,7 +2,7 @@
 
 **Input**: Design documents from `specs/037-rediseno-frontend/` (`spec.md`, `plan.md`, `research.md`, `design-system.md`, `quickstart.md`)  
 **Prerequisites**: Aprobación expresa de Andre sobre la Etapa `037a` (`spec.md`, `plan.md`, `research.md`, `design-system.md`, `tasks.md` y decisiones `D-01`–`D-05`) **antes** de iniciar `T001`.  
-**Status**: Fases 1 y 2 integradas en `main` (`35b3e77`, PR #56 y PR #57); Fase 3 implementada y verificada (`T019`–`T024` completadas; `T025` en PR con CI y pendiente de revisión visual de Andre).
+**Status**: Fases 1, 2 y 3 aprobadas por Andre (`T001`–`T025` completadas el `2026-12-12`); integrando PR #58 e iniciando Fase 4.
 
 > **REGLAS PERMANENTES**: 0 cambios en `backend/`, `notifications/` ni migraciones SQL; costo US$0; 0 secretos; trabajo exclusivo en worktree `.cache/wt-<rama>` (nunca en la carpeta principal DEMO `5173/3000`); cada fase se integra con su propio PR, CI verde y revisión de Andre en navegador (claro, oscuro y móvil). El despliegue a producción es aparte y con autorización expresa.
 
@@ -58,7 +58,7 @@
 - [x] T022 [P] [US3] Rediseñar `frontend/src/identity/MyInvitations.jsx` (confirmación en rojo para rechazar) y `frontend/src/identity/PharmacySelector.jsx`
 - [x] T023 [US3] Rediseñar `frontend/src/reservations/ReservationsView.jsx`, `frontend/src/reservations/CreateReservation.jsx` (ilustración de forma, selector destacado de envase/fracción/unidad, precio congelado y precio unitario referencial) y `frontend/src/reservations/OwnReservations.jsx` (chips semánticos + `ConfirmDialog` rojo al cancelar)
 - [x] T024 [US3] Actualizar pruebas de identidad/perfil/reservas afectadas por la unificación de «contraseña» y títulos limpios (`frontend/tests/f011-*.test.jsx`, `frontend/tests/identity/*.test.jsx`, `frontend/tests/f083/perfil-guardado.test.jsx`, `frontend/tests/reservations/*.test.jsx`) y agregar pruebas de confirmación de cancelación y QR en oscuro en `frontend/tests/identity/account-redesign-037.test.jsx`
-- [ ] T025 [US3] Ejecutar `npm run check`, `npm run build` y suites de identidad/reservas; abrir PR de Fase 3, verificar CI verde y obtener revisión visual de Andre en navegador (claro, oscuro y 375 px)
+- [x] T025 [US3] Ejecutar `npm run check`, `npm run build` y suites de identidad/reservas; abrir PR de Fase 3, verificar CI verde y obtener revisión visual de Andre en navegador (claro, oscuro y 375 px) — **Aprobado por Andre el `2026-12-12`**
 
 ---
 
