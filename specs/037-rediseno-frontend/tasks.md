@@ -2,7 +2,7 @@
 
 **Input**: Design documents from `specs/037-rediseno-frontend/` (`spec.md`, `plan.md`, `research.md`, `design-system.md`, `quickstart.md`)  
 **Prerequisites**: Aprobación expresa de Andre sobre la Etapa `037a` (`spec.md`, `plan.md`, `research.md`, `design-system.md`, `tasks.md` y decisiones `D-01`–`D-05`) **antes** de iniciar `T001`.  
-**Status**: Fase 1 implementada y verificada (`T001`–`T009` completadas; `T010` en PR con CI y pendiente de revisión visual y aprobación de Andre antes de merge y Fase 2).
+**Status**: Fase 1 aprobada por Andre (`T001`–`T010` completadas el `2026-12-12`); listo para merge de PR #56 e inicio de Fase 2.
 
 > **REGLAS PERMANENTES**: 0 cambios en `backend/`, `notifications/` ni migraciones SQL; costo US$0; 0 secretos; trabajo exclusivo en worktree `.cache/wt-<rama>` (nunca en la carpeta principal DEMO `5173/3000`); cada fase se integra con su propio PR, CI verde y revisión de Andre en navegador (claro, oscuro y móvil). El despliegue a producción es aparte y con autorización expresa.
 
@@ -27,7 +27,7 @@
 - [x] T007 [P] [US1] Crear 11 ilustraciones SVG originales con volumen + 1 genérica mapeadas a las 16 formas farmacéuticas de BD en `frontend/src/design/illustrations/DosageFormIllustration.jsx` e ilustraciones de marca/estados vacíos en `frontend/src/design/illustrations/BrandIllustrations.jsx`
 - [x] T008 [US1] Implementar `frontend/src/design/SidebarLayout.jsx` (menú lateral colapsable en escritorio + cajón móvil con botón hamburguesa, `Escape` y gestión de foco) y actualizar navegación por rol (`Inicio`, `Buscar medicamentos`, `Farmacias`, `Registrar mi farmacia` en barra pública de vidrio sin enlaces admin; acceso a paneles separado) en `frontend/src/app/routes.js`, `frontend/src/app/navigation.js`, `frontend/src/app/AppShell.jsx`, `frontend/src/app/AccountMenu.jsx`, `frontend/src/app/ThemeSwitcher.jsx` (íconos Lucide) y `frontend/src/Bootstrap.jsx`
 - [x] T009 [US1] Actualizar pruebas de contraste, navegación por rol y agregar pruebas unitarias de componentes avanzados, ilustraciones SVG (16 formas + vacía), `ChartCanvas` (`reduced-motion` + tabla accesible) y teclado del menú lateral en `frontend/tests/f081/contrast.test.js`, `frontend/tests/f081/navigation.test.js` y `frontend/tests/design/design-system-037.test.jsx`
-- [ ] T010 [US1] Ejecutar `npm run check`, `npm run build` y suite de pruebas de Fase 1; abrir PR de Fase 1, verificar CI verde y obtener revisión visual de Andre en navegador (claro, oscuro y 375 px)
+- [x] T010 [US1] Ejecutar `npm run check`, `npm run build` y suite de pruebas de Fase 1; abrir PR de Fase 1, verificar CI verde y obtener revisión visual de Andre en navegador (claro, oscuro y 375 px) — **Aprobado por Andre el `2026-12-12`**
 
 ---
 
