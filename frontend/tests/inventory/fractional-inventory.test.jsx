@@ -82,6 +82,34 @@ describe('Spec 036c · T032 Inventario e importación fraccionada (React)', () =
     expect(await screen.findByText(/Mínimo por unidad guardado: S\/ 1\.80/)).toBeTruthy();
   });
 
+  it('separa los movimientos de dos presentaciones con el mismo nombre', async () => {
+    const item = {
+      id: 'inv-1', medicamentoId: 'med-1', nombre: 'paracetamol', presentacion: 'tableta x 10',
+      cantidadFisica: 20, cantidadComprometida: 0, precioReferencial: 5,
+    };
+    const other = { ...item, id: 'inv-2', medicamentoId: 'med-2', presentacion: 'tableta x 100' };
+    const common = { nombre: item.nombre, occurred_at: '2026-12-12T10:00:00Z' };
+    const client = { movements: vi.fn().mockResolvedValue([
+      { ...common, id: 'm1', medicamento_id: 'med-1', motivo: 'Ajuste x 10' },
+      { ...common, id: 'm2', inventario_id: 'inv-2', motivo: 'Ingreso x 100' },
+      { ...common, id: 'm3', motivo: 'Sin identificador' },
+    ]) };
+    render(<InventoryTable items={[item, other]} pharmacyId="ph-1" client={client} canReadMovements />);
+
+    const products = screen.getAllByRole('button', { name: 'Paracetamol' });
+    fireEvent.click(products[0]);
+    const first = within(screen.getByRole('dialog'));
+    expect(await first.findByText('Ajuste x 10')).toBeTruthy();
+    expect(first.queryByText('Ingreso x 100')).toBeNull();
+    expect(first.queryByText('Sin identificador')).toBeNull();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    fireEvent.click(products[1]);
+    const second = within(screen.getByRole('dialog'));
+    expect(await second.findByText('Ingreso x 100')).toBeTruthy();
+    expect(second.queryByText('Ajuste x 10')).toBeNull();
+  });
+
   it('ManualReview envía envases completos, sueltas y precios por fracción/unidad', async () => {
     const onSave = vi.fn().mockResolvedValue(true);
     const client = { catalog: vi.fn().mockResolvedValue([]) };

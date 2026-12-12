@@ -94,7 +94,14 @@ export function InventoryTable({ items, pharmacyId = null, client, busy, canWrit
     let active = true;
     setMovements(null); setMovementsError(false);
     client.movements(pharmacyId).then(rows => {
-      if (active) setMovements(rows.filter(row => row.medicamento_id === detail.medicamentoId || row.medicamentoId === detail.medicamentoId || row.nombre === detail.nombre).slice(0, 5));
+      if (!active) return;
+      const recent = rows.filter(row => {
+        const medicationId = row.medicamento_id ?? row.medicamentoId;
+        const inventoryId = row.inventario_id ?? row.inventarioId ?? row.inventoryId;
+        return (medicationId && medicationId === detail.medicamentoId)
+          || (inventoryId && inventoryId === detail.id);
+      });
+      setMovements(recent.slice(0, 5));
     }).catch(() => { if (active) setMovementsError(true); });
     return () => { active = false; };
   }, [detail, canReadMovements, pharmacyId, client]);
