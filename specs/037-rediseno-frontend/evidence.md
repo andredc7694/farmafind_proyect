@@ -76,3 +76,28 @@ Build de producción ejecutado con `VITE_APP_MODE=bootstrap` y `VITE_PUBLIC_SEAR
 
 - Suite completa de frontend (`frontend/tests/`, excl. `*.spec.js`): **71/71 archivos · 361/361 pruebas en verde** (retirada `NearbyPharmacies.jsx` y su suite obsoleta `f081/nearby.test.jsx`; conservadas pruebas de privacidad de `createGeolocationClient`, `PharmacyMap`, `PharmacyDirections` y `LocationAdmin`; actualizadas pruebas de navegación pública a 3 enlaces y enlace FarmaIA -> `/search?vista=mapa`).
 - Nueva suite `public-redesign-037.test.jsx` (**6/6**): verifica portada sin textos demo/Bootstrap con SVG propio y enlaces a `/search?vista=mapa`, redirección `redirectLegacyMapPath` (`/search/mapa` y `/mapa` -> `/search?vista=mapa` preservando parámetros), `OfferCard` con ilustración SVG automática por `formaFarmaceutica` (`tablet`/`bottle`), venta fraccionada + equivalencia referencial, horario semanal completo desplegable + enlace «Ver destino en OpenStreetMap», gráfico `G-01` plegable y en comparación (`D-05 = A`), modo mapa sin medicamento en `PublicSearch` con endpoints F07 + radio `5/10/20 km` (sin lat/lon manuales, con consentimiento y distancia lineal estimada) y `ChatBubble` con respuesta ordenada.
+
+---
+
+# Fase 3 — Cuenta, seguridad y reservas del cliente (`T019`–`T025`)
+
+**Fecha**: `2026-12-12`  
+**Rama / Worktree**: `feat/037-fase3-cuenta` en `.cache/wt-037-fase3-cuenta` (desde `main` `35b3e77`, tras merge commit de PR #57)  
+**Alcance ejecutado**: `T019`–`T024` completadas (`T025` en PR con CI y copia local aislada para revisión visual de Andre).  
+**Reglas preservadas**: `0` cambios en `backend/`, `notifications/`, contratos OpenAPI ni SQL; `0` CDN; `0` secretos; costo `US$0`; ninguna pantalla legada eliminada sin consulta previa.
+
+## 7. Verificación estática, contratos y tamaño del paquete (Fase 3)
+
+| Verificación | Resultado real |
+|---|---|
+| `npm run check` | **OK** (`405` archivos JS, TypeScript estricto y límites modulares correctos) |
+| `node scripts/f00/check-architecture.mjs --integrated` | **OK** (`0` violaciones) |
+| Contratos OpenAPI (`verify:contracts`, `f011`, `f041`, `f081`) | **OK** (`41` + `26` + `3` + `3` operaciones verificadas) |
+| Build Vite (`dist/assets/index-*.js`) | `553.89 kB` (`166.43 kB` gzip; `+2.86 kB` gzip respecto a Fase 2) |
+| Build Vite (`dist/assets/ChartCanvas-*.js`, lazy) | `178.58 kB` (`62.23 kB` gzip) |
+| Build Vite (`dist/assets/index-*.css`) | `82.40 kB` (`19.46 kB` gzip; `+0.35 kB` gzip respecto a Fase 2) |
+
+## 8. Pruebas reales ejecutadas (Fase 3)
+
+- Suite completa de frontend (`frontend/tests/`, excl. `*.spec.js`): **72/72 archivos · 367/367 pruebas en verde** (actualizadas aserciones de «contraseña» en `f011-recovery`, `f011-profile`, `f011-staff-create`, `f083/perfil-guardado` y confirmación al rechazar invitación en `f011-invitations`).
+- Nueva suite `frontend/tests/identity/account-redesign-037.test.jsx` (**6/6**): verifica `Stepper` de 2 pasos y terminología «contraseña» en `PasswordReset` y `ForcedPasswordChange`, contenedor blanco seguro del QR 2FA en modo oscuro (`data-qr-safe="light"`), confirmación modal destructiva en rojo al cancelar en `OwnReservations` y al rechazar en `MyInvitations`, estado vacío ilustrado de reservas e ilustración SVG + pills sincronizadas de nivel en `CreateReservation`.

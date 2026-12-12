@@ -37,11 +37,11 @@ describe('F01.1 US3: clientes HTTP', () => {
 describe('F01.1 US3: «Olvidé mi clave»', () => {
   it('el acceso ofrece el enlace solo cuando se le da el manejador', () => {
     render(<AuthView onRegister={() => {}} onLogin={() => {}} onLogout={() => {}} />);
-    expect(screen.queryByText('Olvidé mi clave')).toBeNull();
+    expect(screen.queryByText('Olvidé mi contraseña')).toBeNull();
     cleanup();
     const onForgotPassword = vi.fn();
     render(<AuthView onRegister={() => {}} onLogin={() => {}} onLogout={() => {}} onForgotPassword={onForgotPassword} />);
-    fireEvent.click(screen.getByText('Olvidé mi clave'));
+    fireEvent.click(screen.getByText('Olvidé mi contraseña'));
     expect(onForgotPassword).toHaveBeenCalledOnce();
   });
 
@@ -59,18 +59,18 @@ describe('F01.1 US3: «Olvidé mi clave»', () => {
     const api = { requestPasswordReset: vi.fn(), confirmPasswordReset: vi.fn().mockResolvedValue(null) };
     render(<PasswordReset api={api} onDone={() => {}} initialToken="CODIGO-DE-PRUEBA" />);
     expect(screen.getByLabelText('Código recibido').value).toBe('CODIGO-DE-PRUEBA');
-    fireEvent.change(screen.getByLabelText(/Clave nueva/), { target: { value: 'corta' } });
-    fireEvent.change(screen.getByLabelText('Repite la clave nueva'), { target: { value: 'corta' } });
-    fireEvent.submit(screen.getByText('Cambiar clave').closest('form'));
+    fireEvent.change(screen.getByLabelText(/Contraseña nueva/), { target: { value: 'corta' } });
+    fireEvent.change(screen.getByLabelText('Repite la contraseña nueva'), { target: { value: 'corta' } });
+    fireEvent.submit(screen.getByText('Cambiar contraseña').closest('form'));
     expect(screen.getByRole('alert').textContent).toContain('al menos 12');
-    fireEvent.change(screen.getByLabelText(/Clave nueva/), { target: { value: 'clave-definitiva-123' } });
-    fireEvent.change(screen.getByLabelText('Repite la clave nueva'), { target: { value: 'otra-clave-definitiva-1' } });
-    fireEvent.submit(screen.getByText('Cambiar clave').closest('form'));
+    fireEvent.change(screen.getByLabelText(/Contraseña nueva/), { target: { value: 'clave-definitiva-123' } });
+    fireEvent.change(screen.getByLabelText('Repite la contraseña nueva'), { target: { value: 'otra-clave-definitiva-1' } });
+    fireEvent.submit(screen.getByText('Cambiar contraseña').closest('form'));
     expect(screen.getByRole('alert').textContent).toContain('no coinciden');
     expect(api.confirmPasswordReset).not.toHaveBeenCalled();
-    fireEvent.change(screen.getByLabelText('Repite la clave nueva'), { target: { value: 'clave-definitiva-123' } });
-    fireEvent.submit(screen.getByText('Cambiar clave').closest('form'));
-    await screen.findByText('Clave restablecida');
+    fireEvent.change(screen.getByLabelText('Repite la contraseña nueva'), { target: { value: 'clave-definitiva-123' } });
+    fireEvent.submit(screen.getByText('Cambiar contraseña').closest('form'));
+    await screen.findByText('Contraseña restablecida');
     expect(api.confirmPasswordReset).toHaveBeenCalledWith({ token: 'CODIGO-DE-PRUEBA', newPassword: 'clave-definitiva-123' });
     expect(document.body.textContent).not.toContain('clave-definitiva-123');
   });
@@ -78,9 +78,9 @@ describe('F01.1 US3: «Olvidé mi clave»', () => {
   it('un código inválido muestra un mensaje genérico sin decir por qué', async () => {
     const api = { requestPasswordReset: vi.fn(), confirmPasswordReset: vi.fn().mockRejectedValue(new Error('400')) };
     render(<PasswordReset api={api} onDone={() => {}} initialToken="X" />);
-    fireEvent.change(screen.getByLabelText(/Clave nueva/), { target: { value: 'clave-definitiva-123' } });
-    fireEvent.change(screen.getByLabelText('Repite la clave nueva'), { target: { value: 'clave-definitiva-123' } });
-    fireEvent.submit(screen.getByText('Cambiar clave').closest('form'));
+    fireEvent.change(screen.getByLabelText(/Contraseña nueva/), { target: { value: 'clave-definitiva-123' } });
+    fireEvent.change(screen.getByLabelText('Repite la contraseña nueva'), { target: { value: 'clave-definitiva-123' } });
+    fireEvent.submit(screen.getByText('Cambiar contraseña').closest('form'));
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toBe('El código no es válido o ya venció. Solicita uno nuevo.');
   });
