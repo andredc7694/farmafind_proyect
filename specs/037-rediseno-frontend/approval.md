@@ -22,3 +22,9 @@
   - Apagar y eliminar copia local aislada de Fase 1.
   - Ejecutar **Fase 2 (`T011`–`T018` — parte pública)** con PR + CI verde (sin merge) y nueva copia local aislada para revisión visual.
 - **Sin despliegue a producción** (requiere autorización expresa aparte).
+
+## Ajuste aprobado de Fase 2 (Opción A · retiro de `/search/mapa` y actualización de `D-04`) · 2026-12-12
+
+- **Aprobado por**: Andre el `2026-12-12` antes de aprobar `T018`.
+- **`D-04` actualizada (3 enlaces públicos)**: `Inicio`, `Buscar medicamentos` y `Registrar mi farmacia` (se quita «Farmacias» de la barra; `/search/mapa` y `/mapa` redirigen a `/search?vista=mapa`).
+- **Unificación en `Buscar medicamentos` (`/search`)**: con el campo medicamento vacío y vista `Mapa`, lista y mapa de farmacias verificadas mediante endpoints F07 ya existentes (`createGeolocationClient`), radio simple `5 / 10 / 20 km` (`10` por defecto), sin latitud/longitud manuales, horario semanal completo (`PublicOpeningHours`) y enlace «Ver destino en OpenStreetMap» (`PharmacyDirections`), retirando `NearbyPharmacies.jsx` y sus pruebas obsoletas. Sin cambios en backend, API, permisos ni SQL.

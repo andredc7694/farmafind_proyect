@@ -174,7 +174,7 @@ function StructuredAnswerBody({ answer, busy, onSend }) {
         </p>
       )}
       {answer.verTodas && <p><a href={answer.verTodas.url}>{answer.verTodas.texto}</a></p>}
-      {answer.respuesta.includes('Ver farmacias en el mapa') && <p><a href="/search/mapa">Ver farmacias en el mapa</a></p>}
+      {answer.respuesta.includes('Ver farmacias en el mapa') && <p><a href="/search?vista=mapa">Ver farmacias en el mapa</a></p>}
       <Sources sources={answer.fuentes} />
     </>
   );

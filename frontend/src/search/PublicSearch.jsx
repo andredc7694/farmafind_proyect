@@ -15,6 +15,7 @@ import { forgetCity, readRememberedCity, rememberCity } from './search-location.
 import { OfferCard, money } from './OfferCard.jsx';
 import { formatSaleOption, formatUnitRefPrice } from '../shared/fractional-format.js';
 import { ResultsMap } from './ResultsMap.jsx';
+import { PharmacyExplorer } from './PharmacyExplorer.jsx';
 import { WhereDialog } from './WhereDialog.jsx';
 import { publishSearchContext } from './search-context.js';
 
@@ -28,14 +29,16 @@ const ORDER_LABELS = {
 
 /** Orden inicial: lo de la URL o lo recordado; si no hay nada, por precio (o cercanía si ya hay ciudad recordada, D-02). */
 function initialState() {
-  if (typeof window === 'undefined') return { query: '', minimum: '', maximum: '', order: 'precio_asc', remembered: false, location: null, rememberedCity: false };
+  if (typeof window === 'undefined') return { query: '', minimum: '', maximum: '', order: 'precio_asc', remembered: false, location: null, rememberedCity: false, view: 'lista' };
+  const params = new URLSearchParams(window.location.search);
   const fromUrl = parseFilters(window.location.search);
   const remembered = readRememberedFilters();
   const location = readRememberedCity();
-  const explicitOrder = new URLSearchParams(window.location.search).has('orden')
+  const explicitOrder = params.has('orden')
     ? fromUrl.order
     : remembered && remembered.order !== 'relevancia' ? remembered.order : null;
   const hasUrl = fromUrl.minimum !== '' || fromUrl.maximum !== '';
+  const view = params.get('vista') === 'mapa' ? 'mapa' : 'lista';
   return {
     ...fromUrl,
     ...(!hasUrl && remembered ? { minimum: remembered.minimum, maximum: remembered.maximum } : {}),
@@ -43,14 +46,16 @@ function initialState() {
     remembered: Boolean(remembered),
     location,
     rememberedCity: Boolean(location),
+    view,
   };
 }
 
 /**
- * F03.1 / Spec 037 (Fase 2 · T013 · D-05 A): búsqueda pública Arctic Cyan con esqueletos de carga,
- * tarjetas ilustradas con venta fraccionada, interruptor Lista | Mapa y gráfico comparador G-01.
+ * F03.1 / Spec 037 (Fase 2 · T013 · Opción A): búsqueda pública Arctic Cyan con esqueletos de carga,
+ * tarjetas ilustradas con venta fraccionada, interruptor Lista | Mapa, gráfico G-01 y exploración
+ * de farmacias verificadas en el mapa sin escribir medicamento.
  */
-export function PublicSearch({ client = createPublicSearchClient(), loadLeaflet, getPosition, now }) {
+export function PublicSearch({ client = createPublicSearchClient(), geoClient, loadLeaflet, getPosition, now }) {
   const start = useMemo(initialState, []);
   const [query, setQuery] = useState(start.query);
   const [minimum, setMinimum] = useState(start.minimum);
@@ -63,7 +68,7 @@ export function PublicSearch({ client = createPublicSearchClient(), loadLeaflet,
   const [result, setResult] = useState(null);
   const [status, setStatus] = useState('idle');
   const [message, setMessage] = useState('');
-  const [view, setView] = useState('lista');
+  const [view, setView] = useState(start.view);
   const [selectedId, setSelectedId] = useState(null);
   const [selectedOffers, setSelectedOffers] = useState([]);
   const hours = usePublicOpeningHours(result?.ofertas?.map(offer => offer.farmacia.id) ?? []);
@@ -204,6 +209,19 @@ export function PublicSearch({ client = createPublicSearchClient(), loadLeaflet,
             </label>
             <button type="submit" disabled={status === 'loading'}>Aplicar filtros</button>
           </details>
+
+          {!result && (
+            <div className="search-view-toggle" role="group" aria-label="Vista de resultados">
+              <button type="button" aria-pressed={view === 'lista'} onClick={() => setView('lista')}>
+                <List size={15} strokeWidth={2} aria-hidden="true" />
+                <span>Lista</span>
+              </button>
+              <button type="button" aria-pressed={view === 'mapa'} onClick={() => setView('mapa')}>
+                <Map size={15} strokeWidth={2} aria-hidden="true" />
+                <span>Mapa</span>
+              </button>
+            </div>
+          )}
         </div>
       </form>
 
@@ -215,6 +233,17 @@ export function PublicSearch({ client = createPublicSearchClient(), loadLeaflet,
           rememberedCity={cityRemembered}
           {...(getPosition ? { getPosition } : {})}
           {...(loadLeaflet ? { loadLeaflet } : {})}
+        />
+      )}
+
+      {!result && status !== 'loading' && view === 'mapa' && (
+        <PharmacyExplorer
+          location={location}
+          onChooseLocation={() => openDialog()}
+          onQuickCity={next => setLocation(next)}
+          {...(geoClient ? { geoClient } : {})}
+          {...(loadLeaflet ? { loadLeaflet } : {})}
+          now={now}
         />
       )}
 

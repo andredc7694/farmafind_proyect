@@ -5,6 +5,8 @@ import { DOSAGE_FORM_LABELS } from '../inventory/catalog-proposals-client.js';
 import { formatSaleOption, formatUnitRefPrice } from '../shared/fractional-format.js';
 import { DosageFormIllustration } from '../design/illustrations/DosageFormIllustration.jsx';
 import { StatusBadge } from '../design/StatusBadge.jsx';
+import { PublicOpeningHours } from '../geolocation/OpeningHours.jsx';
+import { PharmacyDirections } from '../geolocation/PharmacyDirections.jsx';
 
 export const money = cents => `S/ ${(cents / 100).toFixed(2)}`;
 export const reservationHref = offer =>
@@ -81,8 +83,14 @@ export function OfferCard({
           </li>
         )}
         <li>
-          <Clock size={14} strokeWidth={2} aria-hidden="true" />
-          <span>{describeToday(days, now)}</span>
+          {Array.isArray(days) && days.length > 0 ? (
+            <PublicOpeningHours days={days} now={now} summaryLabel={describeToday(days, now)} />
+          ) : (
+            <>
+              <Clock size={14} strokeWidth={2} aria-hidden="true" />
+              <span>{describeToday(days, now)}</span>
+            </>
+          )}
         </li>
         <li>
           <MapPin size={14} strokeWidth={2} aria-hidden="true" />
@@ -94,6 +102,16 @@ export function OfferCard({
           </li>
         )}
       </ul>
+
+      {located && (
+        <PharmacyDirections
+          pharmacy={{
+            ubicacionVerificada: true,
+            latitud: offer.farmacia.ubicacion.latitud,
+            longitud: offer.farmacia.ubicacion.longitud,
+          }}
+        />
+      )}
 
       {comparables.length > 0 && (
         <p className="comparables">

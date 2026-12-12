@@ -53,12 +53,12 @@ export function OpeningHoursEditor({ pharmacyId, canWrite = false, client = defa
   </section>;
 }
 
-/** Muestra pública: «Hoy: 08:00 a 20:00» y la semana completa a demanda. */
-export function PublicOpeningHours({ days, now = new Date() }) {
+/** Muestra pública: «Hoy: 08:00 a 20:00» (o etiqueta personalizada) y la semana completa a demanda. */
+export function PublicOpeningHours({ days, now = new Date(), summaryLabel = null }) {
   if (!Array.isArray(days) || days.length === 0) return null;
   const today = days.find(day => day.dia === limaIsoDay(now));
   return <details className="public-hours">
-    <summary><Clock size={14} strokeWidth={2} aria-hidden="true" /> Hoy: {describeDay(today)}</summary>
+    <summary><Clock size={14} strokeWidth={2} aria-hidden="true" /> {summaryLabel ?? `Hoy: ${describeDay(today)}`}</summary>
     <ul>{days.map(day => <li key={day.dia}>{DAY_NAMES[day.dia - 1]}: {describeDay(day)}</li>)}</ul>
   </details>;
 }

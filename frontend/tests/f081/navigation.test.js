@@ -20,9 +20,9 @@ describe('F08.1 / Spec 037 modelo de navegación por actor', () => {
   const hrefs = actor => navigationFor(actor).map(link => link.href);
   const account = actor => accountLinksFor(actor).map(link => link.label);
 
-  it('visitante: barra pública con los 4 enlaces aprobados y sin opciones de administración', () => {
-    expect(hrefs()).toEqual(['/', '/search', '/search/mapa', '/farmacias/solicitar']);
-    expect(navigationFor().map(link => link.label)).toEqual(['Inicio', 'Buscar medicamentos', 'Farmacias', 'Registrar mi farmacia']);
+  it('visitante: barra pública con los 3 enlaces aprobados (D-04 actualizada) y sin opciones de administración', () => {
+    expect(hrefs()).toEqual(['/', '/search', '/farmacias/solicitar']);
+    expect(navigationFor().map(link => link.label)).toEqual(['Inicio', 'Buscar medicamentos', 'Registrar mi farmacia']);
     expect(adminNavigationFor()).toEqual([]);
     expect(account()).toEqual(['Entrar o crear cuenta']);
   });

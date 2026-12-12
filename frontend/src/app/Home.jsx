@@ -18,9 +18,9 @@ const destinations = [
     number: '02',
     icon: MapPin,
     label: 'Encuentra una farmacia',
-    description: 'Explora farmacias activas por ciudad y comparte tu ubicación solo si decides hacerlo.',
-    href: '/search/mapa',
-    action: 'Ver farmacias',
+    description: 'Explora farmacias activas en el mapa y comparte tu ubicación solo si decides hacerlo.',
+    href: '/search?vista=mapa',
+    action: 'Ver farmacias en el mapa',
   },
   {
     number: '03',
@@ -57,7 +57,7 @@ export function Home() {
               <span>Buscar medicamentos</span>
               <ArrowUpRight size={16} strokeWidth={2.2} aria-hidden="true" />
             </a>
-            <a className="button button-outline" href="/search/mapa">
+            <a className="button button-outline" href="/search?vista=mapa">
               <MapPin size={18} strokeWidth={2} aria-hidden="true" />
               <span>Explorar farmacias</span>
             </a>

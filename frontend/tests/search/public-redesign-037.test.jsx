@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Home } from '../../src/app/Home.jsx';
+import { redirectLegacyMapPath } from '../../src/app/routes.js';
 import { PublicSearch } from '../../src/search/PublicSearch.jsx';
-import { NearbyPharmacies } from '../../src/geolocation/NearbyPharmacies.jsx';
+import { OfferCard } from '../../src/search/OfferCard.jsx';
 import { ChatBubble } from '../../src/assistant/ChatBubble.jsx';
 import { inferDosageForm, parseStructuredReply } from '../../src/assistant/chat-response-parser.js';
 import { publishSearchContext } from '../../src/search/search-context.js';
@@ -48,14 +49,34 @@ const fractionalOffer = (pharmacyId, name, envaseCents, unitRefCents, form = 'ta
   distanciaKm: 0.6,
 });
 
-describe('Spec 037 Fase 2 · Parte pública (T011–T017)', () => {
-  it('Home: limpia textos demo/Bootstrap y muestra ilustración SVG propia', () => {
+const sampleWeek = [
+  { dia: 1, cerrado: false, abre: '08:00', cierra: '20:00' },
+  { dia: 2, cerrado: false, abre: '08:00', cierra: '20:00' },
+  { dia: 3, cerrado: false, abre: '08:00', cierra: '20:00' },
+  { dia: 4, cerrado: false, abre: '08:00', cierra: '20:00' },
+  { dia: 5, cerrado: false, abre: '08:00', cierra: '20:00' },
+  { dia: 6, cerrado: false, abre: '09:00', cierra: '14:00' },
+  { dia: 7, cerrado: true, abre: null, cierra: null },
+];
+
+describe('Spec 037 Fase 2 · Parte pública y Mapa integrado en /search (T011–T017)', () => {
+  it('Home: limpia textos demo/Bootstrap, muestra SVG propio y enlaza a /search?vista=mapa', () => {
     const { container } = render(<Home />);
     expect(container.querySelector('svg.hero-svg')).toBeTruthy();
     expect(container.textContent).not.toMatch(/FarmaFind — Bootstrap|TEST\/DEMO|demostración local|ficticio/i);
+    const links = [...container.querySelectorAll('a[href]')].map(el => el.getAttribute('href'));
+    expect(links).not.toContain('/search/mapa');
+    expect(links.filter(href => href === '/search?vista=mapa').length).toBeGreaterThanOrEqual(2);
   });
 
-  it('OfferCard + PublicSearch: muestra ilustración SVG por forma, venta fraccionada y gráfico G-01 (D-05 A)', async () => {
+  it('Redirección de rutas legadas: /search/mapa y /mapa redirigen a /search?vista=mapa preservando parámetros', () => {
+    expect(redirectLegacyMapPath('/search/mapa', '', '')).toBe('/search?vista=mapa');
+    expect(redirectLegacyMapPath('/mapa', '', '')).toBe('/search?vista=mapa');
+    expect(redirectLegacyMapPath('/search/mapa', '?q=paracetamol', '#top')).toBe('/search?q=paracetamol&vista=mapa#top');
+    expect(redirectLegacyMapPath('/search', '', '')).toBeNull();
+  });
+
+  it('OfferCard + PublicSearch: ilustración SVG por forma, venta fraccionada, gráfico G-01, horario semanal y OpenStreetMap', async () => {
     const data = {
       consulta: 'paracetamol',
       ofertas: [
@@ -76,13 +97,12 @@ describe('Spec 037 Fase 2 · Parte pública (T011–T017)', () => {
     expect(container.querySelector('[data-dosage-kind="bottle"]')).toBeTruthy();
     expect(screen.getByText('Equivale a S/ 0.35 c/u (referencia)')).toBeTruthy();
     expect(screen.getByText('Caja x100: S/ 35.00')).toBeTruthy();
+    expect(screen.getAllByRole('link', { name: /Ver destino en OpenStreetMap/ })).toHaveLength(2);
 
-    // Gráfico plegable G-01 en resultados (>= 2 ofertas)
     const collapsible = container.querySelector('details.search-price-chart');
     expect(collapsible).toBeTruthy();
     expect(collapsible.textContent).toContain('Comparar precios de referencia en gráfico (2)');
 
-    // Gráfico G-01 dentro del panel de comparación (cargado bajo demanda con React.lazy)
     const checkboxes = screen.getAllByLabelText('Comparar');
     fireEvent.click(checkboxes[0]);
     fireEvent.click(checkboxes[1]);
@@ -91,10 +111,78 @@ describe('Spec 037 Fase 2 · Parte pública (T011–T017)', () => {
     expect(within(panel).getByRole('table')).toBeTruthy();
   });
 
-  it('NearbyPharmacies: no muestra aviso TEST/DEMO', () => {
-    const client = { searchCity: vi.fn(), searchNearby: vi.fn() };
-    const { container } = render(<NearbyPharmacies client={client} getPosition={vi.fn()} />);
-    expect(container.textContent).not.toMatch(/TEST\/DEMO|ficticio/i);
+  it('OfferCard con horario semanal: despliega los 7 días además del estado de hoy', () => {
+    render(
+      <ul>
+        <OfferCard
+          offer={fractionalOffer('f1', 'Botica San Martín', 3500, 35, 'tableta')}
+          days={sampleWeek}
+          comparables={[]}
+          gapCents={0}
+          compared={false}
+          compareDisabled={false}
+          onCompare={() => {}}
+          selected={false}
+          onSelect={() => {}}
+          showMapButton
+          now={new Date('2026-12-12T15:00:00Z')}
+        />
+      </ul>,
+    );
+    expect(screen.getByText(/Lunes: 08:00 a 20:00/)).toBeTruthy();
+    expect(screen.getByText(/Domingo: Cerrado/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Ver destino en OpenStreetMap/ }).getAttribute('href')).toContain('mlat=-13.1631');
+  });
+
+  it('PublicSearch vista Mapa sin medicamento: usa endpoints F07, ofrece radio 5/10/20 km (sin lat/lon manuales), distancia lineal y OpenStreetMap', async () => {
+    window.history.replaceState(null, '', '/search?vista=mapa');
+    const geoClient = {
+      searchCity: vi.fn(),
+      searchNearby: vi.fn().mockResolvedValue({
+        farmacias: [{
+          farmaciaId: 'f1',
+          nombre: 'Botica San Martín Huamanga',
+          direccion: 'Jr. 28 de Julio 250, Ayacucho',
+          ubicacionVerificada: true,
+          latitud: -13.1631,
+          longitud: -74.2236,
+          distanciaLinealKm: 0.45,
+          ofertas: [],
+        }],
+        pagina: 1,
+        aviso: 'Información pública referencial.',
+      }),
+    };
+    const fakeLeaflet = {
+      map: vi.fn(() => ({ setView() { return this; }, remove() {} })),
+      tileLayer: vi.fn(() => ({ on() { return this; }, addTo() { return this; } })),
+      circleMarker: vi.fn(() => ({ addTo() { return this; }, bindPopup() { return this; } })),
+    };
+
+    render(<PublicSearch client={{ search: vi.fn(), suggest: vi.fn() }} geoClient={geoClient} loadLeaflet={async () => fakeLeaflet} />);
+
+    // Sin campos manuales de latitud ni longitud y con consentimiento visible
+    expect(screen.queryByLabelText(/Latitud/i)).toBeNull();
+    expect(screen.queryByLabelText(/Longitud/i)).toBeNull();
+    expect(screen.getByText(/solo para esta consulta/i)).toBeTruthy();
+    expect(screen.getByText(/distancia es lineal estimada/i)).toBeTruthy();
+
+    // Radio 5 / 10 / 20 km con 10 km por defecto
+    const radiusGroup = screen.getByRole('group', { name: 'Radio de búsqueda' });
+    expect(within(radiusGroup).getByRole('button', { name: '5 km' }).getAttribute('aria-pressed')).toBe('false');
+    expect(within(radiusGroup).getByRole('button', { name: '10 km' }).getAttribute('aria-pressed')).toBe('true');
+    expect(within(radiusGroup).getByRole('button', { name: '20 km' }).getAttribute('aria-pressed')).toBe('false');
+
+    // Al elegir Ayacucho consulta F07 con radio 10 km por defecto
+    fireEvent.click(screen.getByRole('button', { name: 'Ver farmacias en Ayacucho' }));
+    await waitFor(() => expect(geoClient.searchNearby).toHaveBeenCalledWith(expect.objectContaining({ radiusKm: 10 })));
+    expect(await screen.findByText('Botica San Martín Huamanga')).toBeTruthy();
+    expect(screen.getByText(/Distancia lineal estimada: 0\.45 km/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Ver destino en OpenStreetMap/ })).toBeTruthy();
+
+    // Cambiar radio a 20 km vuelve a consultar F07 con 20 km
+    fireEvent.click(within(radiusGroup).getByRole('button', { name: '20 km' }));
+    await waitFor(() => expect(geoClient.searchNearby).toHaveBeenCalledWith(expect.objectContaining({ radiusKm: 20 })));
   });
 
   it('FarmaIA: renderiza respuesta ordenada (Ficha revisada -> uso habitual -> Acude al médico -> tarjetas con SVG)', async () => {

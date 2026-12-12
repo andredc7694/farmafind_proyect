@@ -61,18 +61,18 @@ Build de producción ejecutado con `VITE_APP_MODE=bootstrap` y `VITE_PUBLIC_SEAR
 **Alcance ejecutado**: `T011`–`T017` completadas (`T018` en PR con CI y copia aislada para revisión visual de Andre).  
 **Reglas preservadas**: `0` cambios en `backend/`, `notifications/`, contratos OpenAPI ni SQL; `0` CDN; `0` secretos; costo `US$0`.
 
-## 5. Verificación estática, contratos y tamaño del paquete (Fase 2)
+## 5. Verificación estática, contratos y tamaño del paquete (Fase 2 · incluye Opción A)
 
 | Verificación | Resultado real |
 |---|---|
-| `npm run check` | **OK** (`405` archivos JS, TypeScript estricto y límites modulares correctos) |
+| `npm run check` | **OK** (`404` archivos JS, TypeScript estricto y límites modulares correctos) |
 | `node scripts/f00/check-architecture.mjs --integrated` | **OK** (`0` violaciones) |
 | Contratos OpenAPI (`verify:contracts`, `f011`, `f041`, `f081`) | **OK** (`41` + `26` + `3` + `3` operaciones verificadas) |
-| Build Vite (`dist/assets/index-*.js`) | `538.30 kB` (`162.63 kB` gzip; `+6.36 kB` gzip respecto a Fase 1) |
+| Build Vite (`dist/assets/index-*.js`) | `541.83 kB` (`163.57 kB` gzip; `+7.30 kB` gzip respecto a Fase 1) |
 | Build Vite (`dist/assets/ChartCanvas-*.js`, carga diferida `React.lazy`) | `178.58 kB` (`62.23 kB` gzip; cargado solo bajo demanda al mostrar gráficos) |
-| Build Vite (`dist/assets/index-*.css`) | `79.23 kB` (`18.98 kB` gzip; `+0.86 kB` gzip respecto a Fase 1) |
+| Build Vite (`dist/assets/index-*.css`) | `80.14 kB` (`19.11 kB` gzip; `+0.99 kB` gzip respecto a Fase 1) |
 
-## 6. Pruebas reales ejecutadas (Fase 2)
+## 6. Pruebas reales ejecutadas (Fase 2 · incluye Opción A)
 
-- Suite completa de frontend (`frontend/tests/`, excl. `*.spec.js`): **72/72 archivos · 366/366 pruebas en verde** (70/70 heredados actualizados para `D-03 = A`, limpieza de `TEST/DEMO`/`ficticio` y confirmación al cancelar solicitud + `design-system-037.test.jsx` 8/8 + nueva suite `frontend/tests/search/public-redesign-037.test.jsx` 4/4).
-- Nueva suite `public-redesign-037.test.jsx`: verifica portada sin textos demo/Bootstrap con SVG propio, `OfferCard` con ilustración SVG automática por `formaFarmaceutica` (`tablet`/`bottle`), venta fraccionada + equivalencia referencial, gráfico `G-01` plegable en resultados y en panel de comparación (`D-05 = A`), `NearbyPharmacies` sin aviso TEST/DEMO y `ChatBubble` con respuesta ordenada (sello jade `Ficha revisada` -> uso habitual -> alerta ámbar `Acude al médico` -> tarjetas con SVG y venta fraccionada).
+- Suite completa de frontend (`frontend/tests/`, excl. `*.spec.js`): **71/71 archivos · 361/361 pruebas en verde** (retirada `NearbyPharmacies.jsx` y su suite obsoleta `f081/nearby.test.jsx`; conservadas pruebas de privacidad de `createGeolocationClient`, `PharmacyMap`, `PharmacyDirections` y `LocationAdmin`; actualizadas pruebas de navegación pública a 3 enlaces y enlace FarmaIA -> `/search?vista=mapa`).
+- Nueva suite `public-redesign-037.test.jsx` (**6/6**): verifica portada sin textos demo/Bootstrap con SVG propio y enlaces a `/search?vista=mapa`, redirección `redirectLegacyMapPath` (`/search/mapa` y `/mapa` -> `/search?vista=mapa` preservando parámetros), `OfferCard` con ilustración SVG automática por `formaFarmaceutica` (`tablet`/`bottle`), venta fraccionada + equivalencia referencial, horario semanal completo desplegable + enlace «Ver destino en OpenStreetMap», gráfico `G-01` plegable y en comparación (`D-05 = A`), modo mapa sin medicamento en `PublicSearch` con endpoints F07 + radio `5/10/20 km` (sin lat/lon manuales, con consentimiento y distancia lineal estimada) y `ChatBubble` con respuesta ordenada.
