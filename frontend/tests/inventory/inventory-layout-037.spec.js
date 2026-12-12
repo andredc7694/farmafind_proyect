@@ -37,15 +37,57 @@ test('Inventario usa cinco columnas sin desbordamiento a 1280 px y tarjetas bajo
   const collapse = page.getByRole('button', { name: 'Colapsar menú lateral' });
   await expect(closeDrawer).toBeHidden();
   await expect(collapse).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 500 });
+  for (const theme of ['light', 'dark']) {
+    for (const section of ['inventario', 'farmacia', 'personal']) {
+      await page.goto(`/farmacias/panel?seccion=${section}`);
+      if (section === 'inventario') await page.getByRole('table', { name: 'Inventario de la farmacia activa' }).waitFor();
+      if (section === 'farmacia') await page.locator('.opening-day').first().waitFor();
+      if (section === 'personal') await page.getByRole('table', { name: 'Personal de la farmacia' }).waitFor();
+      await page.evaluate(value => document.documentElement.setAttribute('data-theme', value), theme);
+      await expect(collapse).toBeVisible();
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      const positions = await page.evaluate(() => {
+        const header = document.querySelector('.site-header').getBoundingClientRect();
+        const sidebar = document.querySelector('.ff-sidebar').getBoundingClientRect();
+        const footer = document.querySelector('.ff-sidebar__footer').getBoundingClientRect();
+        return { scrollY, headerBottom: header.bottom, sidebarTop: sidebar.top, sidebarBottom: sidebar.bottom, footerBottom: footer.bottom, viewportHeight: innerHeight };
+      });
+      expect(positions.scrollY, `${section} debe permitir bajar por la página`).toBeGreaterThan(0);
+      expect(positions.sidebarTop, `${section}: menú bajo la barra superior`).toBeGreaterThanOrEqual(positions.headerBottom - 2);
+      expect(positions.footerBottom, `${section}: Contraer menú visible al final`).toBeLessThanOrEqual(positions.viewportHeight + 2);
+      expect(positions.footerBottom, `${section}: Contraer menú dentro del menú`).toBeLessThanOrEqual(positions.sidebarBottom + 2);
+      await expect(collapse).toBeInViewport();
+    }
+  }
+  const navScroll = await page.evaluate(() => {
+    const nav = document.querySelector('.ff-sidebar__nav');
+    const footer = document.querySelector('.ff-sidebar__footer');
+    nav.scrollTop = nav.scrollHeight;
+    return { scrollable: nav.scrollHeight > nav.clientHeight, scrolled: nav.scrollTop > 0, footerBottom: footer.getBoundingClientRect().bottom };
+  });
+  expect(navScroll.scrollable).toBe(true);
+  expect(navScroll.scrolled).toBe(true);
+  expect(navScroll.footerBottom).toBeLessThanOrEqual(500);
   await collapse.click();
   await expect(page.getByRole('button', { name: 'Expandir menú lateral' })).toHaveAttribute('aria-pressed', 'true');
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(page.getByRole('button', { name: 'Expandir menú lateral' })).toBeInViewport();
   await page.setViewportSize({ width: 390, height: 844 });
   const menuTrigger = page.getByRole('button', { name: 'Abrir menú de Botica San Martín Huamanga' });
   await menuTrigger.click();
   await expect(closeDrawer).toBeVisible();
   await expect(page.getByRole('button', { name: 'Contraer menú' })).toBeHidden();
+  const mobileSidebar = await page.locator('.ff-sidebar').evaluate(node => {
+    const bounds = node.getBoundingClientRect();
+    return { top: bounds.top, bottom: bounds.bottom, height: innerHeight };
+  });
+  expect(mobileSidebar.top).toBe(0);
+  expect(mobileSidebar.bottom).toBe(mobileSidebar.height);
   await closeDrawer.click();
   await expect(menuTrigger).toHaveAttribute('aria-expanded', 'false');
+  await page.goto('/farmacias/panel?seccion=inventario');
+  await expect(table).toBeVisible();
   await page.setViewportSize({ width: 1099, height: 800 });
   await expect(table.locator('thead')).toHaveCSS('display', 'none');
   await expect(table.locator('tbody tr').first()).toHaveCSS('display', 'block');
