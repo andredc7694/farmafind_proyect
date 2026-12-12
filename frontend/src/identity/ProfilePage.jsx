@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { createSessionClient } from './session-client.js';
 import { Profile } from './Profile.jsx';
 import { MfaEnroll } from './MfaEnroll.jsx';
+import { SkeletonCard } from '../design/Skeleton.jsx';
 import { createPharmacyApplicationClient } from '../pharmacies/application-client.js';
 import { createPlatformLocationClient } from '../geolocation/my-pharmacy-clients.js';
 import { createCatalogProposalsClient } from '../inventory/catalog-proposals-client.js';
@@ -14,7 +15,8 @@ const defaultSession = createSessionClient();
  * Un permiso delegado de farmacia no cuenta. El servidor sigue autorizando el alta del segundo factor.
  */
 export async function isPlatformReviewer({
-  applications = createPharmacyApplicationClient(), locations = createPlatformLocationClient(),
+  applications = createPharmacyApplicationClient(),
+  locations = createPlatformLocationClient(),
   catalog = createCatalogProposalsClient(),
 } = {}) {
   const [review, location, catalogAccess] = await Promise.allSettled([
@@ -27,11 +29,14 @@ export async function isPlatformReviewer({
   return review.status === 'fulfilled' || (location.status === 'fulfilled' && location.value === true) || hasCatalog;
 }
 
-/** F071-FR-009 y F08.2: «Mi perfil» único para todas las cuentas; «Verificación en dos pasos» visible para cualquier cuenta con rol de plataforma. */
+/**
+ * F071-FR-009 / F08.2 / Spec 037 (Fase 3 · T021): «Mi perfil» único con esqueletos y tarjeta 2FA para revisores.
+ */
 export function ProfilePage({ sessionClient = defaultSession, reviewerCheck = isPlatformReviewer }) {
   const [state, setState] = useState('loading');
   const [reviewer, setReviewer] = useState(false);
   const [mfaRequirement, setMfaRequirement] = useState(null);
+
   useEffect(() => {
     let current = true;
     sessionClient.session().then(value => {
@@ -48,12 +53,39 @@ export function ProfilePage({ sessionClient = defaultSession, reviewerCheck = is
     }).catch(() => { if (current) setState('anonymous'); });
     return () => { current = false; };
   }, [sessionClient, reviewerCheck]);
-  return <main className="page-stack profile-page">
-    <h1>Mi perfil</h1>
-    {state === 'loading' && <p role="status">Cargando tu perfil…</p>}
-    {state === 'anonymous' && <p role="status">Inicia sesión para ver tu perfil. <a href="/identity">Entrar o crear cuenta</a></p>}
-    {state === 'ready' && <Profile onSessionClosed={() => window.location.assign('/identity')} />}
-    {state === 'ready' && reviewer && <MfaEnroll mode="enroll" api={sessionClient} alreadyActive={mfaRequirement === 'ACTIVE'}
-      onDone={() => { setMfaRequirement('ACTIVE'); window.dispatchEvent(new Event('farmafind:session-changed')); }} />}
-  </main>;
+
+  return (
+    <main className="page-stack profile-page">
+      <header className="page-intro">
+        <p className="eyebrow">Mi cuenta</p>
+        <h1>Mi perfil</h1>
+      </header>
+      {state === 'loading' && (
+        <>
+          <SkeletonCard lines={4} />
+          <p role="status" className="visually-hidden">Cargando tu perfil…</p>
+        </>
+      )}
+      {state === 'anonymous' && (
+        <section className="card">
+          <p role="status">Inicia sesión para ver tu perfil.</p>
+          <div className="card-actions">
+            <a className="button-link" href="/identity">Entrar o crear cuenta</a>
+          </div>
+        </section>
+      )}
+      {state === 'ready' && <Profile onSessionClosed={() => window.location.assign('/identity')} />}
+      {state === 'ready' && reviewer && (
+        <MfaEnroll
+          mode="enroll"
+          api={sessionClient}
+          alreadyActive={mfaRequirement === 'ACTIVE'}
+          onDone={() => {
+            setMfaRequirement('ACTIVE');
+            window.dispatchEvent(new Event('farmafind:session-changed'));
+          }}
+        />
+      )}
+    </main>
+  );
 }

@@ -1,12 +1,19 @@
 import React, { useEffect, useState } from 'react';
+import { MailPlus } from 'lucide-react';
 import { createStaffClient } from './staff-client.js';
+import { ConfirmDialog } from '../design/Primitives.jsx';
+import { StatusBadge } from '../design/StatusBadge.jsx';
 
 const client = createStaffClient();
 
-/** Invitaciones recibidas: la vinculación solo ocurre si la persona acepta (F011-FR-004). */
+/**
+ * Invitaciones recibidas: la vinculación solo ocurre si la persona acepta (F011-FR-004).
+ * Spec 037 (Fase 3 · T022): tarjeta limpia con confirmación destructiva en rojo al rechazar.
+ */
 export function MyInvitations({ api = client, onAccepted = () => {} }) {
   const [invitations, setInvitations] = useState([]);
   const [busyId, setBusyId] = useState(null);
+  const [declineTarget, setDeclineTarget] = useState(null);
   const [message, setMessage] = useState(null);
 
   useEffect(() => {
@@ -29,13 +36,59 @@ export function MyInvitations({ api = client, onAccepted = () => {} }) {
   }
 
   if (invitations.length === 0 && !message) return null;
-  return <section aria-labelledby="my-invitations-title">
-    <h2 id="my-invitations-title">Mis invitaciones</h2>
-    {message && <p role="status">{message}</p>}
-    <ul>{invitations.map(item => <li key={item.id}>
-      <span>{item.pharmacyName} — vence el {new Date(item.expiresAt).toLocaleDateString('es-PE')}</span>{' '}
-      <button type="button" disabled={busyId === item.id} onClick={() => void respond(item.id, 'accept')}>Aceptar</button>{' '}
-      <button type="button" disabled={busyId === item.id} onClick={() => void respond(item.id, 'decline')}>Rechazar</button>
-    </li>)}</ul>
-  </section>;
+
+  return (
+    <section className="card" aria-labelledby="my-invitations-title">
+      <div className="section-title-row">
+        <MailPlus size={20} strokeWidth={2} aria-hidden="true" />
+        <h2 id="my-invitations-title">Mis invitaciones</h2>
+      </div>
+      {message && <p className="notice-ok" role="status">{message}</p>}
+      {invitations.length > 0 && (
+        <ul className="application-list">
+          {invitations.map(item => (
+            <li key={item.id} className="invitation-item">
+              <div className="application-item-head">
+                <strong>{item.pharmacyName}</strong>
+                <StatusBadge tone="warning">Pendiente</StatusBadge>
+              </div>
+              <p className="field-hint">Vence el {new Date(item.expiresAt).toLocaleDateString('es-PE')}</p>
+              <div className="card-actions">
+                <button type="button" disabled={busyId === item.id} onClick={() => void respond(item.id, 'accept')}>
+                  Aceptar
+                </button>
+                <button
+                  type="button"
+                  className="ff-btn ff-btn--danger"
+                  disabled={busyId === item.id}
+                  onClick={() => setDeclineTarget(item)}
+                >
+                  Rechazar
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <ConfirmDialog
+        open={Boolean(declineTarget)}
+        title="Rechazar invitación"
+        variant="danger"
+        confirmLabel="Sí, rechazar invitación"
+        cancelLabel="Volver"
+        busy={busyId !== null}
+        onCancel={() => setDeclineTarget(null)}
+        onConfirm={() => {
+          const target = declineTarget;
+          setDeclineTarget(null);
+          if (target) void respond(target.id, 'decline');
+        }}
+      >
+        {declineTarget
+          ? `¿Seguro que deseas rechazar la invitación de «${declineTarget.pharmacyName}»?`
+          : null}
+      </ConfirmDialog>
+    </section>
+  );
 }
