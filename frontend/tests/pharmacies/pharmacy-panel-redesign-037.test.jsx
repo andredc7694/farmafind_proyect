@@ -115,8 +115,38 @@ describe('Spec 037 Fase 4 · Gráficos G-02 a G-07, tabla responsiva, stepper y 
     expect(await screen.findByRole('figure', { name: 'Salud del inventario' })).toBeTruthy();
     expect(screen.getByText('Por completar')).toBeTruthy();
     expect(screen.getByText('Bajo mínimo (no publicada)')).toBeTruthy();
-    expect(screen.getAllByText('2 cajas + 7 tabletas').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText('2 cajas + 7 tabletas')).toBeTruthy();
+    expect(within(screen.getByRole('table', { name: 'Inventario de la farmacia activa' })).getAllByRole('columnheader').map(cell => cell.textContent)).toEqual([
+      'Producto', 'Se vende por', 'Stock disponible', 'Estado', 'Acción',
+    ]);
     expect(document.querySelector('table.ff-responsive-table')).toBeTruthy();
+  });
+
+  it('abre el detalle con teclado, muestra movimientos y devuelve el foco con Escape', async () => {
+    const item = {
+      id: 'i1', medicamentoId: 'm1', nombre: 'paracetamol', concentracion: '500 mg', presentacion: 'Caja x 20',
+      laboratorio: 'Genfar', precioReferencial: 12.5, precioFraccion: 6.5, precioUnidad: 2.6,
+      cantidadFisica: 20, cantidadComprometida: 8, stockFisicoTexto: '1 caja',
+      stockComprometidoTexto: '8 tabletas', stockDisponibleTexto: '12 tabletas', ultimaRevision: '2026-12-10T10:00:00Z',
+    };
+    const client = {
+      movements: vi.fn().mockResolvedValue([{ id: 'mv1', medicamento_id: 'm1', occurred_at: '2026-12-10T10:00:00Z', motivo: 'Conteo', cantidad_antes: 18, cantidad_despues: 20, precio_antes_centavos: 1100, precio_despues_centavos: 1250 }]),
+      saleSettings: vi.fn().mockResolvedValue({ precioMinimoUnidad: 2.5 }),
+    };
+    render(<InventoryTable items={[item]} pharmacyId="ph1" client={client} canReadMovements canWrite={false} />);
+    const trigger = screen.getByRole('button', { name: 'Ver detalle de Paracetamol 500 mg' });
+    trigger.focus();
+    fireEvent.click(trigger);
+    const dialog = screen.getByRole('dialog', { name: 'Paracetamol' });
+    expect(document.activeElement).toBe(dialog);
+    expect(within(dialog).getByText('1 caja')).toBeTruthy();
+    expect(within(dialog).getByText('8 tabletas')).toBeTruthy();
+    expect(within(dialog).getByText('12 tabletas')).toBeTruthy();
+    expect(await within(dialog).findByText('Conteo')).toBeTruthy();
+    expect(within(dialog).getByText('S/ 2.50')).toBeTruthy();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(trigger);
   });
 
   it('Stepper de 4 pasos en ImportPreview y gráfico G-05 en DirectPreviewResults', async () => {

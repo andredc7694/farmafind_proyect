@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { DirectPreviewResults } from '../../src/inventory/DirectPreviewResults.jsx';
 import { InventoryTable } from '../../src/inventory/InventoryTable.jsx';
 import { ManualReview } from '../../src/inventory/ManualReview.jsx';
@@ -69,9 +69,10 @@ describe('Spec 036c · T032 Inventario e importación fraccionada (React)', () =
     }];
     render(<InventoryTable items={items} pharmacyId="ph-1" client={client} busy={false} canWrite onSave={vi.fn()} />);
 
-    expect(screen.getByText('23 cajas + 7 tabletas')).toBeTruthy();
     expect(screen.getByText('22 cajas + 7 tabletas')).toBeTruthy();
     expect(screen.getByText(/Bajo mínimo \(no publicada\)/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Ver detalle de Paracetamol/i }));
+    expect(within(screen.getByRole('dialog')).getByText('23 cajas + 7 tabletas')).toBeTruthy();
 
     const input = await screen.findByLabelText(/Mínimo por unidad \(S\/\)/i);
     await waitFor(() => expect(input.value).toBe('2.50'));

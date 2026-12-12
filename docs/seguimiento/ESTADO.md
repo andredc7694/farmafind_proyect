@@ -1,5 +1,10 @@
 # Estado del proyecto FarmaFind
 
+## Ajuste previo a aprobación de Fase 4 · 2026-12-12
+
+- En `feat/037-fase4-panel-farmacia`, PR #59 sin merge: paneles de farmacia y admin con ancho disponible hasta 1600 px; Inventario en cinco columnas y detalle lateral accesible con stock, precios, mínimo y movimientos; tabla a tarjetas bajo 1100 px y sin desbordamiento a 1280 px.
+- Verificación real: frontend **73/73 archivos, 377/377 pruebas**; `npm run check` OK (407 JS + TypeScript); build OK; Playwright de ancho a 1280/1099 px **1/1** en copia aislada `3001/5174`. PostgreSQL efímero 18.6 con **82 migraciones**, 10 productos y 4 usuarios; Redis propio `16389` responde. Pendiente: CI del nuevo commit y revisión visual de Andre (`T034`).
+
 ## Spec 037 — Rediseño integral del frontend (Fases 1, 2 y 3 APROBADAS e integradas; Fase 4 en PR para revisión de Andre) · 2026-12-12
 
 - **Fases 1, 2 y 3 integradas (`main` `bed5b57`, PR #56, PR #57 y PR #58):** `T001`–`T025` aprobadas por Andre el `2026-12-12`, integradas por merge commit con CI verde y carpeta principal en fast-forward.

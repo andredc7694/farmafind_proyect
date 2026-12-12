@@ -354,7 +354,8 @@
 }
 .ff-sidebar-main__body {
   flex: 1;
-  width: min(1160px, 100%);
+  width: 100%;
+  max-width: 1600px;
   margin: 0 auto;
   padding: 1.5rem 1.75rem 3rem;
 }

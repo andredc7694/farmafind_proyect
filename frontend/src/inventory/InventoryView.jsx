@@ -97,6 +97,7 @@ export function InventoryView({ pharmacyId, capabilities = null, section = null 
           client={client}
           busy={busy}
           canWrite={holds('inventory.write')}
+          canReadMovements={holds('inventory.history')}
           onSettingsUpdated={() => void load().then(next => setData(next))}
           onSave={(medicationId, body) => action(async () => {
             const saved = await client.review(pharmacyId, medicationId, body);

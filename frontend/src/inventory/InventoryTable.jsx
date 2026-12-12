@@ -1,8 +1,8 @@
-import React, { useMemo, useState } from 'react';
-import { ClipboardEdit, Package, Search } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ClipboardEdit, Package, Search, X } from 'lucide-react';
 import { ManualReview } from './ManualReview.jsx';
 import { SaleSettings } from './SaleSettings.jsx';
-import { Pager, dateTime, productName } from './format.jsx';
+import { Pager, dateTime, productName, soles } from './format.jsx';
 import { DOSAGE_FORM_LABELS } from './catalog-proposals-client.js';
 import { ResponsiveTable } from '../design/ResponsiveTable.jsx';
 import { StatusBadge } from '../design/StatusBadge.jsx';
@@ -35,11 +35,16 @@ function stockTone(item) {
  * - Gráfico G-04 de salud del stock, tabla adaptable a tarjetas en celular, ilustración SVG por forma,
  *   desglose fraccionado visible («23 cajas + 7 tabletas»), chips de nivel y «Por completar».
  */
-export function InventoryTable({ items, pharmacyId = null, client, busy, canWrite, onSave, onSettingsUpdated }) {
+export function InventoryTable({ items, pharmacyId = null, client, busy, canWrite, canReadMovements = false, onSave, onSettingsUpdated }) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('todos');
   const [page, setPage] = useState(0);
   const [detail, setDetail] = useState(null);
+  const [movements, setMovements] = useState(null);
+  const [movementsError, setMovementsError] = useState(false);
+  const [minimumUnitPrice, setMinimumUnitPrice] = useState(null);
+  const detailRef = useRef(null);
+  const returnFocusRef = useRef(null);
   const [review, setReview] = useState(null);
 
   const healthChart = useMemo(() => mapInventoryHealth(items, lowStockLimit), [items]);
@@ -51,6 +56,59 @@ export function InventoryTable({ items, pharmacyId = null, client, busy, canWrit
   const current = Math.min(page, pages - 1);
   const visible = matches.slice(current * pageSize, (current + 1) * pageSize);
 
+  function openDetail(item, trigger) {
+    returnFocusRef.current = trigger;
+    setDetail(item);
+  }
+
+  function closeDetail() {
+    setDetail(null);
+    returnFocusRef.current?.focus();
+  }
+
+  useEffect(() => {
+    if (!detail) return undefined;
+    detailRef.current?.focus();
+    const onKeyDown = event => {
+      if (event.key === 'Escape') { event.preventDefault(); closeDetail(); }
+      if (event.key !== 'Tab' || !detailRef.current) return;
+      const focusable = [...detailRef.current.querySelectorAll('button:not([disabled]), a[href], input:not([disabled])')];
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === detailRef.current)) {
+        event.preventDefault(); last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault(); first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [detail]);
+
+  useEffect(() => {
+    if (!detail || !canReadMovements || !pharmacyId || typeof client?.movements !== 'function') {
+      setMovements(null);
+      return undefined;
+    }
+    let active = true;
+    setMovements(null); setMovementsError(false);
+    client.movements(pharmacyId).then(rows => {
+      if (active) setMovements(rows.filter(row => row.medicamento_id === detail.medicamentoId || row.medicamentoId === detail.medicamentoId || row.nombre === detail.nombre).slice(0, 5));
+    }).catch(() => { if (active) setMovementsError(true); });
+    return () => { active = false; };
+  }, [detail, canReadMovements, pharmacyId, client]);
+
+  useEffect(() => {
+    if (!detail || !pharmacyId || typeof client?.saleSettings !== 'function') return undefined;
+    let active = true;
+    setMinimumUnitPrice(null);
+    client.saleSettings(pharmacyId).then(settings => {
+      if (active) setMinimumUnitPrice(settings.precioMinimoUnidad);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [detail, pharmacyId, client]);
+
   const columns = [
     {
       key: 'producto',
@@ -59,23 +117,21 @@ export function InventoryTable({ items, pharmacyId = null, client, busy, canWrit
         <div className="inv-product-cell">
           <DosageFormIllustration form={item.formaFarmaceutica} size={34} className="inv-product-cell__art" />
           <div>
-            <strong>{productName(item.nombre)}</strong>
+            <button type="button" className="inv-product-link" onClick={event => openDetail(item, event.currentTarget)}>
+              <strong>{productName(item.nombre)}</strong>
+            </button>
             {item.porCompletar && <> <StatusBadge tone="warning" className="status-badge">Por completar</StatusBadge></>}
-            {(item.marca || item.laboratorio) && (
-              <div className="inv-product-cell__meta">{[item.marca, item.laboratorio].filter(Boolean).join(' · ')}</div>
-            )}
+            <div className="inv-product-cell__meta">{[item.concentracion, item.presentacion, item.laboratorio].filter(Boolean).join(' · ')}</div>
           </div>
         </div>
       ),
     },
-    { key: 'concentracion', label: 'Concentración', render: item => item.concentracion || '—' },
-    { key: 'presentacion', label: 'Presentación', render: item => item.presentacion || '—' },
     {
       key: 'precio',
-      label: 'Precio',
+      label: 'Se vende por',
       render: item => (
         <div className="inv-price-cell">
-          <strong>S/ {Number(item.precioReferencial).toFixed(2)}</strong>
+          <strong>{item.etiquetas?.envase ?? 'Caja'}: S/ {Number(item.precioReferencial).toFixed(2)}</strong>
           {item.precioFraccion !== null && item.precioFraccion !== undefined && (
             <small>{item.etiquetas?.fraccion ?? 'Fracción'} x{item.unidadesPorFraccion}: S/ {Number(item.precioFraccion).toFixed(2)}</small>
           )}
@@ -90,34 +146,23 @@ export function InventoryTable({ items, pharmacyId = null, client, busy, canWrit
         </div>
       ),
     },
-    { key: 'fisico', label: 'Físico', render: item => item.stockFisicoTexto ?? item.cantidadFisica },
-    { key: 'comprometido', label: 'Comprometido', render: item => item.stockComprometidoTexto ?? item.cantidadComprometida },
     {
       key: 'disponible',
-      label: 'Disponible',
-      render: item => {
-        const badge = stockTone(item);
-        return (
-          <div className="inv-stock-cell">
-            <span>{item.stockDisponibleTexto ?? available(item)}</span>
-            <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>
-          </div>
-        );
-      },
+      label: 'Stock disponible',
+      render: item => <div className="inv-stock-cell"><strong>{item.stockDisponibleTexto ?? available(item)}</strong><small>{item.stockComprometidoTexto ?? item.cantidadComprometida} reservadas</small></div>,
     },
-    { key: 'revision', label: 'Última revisión', render: item => dateTime(item.ultimaRevision) },
+    { key: 'estado', label: 'Estado', render: item => <StatusBadge tone={stockTone(item).tone}>{stockTone(item).label}</StatusBadge> },
     {
-      key: 'detalle',
-      label: 'Detalle',
+      key: 'accion',
+      label: 'Acción',
       render: item => (
         <button
           type="button"
           className="secondary-button"
-          aria-expanded={detail === item.id}
-          aria-label={`Ver ${productName(item.nombre)} ${item.concentracion}`}
-          onClick={() => setDetail(open => (open === item.id ? null : item.id))}
+          aria-label={`Ver detalle de ${productName(item.nombre)} ${item.concentracion}`}
+          onClick={event => openDetail(item, event.currentTarget)}
         >
-          {detail === item.id ? 'Cerrar' : 'Ver'}
+          Ver detalle
         </button>
       ),
     },
@@ -199,36 +244,7 @@ export function InventoryTable({ items, pharmacyId = null, client, busy, canWrit
             columns={columns}
             rows={visible}
             rowKey={item => item.id}
-            isExpanded={item => detail === item.id}
-            renderDetail={item => (
-              <div className="inv-detail-panel">
-                <dl className="detail-grid">
-                  <div><dt>Producto</dt><dd>{productName(item.nombre)}, {item.concentracion}, {item.presentacion}</dd></div>
-                  {item.formaFarmaceutica && (
-                    <div><dt>Forma farmacéutica</dt><dd>{DOSAGE_FORM_LABELS[item.formaFarmaceutica] ?? item.formaFarmaceutica}</dd></div>
-                  )}
-                  {item.laboratorio && <div><dt>Laboratorio</dt><dd>{item.laboratorio}</dd></div>}
-                  {item.marca && <div><dt>Marca</dt><dd>{item.marca}</dd></div>}
-                  <div><dt>Condición de venta</dt><dd>{item.clasificacion}</dd></div>
-                  {item.porCompletar && (
-                    <div><dt>Estado en búsqueda</dt><dd>Por completar (sin principio activo; no aparece en búsqueda pública hasta completarlo)</dd></div>
-                  )}
-                  <div>
-                    <dt>Disponible para reservar</dt>
-                    <dd>{item.stockDisponibleTexto ?? available(item)} ({item.stockFisicoTexto ?? `${item.cantidadFisica} físicas`} menos {item.stockComprometidoTexto ?? `${item.cantidadComprometida} comprometidas`})</dd>
-                  </div>
-                  {item.unidadesPorEnvase > 1 && <div><dt>Unidades por envase</dt><dd>{item.unidadesPorEnvase}</dd></div>}
-                  <div><dt>Última revisión</dt><dd>{dateTime(item.ultimaRevision)}</dd></div>
-                </dl>
-                {canWrite && (
-                  <div className="card-actions">
-                    <button type="button" className="secondary-button" onClick={() => setReview({ product: item })}>
-                      Actualizar precio o stock
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
+            className="inv-table-wrap"
           />
 
           {matches.length === 0 && <p className="card-hint">Ningún producto coincide con la búsqueda o el filtro.</p>}
@@ -244,6 +260,39 @@ export function InventoryTable({ items, pharmacyId = null, client, busy, canWrit
           busy={busy}
           onSave={onSave}
         />
+      )}
+      {detail && (
+        <div className="inv-detail-overlay" onMouseDown={event => { if (event.target === event.currentTarget) closeDetail(); }}>
+          <aside ref={detailRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="inv-detail-title" className="inv-detail-drawer">
+            <div className="inv-detail-drawer__head">
+              <h2 id="inv-detail-title">{productName(detail.nombre)}</h2>
+              <button type="button" className="secondary-button" aria-label="Cerrar detalle" onClick={closeDetail}><X size={18} aria-hidden="true" /></button>
+            </div>
+            <p className="card-hint">{[detail.concentracion, detail.presentacion, detail.laboratorio].filter(Boolean).join(' · ')}</p>
+            {detail.porCompletar && <StatusBadge tone="warning">Por completar</StatusBadge>}
+            <dl className="detail-grid">
+              {detail.formaFarmaceutica && <div><dt>Forma farmacéutica</dt><dd>{DOSAGE_FORM_LABELS[detail.formaFarmaceutica] ?? detail.formaFarmaceutica}</dd></div>}
+              {detail.marca && <div><dt>Marca</dt><dd>{detail.marca}</dd></div>}
+              <div><dt>Condición de venta</dt><dd>{detail.clasificacion}</dd></div>
+              <div><dt>Stock físico</dt><dd>{detail.stockFisicoTexto ?? detail.cantidadFisica}</dd></div>
+              <div><dt>Stock comprometido</dt><dd>{detail.stockComprometidoTexto ?? detail.cantidadComprometida}</dd></div>
+              <div><dt>Stock disponible</dt><dd>{detail.stockDisponibleTexto ?? available(detail)}</dd></div>
+              <div><dt>Precio por {detail.etiquetas?.envase ?? 'envase'}</dt><dd>S/ {Number(detail.precioReferencial).toFixed(2)}</dd></div>
+              {detail.precioFraccion != null && <div><dt>Precio por {detail.etiquetas?.fraccion ?? 'fracción'}</dt><dd>S/ {Number(detail.precioFraccion).toFixed(2)}</dd></div>}
+              {detail.precioUnidad != null && <div><dt>Precio por {detail.etiquetas?.unidad ?? 'unidad'}</dt><dd>S/ {Number(detail.precioUnidad).toFixed(2)} {detail.unidadPublicada === false && '(Bajo mínimo, no publicada)'}</dd></div>}
+              {detail.precioUnidad != null && <div><dt>Mínimo por unidad</dt><dd>{minimumUnitPrice == null ? '—' : `S/ ${Number(minimumUnitPrice).toFixed(2)}`}</dd></div>}
+              {detail.unidadesPorEnvase > 1 && <div><dt>Unidades por envase</dt><dd>{detail.unidadesPorEnvase}</dd></div>}
+              <div><dt>Última revisión</dt><dd>{dateTime(detail.ultimaRevision)}</dd></div>
+            </dl>
+            <h3>Últimos movimientos</h3>
+            {!canReadMovements ? <p className="card-hint">No tienes permiso para ver movimientos.</p>
+              : movementsError ? <p role="alert">No se pudieron cargar los movimientos.</p>
+                : movements === null ? <p role="status">Cargando movimientos…</p>
+                  : movements.length === 0 ? <p className="card-hint">Sin movimientos recientes.</p>
+                    : <ul className="inv-detail-movements">{movements.map(row => <li key={row.id}><strong>{dateTime(row.occurred_at)}</strong><span>{row.motivo}</span><span>{row.cantidad_antes ?? '—'} → {row.cantidad_despues} · {soles(row.precio_antes_centavos)} → {soles(row.precio_despues_centavos)}</span></li>)}</ul>}
+            {canWrite && <button type="button" className="secondary-button" onClick={() => { setReview({ product: detail }); closeDetail(); }}>Editar</button>}
+          </aside>
+        </div>
       )}
     </section>
   );
