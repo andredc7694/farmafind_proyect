@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
 import { DOSAGE_FORM_LABELS, formatTitleCase } from './catalog-proposals-client.js';
+import { ResponsiveTable } from '../design/ResponsiveTable.jsx';
+import { StatusBadge } from '../design/StatusBadge.jsx';
+import { Pager } from './format.jsx';
 
 const pageSize = 50;
 const detailStep = 20;
@@ -12,6 +15,7 @@ export function rowStatus(row) {
   return 'error';
 }
 const statusLabel = { listo: 'Listos', pendiente: 'Pendientes de catálogo', revisar: 'Por revisar', error: 'Errores' };
+const statusTone = { listo: 'success', pendiente: 'warning', revisar: 'warning', error: 'danger' };
 
 /** Avisos agrupados por tipo; los pendientes de catálogo no son un aviso por fila (se ven con su filtro). */
 export function groupIncidents(incidents) {
@@ -27,18 +31,29 @@ export function groupIncidents(incidents) {
 
 function IncidentGroup({ group }) {
   const [shown, setShown] = useState(detailStep);
-  return <details open={group.items.length <= 5}>
-    <summary><strong>{group.title}</strong>: {group.items.length} {group.items.length === 1 ? 'fila' : 'filas'}. {group.action}. <span>Ver detalle</span></summary>
-    <ol>{group.items.slice(0, shown).map((item, index) => <li key={`${item.line}-${index}`}>
-      <strong>Fila {item.line}, columna {item.column}, campo {item.field}: {item.title}</strong>. {item.cause}.
-      {' '}{item.action}. Código {item.supportCode}.
-    </li>)}</ol>
-    {group.items.length > shown && <button type="button" onClick={() => setShown(current => current + detailStep)}>
-      Ver más ({group.items.length - shown} restantes)</button>}
-  </details>;
+  return (
+    <details className="surface-card" open={group.items.length <= 5}>
+      <summary>
+        <strong>{group.title}</strong>: {group.items.length} {group.items.length === 1 ? 'fila' : 'filas'}. {group.action}. <span>Ver detalle</span>
+      </summary>
+      <ol>
+        {group.items.slice(0, shown).map((item, index) => (
+          <li key={`${item.line}-${index}`}>
+            <strong>Fila {item.line}, columna {item.column}, campo {item.field}: {item.title}</strong>. {item.cause}.
+            {' '}{item.action}. Código {item.supportCode}.
+          </li>
+        ))}
+      </ol>
+      {group.items.length > shown && (
+        <button type="button" className="secondary-button" onClick={() => setShown(current => current + detailStep)}>
+          Ver más ({group.items.length - shown} restantes)
+        </button>
+      )}
+    </details>
+  );
 }
 
-/** Resumen, luego tabla con filtros y al final los avisos agrupados: nunca una lista de cientos de líneas. */
+/** Resumen, luego tabla responsiva con filtros y al final los avisos agrupados. */
 export function PreviewResults({ preview }) {
   const [filter, setFilter] = useState('todos');
   const [page, setPage] = useState(0);
@@ -50,36 +65,73 @@ export function PreviewResults({ preview }) {
   const groups = groupIncidents(preview.incidencias ?? []);
   const choose = value => { setFilter(value); setPage(0); };
 
-  return <>
-    <section aria-label="Resumen de la vista previa">
-      <p role="status">{preview.filas.length} filas en total · {counts.listo} listas · {counts.pendiente} pendientes de catálogo · {counts.revisar} por revisar · {counts.error} con errores.</p>
-    </section>
-    <div role="group" aria-label="Filtrar productos">
-      <button type="button" aria-pressed={filter === 'todos'} onClick={() => choose('todos')}>Todos ({preview.filas.length})</button>
-      {Object.keys(statusLabel).map(key => <button key={key} type="button" aria-pressed={filter === key} disabled={counts[key] === 0}
-        onClick={() => choose(key)}>{statusLabel[key]} ({counts[key]})</button>)}
+  const columns = [
+    { key: 'line', label: 'Fila', render: row => row.line },
+    { key: 'nombre', label: 'Producto', render: row => row.producto?.nombre ?? '—' },
+    { key: 'concentracion', label: 'Concentración', render: row => row.producto?.concentracion ?? '—' },
+    { key: 'presentacion', label: 'Presentación', render: row => row.producto?.presentacion ?? '—' },
+    {
+      key: 'forma',
+      label: 'Forma / Lab / Marca',
+      render: row => [
+        row.producto?.formaFarmaceutica ? (DOSAGE_FORM_LABELS[row.producto.formaFarmaceutica] ?? row.producto.formaFarmaceutica) : '',
+        formatTitleCase(row.producto?.laboratorio),
+        formatTitleCase(row.producto?.marca),
+      ].filter(Boolean).join(' · ') || '—',
+    },
+    { key: 'precio', label: 'Precio', render: row => (row.priceCents === null || row.priceCents === undefined ? '—' : `S/ ${(row.priceCents / 100).toFixed(2)}`) },
+    { key: 'stock', label: 'Stock', render: row => row.physicalQuantity ?? '—' },
+    {
+      key: 'estado',
+      label: 'Estado',
+      render: row => {
+        const key = rowStatus(row);
+        const text = row.errorCode === null ? 'Listo'
+          : key === 'pendiente' ? 'Pendiente de catálogo'
+          : row.incidents?.length ? `${row.incidents.find(item => item.code !== 'REFERENCIA_NO_CONCILIADA')?.title ?? row.incidents[0].title} (${row.errorCode})`
+          : row.errorCode;
+        return <StatusBadge tone={statusTone[key]}>{text}</StatusBadge>;
+      },
+    },
+  ];
+
+  return (
+    <div className="page-stack">
+      <section aria-label="Resumen de la vista previa" className="surface-card">
+        <p role="status">
+          {preview.filas.length} filas en total · {counts.listo} listas · {counts.pendiente} pendientes de catálogo · {counts.revisar} por revisar · {counts.error} con errores.
+        </p>
+      </section>
+      <div role="group" aria-label="Filtrar productos" className="panel-pill-group">
+        <button type="button" className="secondary-button" aria-pressed={filter === 'todos'} onClick={() => choose('todos')}>
+          Todos ({preview.filas.length})
+        </button>
+        {Object.keys(statusLabel).map(key => (
+          <button
+            key={key}
+            type="button"
+            className="secondary-button"
+            aria-pressed={filter === key}
+            disabled={counts[key] === 0}
+            onClick={() => choose(key)}
+          >
+            {statusLabel[key]} ({counts[key]})
+          </button>
+        ))}
+      </div>
+      <ResponsiveTable
+        caption="Productos del archivo"
+        columns={columns}
+        rows={rows.slice(current * pageSize, (current + 1) * pageSize)}
+        rowKey={row => row.line}
+      />
+      <Pager label="Páginas de productos" page={current} pages={pages} onPage={setPage} />
+      {groups.length > 0 && (
+        <section aria-label="Incidencias de importación" className="page-stack">
+          <h4>Avisos agrupados por tipo</h4>
+          {groups.map(group => <IncidentGroup key={group.key} group={group} />)}
+        </section>
+      )}
     </div>
-    <div className="table-scroll"><table>
-      <caption>Productos del archivo</caption>
-      <thead><tr><th>Fila</th><th>Producto</th><th>Concentración</th><th>Presentación</th><th>Forma / Lab / Marca</th><th>Precio</th><th>Stock</th><th>Estado</th></tr></thead>
-      <tbody>{rows.slice(current * pageSize, (current + 1) * pageSize).map(row => <tr key={row.line}>
-        <td>{row.line}</td><td>{row.producto?.nombre ?? '—'}</td><td>{row.producto?.concentracion ?? '—'}</td><td>{row.producto?.presentacion ?? '—'}</td>
-        <td>{[row.producto?.formaFarmaceutica ? (DOSAGE_FORM_LABELS[row.producto.formaFarmaceutica] ?? row.producto.formaFarmaceutica) : '',
-          formatTitleCase(row.producto?.laboratorio), formatTitleCase(row.producto?.marca)].filter(Boolean).join(' · ') || '—'}</td>
-        <td>{row.priceCents === null || row.priceCents === undefined ? '—' : `S/ ${(row.priceCents / 100).toFixed(2)}`}</td>
-        <td>{row.physicalQuantity ?? '—'}</td>
-        <td>{row.errorCode === null ? 'Listo' : rowStatus(row) === 'pendiente' ? 'Pendiente de catálogo'
-          : row.incidents?.length ? `${row.incidents.find(item => item.code !== 'REFERENCIA_NO_CONCILIADA')?.title ?? row.incidents[0].title} (${row.errorCode})` : row.errorCode}</td>
-      </tr>)}</tbody>
-    </table></div>
-    {pages > 1 && <nav aria-label="Páginas de productos">
-      <button type="button" disabled={current === 0} onClick={() => setPage(current - 1)}>Anterior</button>
-      <span> Página {current + 1} de {pages} </span>
-      <button type="button" disabled={current >= pages - 1} onClick={() => setPage(current + 1)}>Siguiente</button>
-    </nav>}
-    {groups.length > 0 && <section aria-label="Incidencias de importación">
-      <h4>Avisos agrupados por tipo</h4>
-      {groups.map(group => <IncidentGroup key={group.key} group={group} />)}
-    </section>}
-  </>;
+  );
 }

@@ -314,6 +314,9 @@
   vertical-align: top;
 }
 .data-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   background: var(--surface-soft);
   color: var(--ink-muted);
   font-size: var(--text-xs);
@@ -324,7 +327,7 @@
 .data-table tbody tr:hover { background: var(--surface-soft); }
 .ff-align-right { text-align: right; }
 
-@media (max-width: 767px) {
+@media (max-width: 1099px) {
   .ff-table-wrap { border: 0; background: transparent; overflow-x: visible; }
   .ff-responsive-table,
   .ff-responsive-table tbody,

@@ -1,8 +1,11 @@
 import React, { useEffect, useState } from 'react';
+import { SlidersHorizontal } from 'lucide-react';
+import { StatusNotice } from '../design/Primitives.jsx';
 
-/** Spec 036: configuración del precio mínimo por unidad (tabletas y cápsulas) de la farmacia. */
+/** Spec 036 / Spec 037 (Fase 4 · T029): configuración del precio mínimo por unidad (tabletas y cápsulas). */
 export function SaleSettings({ pharmacyId, client, busy = false, onUpdated }) {
   const [value, setValue] = useState('2.50');
+  const [savedValue, setSavedValue] = useState('2.50');
   const [isDefault, setIsDefault] = useState(true);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -20,6 +23,7 @@ export function SaleSettings({ pharmacyId, client, busy = false, onUpdated }) {
       .then(cfg => {
         if (!active) return;
         setValue(Number(cfg.precioMinimoUnidad ?? 2.5).toFixed(2));
+        setSavedValue(Number(cfg.precioMinimoUnidad ?? 2.5).toFixed(2));
         setIsDefault(Boolean(cfg.esDefecto));
       })
       .catch(() => { if (active) setError('No se pudo cargar el mínimo por unidad.'); })
@@ -40,6 +44,7 @@ export function SaleSettings({ pharmacyId, client, busy = false, onUpdated }) {
     try {
       const saved = await client.saveSaleSettings(pharmacyId, Number(numeric.toFixed(2)));
       setValue(Number(saved.precioMinimoUnidad).toFixed(2));
+      setSavedValue(Number(saved.precioMinimoUnidad).toFixed(2));
       setIsDefault(Boolean(saved.esDefecto));
       setStatus(`Mínimo por unidad guardado: S/ ${Number(saved.precioMinimoUnidad).toFixed(2)}.`);
       onUpdated?.(saved);
@@ -50,15 +55,31 @@ export function SaleSettings({ pharmacyId, client, busy = false, onUpdated }) {
     }
   }
 
-  return <form className="surface-card" onSubmit={submit} aria-label="Precio mínimo por unidad">
-    <h4>Precio mínimo por unidad (tabletas y cápsulas)</h4>
-    <p>Si una tableta o cápsula tiene un precio menor a este mínimo, se guarda en tu inventario pero no se publica ni se reserva por unidad.</p>
-    <label htmlFor="sale-min-unit-price">Mínimo por unidad (S/)</label>
-    <input id="sale-min-unit-price" type="number" min="0" max="100000" step="0.01" required
-      disabled={loading || saving || busy} value={value} onChange={event => setValue(event.target.value)} />
-    <button type="submit" disabled={loading || saving || busy}>{saving ? 'Guardando…' : 'Guardar mínimo'}</button>
-    {isDefault && !loading && <p><small>Valor por defecto del sistema (S/ 2.50).</small></p>}
-    {status && <p role="status">{status}</p>}
-    {error && <p role="alert">{error}</p>}
-  </form>;
+  return (
+    <form className="surface-card panel-section-card stacked-form" onSubmit={submit} aria-label="Precio mínimo por unidad">
+      <div className="form-pattern-layout"><div className="form-pattern-aside"><SlidersHorizontal size={24} strokeWidth={2} aria-hidden="true" /><h3>Precio mínimo por unidad</h3><p>Define el límite de publicación y reserva de tabletas y cápsulas.</p></div><div className="form-pattern-fields">
+      <p className="card-hint">Si una tableta o cápsula tiene un precio menor a este mínimo, se guarda en tu inventario pero no se publica ni se reserva por unidad.</p>
+      <div className="form-field">
+        <label htmlFor="sale-min-unit-price">Mínimo por unidad (S/)</label>
+        <div className="input-with-action">
+          <input
+            id="sale-min-unit-price"
+            type="number"
+            min="0"
+            max="100000"
+            step="0.01"
+            required
+            disabled={loading || saving || busy}
+            value={value}
+            onChange={event => setValue(event.target.value)}
+          />
+        </div>
+        {isDefault && !loading && <p className="field-hint"><small>Valor por defecto del sistema (S/ 2.50).</small></p>}
+      </div>
+      {value !== savedValue && <div className="unsaved-bar"><strong>Tienes cambios sin guardar</strong><div><button type="button" className="secondary-button" onClick={() => setValue(savedValue)}>Descartar</button><button type="submit" disabled={loading || saving || busy}>{saving ? 'Guardando…' : 'Guardar cambios'}</button></div></div>}
+      {status && <StatusNotice kind="ok">{status}</StatusNotice>}
+      {error && <StatusNotice kind="error">{error}</StatusNotice>}
+      </div></div>
+    </form>
+  );
 }

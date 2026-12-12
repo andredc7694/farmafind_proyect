@@ -49,3 +49,7 @@
   - **Opción 2 en Fase 4 (previa verificación por rol)**: verificar en código que `/farmacias/panel` cubre exactamente las mismas acciones y permisos que `/inventory`, `/ubicacion` y la administración de personal en `/identity` para `DUENO`, `ADMINISTRADOR` y `TRABAJADOR` (con sus delegaciones); si algún rol perdiera acceso o acción, detenerse y avisar antes de cambiar nada.
   - Ejecutar **Fase 4 (`T026`–`T034` — panel de farmacia)** con PR + CI verde (sin merge) y copia local aislada con datos suficientes para ver los gráficos.
 - **Sin despliegue a producción**.
+
+## Aprobación de Fase 4 (`T034`) · 2026-12-12
+
+- **Aprobada por Andre el 2026-12-12** tras revisar la Fase 4b con todas sus correcciones. La aprobación cubre la Fase 4 completa y autoriza el merge commit del PR #59, el fast-forward de la carpeta principal y el cierre de la copia aislada.

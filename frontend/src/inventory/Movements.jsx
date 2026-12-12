@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
+import { ArrowLeftRight } from 'lucide-react';
 import { Pager, dateTime, productName, soles } from './format.jsx';
+import { ResponsiveTable } from '../design/ResponsiveTable.jsx';
+import { EmptyState } from '../design/Primitives.jsx';
 
 const pageSize = 25;
 const knownReasons = {
@@ -12,25 +15,47 @@ export function reasonLabel(reason) {
   return knownReasons[reason] ?? `Revisión manual: ${reason}`;
 }
 
+/** Spec 037 (Fase 4 · T031): movimientos recientes en tabla adaptable a tarjetas en celular. */
 export function Movements({ items }) {
   const [page, setPage] = useState(0);
   const pages = Math.max(1, Math.ceil(items.length / pageSize));
   const current = Math.min(page, pages - 1);
-  return <section aria-labelledby="movements-title">
-    <h2 id="movements-title">Movimientos recientes</h2>
-    {items.length === 0 ? <p role="status">Sin movimientos registrados.</p> : <>
-      <div className="table-scroll"><table className="data-table">
-        <caption>Cambios de precio y stock, del más nuevo al más antiguo</caption>
-        <thead><tr><th>Fecha</th><th>Producto</th><th>Motivo</th><th>Stock</th><th>Precio</th></tr></thead>
-        <tbody>{items.slice(current * pageSize, (current + 1) * pageSize).map(item => <tr key={item.id}>
-          <td>{item.occurred_at ? dateTime(item.occurred_at) : '—'}</td>
-          <td>{productName(item.nombre)}{item.concentracion ? `, ${item.concentracion}` : ''}</td>
-          <td>{reasonLabel(item.motivo)}</td>
-          <td>{item.cantidad_antes ?? '—'} → {item.cantidad_despues}</td>
-          <td>{soles(item.precio_antes_centavos)} → {soles(item.precio_despues_centavos)}</td>
-        </tr>)}</tbody>
-      </table></div>
-      <Pager label="Páginas de movimientos" page={current} pages={pages} onPage={setPage} />
-    </>}
-  </section>;
+
+  const columns = [
+    { key: 'fecha', label: 'Fecha', render: item => (item.occurred_at ? dateTime(item.occurred_at) : '—') },
+    {
+      key: 'producto',
+      label: 'Producto',
+      render: item => `${productName(item.nombre)}${item.concentracion ? `, ${item.concentracion}` : ''}`,
+    },
+    { key: 'motivo', label: 'Motivo', render: item => reasonLabel(item.motivo) },
+    { key: 'stock', label: 'Stock', render: item => `${item.cantidad_antes ?? '—'} → ${item.cantidad_despues}` },
+    { key: 'precio', label: 'Precio', render: item => `${soles(item.precio_antes_centavos)} → ${soles(item.precio_despues_centavos)}` },
+  ];
+
+  return (
+    <section className="page-stack" aria-labelledby="movements-title">
+      <div className="section-title-row">
+        <ArrowLeftRight size={20} strokeWidth={2} aria-hidden="true" />
+        <h2 id="movements-title">Movimientos recientes</h2>
+      </div>
+      {items.length === 0 ? (
+        <div role="status">
+          <EmptyState title="Sin movimientos registrados.">
+            Los cambios de stock y precio por revisiones, importaciones o entregas aparecerán aquí.
+          </EmptyState>
+        </div>
+      ) : (
+        <>
+          <ResponsiveTable
+            caption="Cambios de precio y stock, del más nuevo al más antiguo"
+            columns={columns}
+            rows={items.slice(current * pageSize, (current + 1) * pageSize)}
+            rowKey={item => item.id}
+          />
+          <Pager label="Páginas de movimientos" page={current} pages={pages} onPage={setPage} />
+        </>
+      )}
+    </section>
+  );
 }

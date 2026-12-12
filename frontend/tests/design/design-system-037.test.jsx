@@ -135,6 +135,26 @@ describe('Spec 037 Fase 1 — Sistema de diseño Arctic Cyan, componentes, gráf
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
+  it('ConfirmDialog respeta open y permite volver, Escape y clic fuera', () => {
+    const onCancel = vi.fn();
+    const onConfirm = vi.fn();
+    const view = open => <ConfirmDialog open={open} title="Cancelar solicitud" onCancel={onCancel} onConfirm={onConfirm}>La solicitud dejará de estar en trámite.</ConfirmDialog>;
+    const { rerender } = render(view(false));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    rerender(view(true));
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.getAttribute('aria-describedby')).toBeTruthy();
+    fireEvent.click(dialog);
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    fireEvent(dialog, new Event('cancel', { bubbles: true, cancelable: true }));
+    expect(onCancel).toHaveBeenCalledTimes(2);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Volver' }));
+    expect(onCancel).toHaveBeenCalledTimes(3);
+    rerender(view(false));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
   it('SidebarLayout colapsa en escritorio, abre cajón móvil y Escape cierra devolviendo el foco', async () => {
     const onSelect = vi.fn();
     render(

@@ -5,6 +5,13 @@ import { createPharmacyApplicationClient } from './application-client.js';
 import { ConfirmDialog, EmptyState } from '../design/Primitives.jsx';
 import { StatusBadge } from '../design/StatusBadge.jsx';
 import { SkeletonCard } from '../design/Skeleton.jsx';
+import { Stepper } from '../design/Stepper.jsx';
+
+const APPLICATION_STEPS = [
+  { id: 'datos', label: 'Completa tus datos', description: 'Nombre, contacto y dirección' },
+  { id: 'borrador', label: 'Guarda el borrador', description: 'Revisa antes de enviar' },
+  { id: 'revision', label: 'Envía a revisión', description: 'Activación por FarmaFind' },
+];
 import {
   AYACUCHO_PROVINCES, HUAMANGA_DISTRICT_NAMES, PERU_DEPARTMENTS,
   isAyacuchoDepartment, isHuamangaProvince, matchAddressOption, normalizeAddressForForm,
@@ -125,6 +132,9 @@ export function PharmacyApplication() {
 
   const useProvinceSelect = isAyacuchoDepartment(form.departamento);
   const useDistrictSelect = isHuamangaProvince(form.departamento, form.provincia);
+  const appStep = items.some(item => ['PENDIENTE', 'EN_REVISION', 'APROBADA'].includes(item.estado))
+    ? 2
+    : (items.some(item => ['BORRADOR', 'OBSERVADA'].includes(item.estado)) && !editing ? 1 : 0);
 
   return (
     <main className="page-stack">
@@ -133,6 +143,8 @@ export function PharmacyApplication() {
         <h1>Registrar mi farmacia</h1>
         <p>Guardar o enviar una solicitud no activa la farmacia hasta que FarmaFind la revise y apruebe.</p>
       </header>
+
+      <Stepper steps={APPLICATION_STEPS} currentStep={appStep} ariaLabel="Pasos para registrar tu farmacia" />
 
       {message && (
         <p className={messageKind === 'error' ? 'notice-error' : 'notice-ok'} role={messageKind === 'error' ? 'alert' : 'status'}>
@@ -342,6 +354,7 @@ export function PharmacyApplication() {
       <ConfirmDialog
         open={Boolean(cancelTarget)}
         title="Cancelar solicitud"
+        description={cancelTarget ? `Si cancelas la solicitud de «${cancelTarget.nombreComercial}», dejará de estar en trámite. Esta acción no se puede deshacer.` : undefined}
         variant="danger"
         confirmLabel="Sí, cancelar solicitud"
         cancelLabel="Volver"
@@ -352,11 +365,7 @@ export function PharmacyApplication() {
           setCancelTarget(null);
           if (target) void action(() => client.cancel(target.id, target.version), 'Solicitud cancelada.');
         }}
-      >
-        {cancelTarget
-          ? `¿Seguro que deseas cancelar la solicitud de «${cancelTarget.nombreComercial}»? Esta acción no se puede deshacer.`
-          : null}
-      </ConfirmDialog>
+      />
     </main>
   );
 }

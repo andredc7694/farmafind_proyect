@@ -45,9 +45,12 @@ describe('Inventario (solo lectura)', () => {
     fireEvent.change(screen.getByLabelText('Buscar por nombre'), { target: { value: 'acido' } });
     expect(container.querySelectorAll('tbody tr')).toHaveLength(1);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Ver Ácido fólico 10 mg' }));
-    expect(screen.getByText('2 (3 físicas menos 1 comprometidas)')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Actualizar precio o stock' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ver detalle de Ácido fólico 10 mg' }));
+    const detail = screen.getByRole('dialog', { name: 'Ácido fólico' });
+    expect(detail.textContent).toContain('Stock físico');
+    expect(detail.textContent).toContain('Stock comprometido');
+    expect(detail.textContent).toContain('Stock disponible');
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
     expect(screen.getByLabelText('Medicamento').value).toBe('med30');
     expect(screen.getByLabelText('Cantidad física revisada').value).toBe('3');
   });

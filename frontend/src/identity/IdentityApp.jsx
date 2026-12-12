@@ -1,9 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, UserCheck } from 'lucide-react';
+import { ArrowRight, Store, UserCheck } from 'lucide-react';
 import { AuthView } from './AuthView.jsx';
 import { PharmacySelector } from './PharmacySelector.jsx';
-import { MembershipAdmin } from './MembershipAdmin.jsx';
-import { StaffAdmin } from './StaffAdmin.jsx';
 import { MyInvitations } from './MyInvitations.jsx';
 import { PasswordReset } from './PasswordReset.jsx';
 import { ForcedPasswordChange } from './ForcedPasswordChange.jsx';
@@ -12,6 +10,7 @@ import { createSessionClient } from './session-client.js';
 import { InventoryView } from '../inventory/InventoryView.jsx';
 import { ReservationsView } from '../reservations/ReservationsView.jsx';
 import { LocationAdmin } from '../geolocation/LocationAdmin.jsx';
+import { panelSections } from '../app/navigation.js';
 
 const identity = createSessionClient();
 
@@ -265,18 +264,30 @@ export function IdentityApp({ inventoryMode = false, reservationsMode = false, l
         <p role="status">No tienes permiso para administrar la ubicación de esta farmacia.</p>
       )}
 
-      {status === 'authenticated' && !securityGate && activePharmacyId && !reservationsMode && !locationMode && (
-        inventoryMode ? (
-          <InventoryView
-            pharmacyId={activePharmacyId}
-            capabilities={pharmacies.find(item => item.pharmacyId === activePharmacyId)?.delegationCodes ?? []}
-          />
-        ) : (
-          <>
-            <MembershipAdmin pharmacyId={activePharmacyId} />
-            <StaffAdmin pharmacyId={activePharmacyId} />
-          </>
-        )
+      {status === 'authenticated' && !securityGate && !inventoryMode && !reservationsMode && !locationMode
+        && (pharmacies.some(item => panelSections(item.delegationCodes ?? []).length > 0) || Boolean(activePharmacyId)) && (
+        <section className="surface-card identity-panel-shortcut" aria-labelledby="identity-panel-link-title">
+          <div className="section-title-row">
+            <Store size={20} strokeWidth={2} aria-hidden="true" />
+            <h2 id="identity-panel-link-title">Gestión de tu farmacia</h2>
+          </div>
+          <p className="card-hint">
+            Administra inventario, importaciones, reservas, ubicación y personal desde un solo lugar.
+          </p>
+          <div className="card-actions">
+            <a className="button-link" href="/farmacias/panel">
+              Ir a mi panel de farmacia
+              <ArrowRight size={16} strokeWidth={2} aria-hidden="true" />
+            </a>
+          </div>
+        </section>
+      )}
+
+      {status === 'authenticated' && !securityGate && activePharmacyId && !reservationsMode && !locationMode && inventoryMode && (
+        <InventoryView
+          pharmacyId={activePharmacyId}
+          capabilities={pharmacies.find(item => item.pharmacyId === activePharmacyId)?.delegationCodes ?? []}
+        />
       )}
     </main>
   );

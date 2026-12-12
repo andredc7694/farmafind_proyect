@@ -1,8 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Check, MapPin, Search } from 'lucide-react';
 import { createLocationAdminClient } from './location-admin-client.js';
 import { createAddressSuggestionClient, createLocationStatusClient } from './my-pharmacy-clients.js';
 import { distanceMessage, distanceWarning, findCityCenter } from './distance-check.js';
 import { PointPicker } from './PointPicker.jsx';
+import { StatusBadge } from '../design/StatusBadge.jsx';
+import { Stepper } from '../design/Stepper.jsx';
 
 const defaultStatusClient = createLocationStatusClient();
 const defaultSuggestionClient = createAddressSuggestionClient();
@@ -32,7 +35,7 @@ function suggestedFromProfile(profile) {
   return { address, city, focus: mapCenter ? { latitude: mapCenter.latitude, longitude: mapCenter.longitude, zoom: 16 } : null };
 }
 
-/** Presentation visibility follows F01 capabilities; every write is reauthorized by F07/RLS. */
+/** Presentation visibility follows F01 capabilities; every write is reauthorized by F07/RLS. Spec 037 (T028): sin banner TEST/DEMO. */
 export function LocationAdmin({ pharmacyId, delegationCodes = [], suggestedProfile = null, client = createLocationAdminClient(), statusClient = defaultStatusClient,
   suggestionClient = defaultSuggestionClient }) {
   const canPropose = delegationCodes.includes('GEO_LOCATION_PROPOSE');
@@ -56,6 +59,8 @@ export function LocationAdmin({ pharmacyId, delegationCodes = [], suggestedProfi
   const [limitNotice, setLimitNotice] = useState('');
   const [lastSubmitted, setLastSubmitted] = useState(null);
   const [editingPending, setEditingPending] = useState(false);
+  const [proposalStep, setProposalStep] = useState(0);
+  const [proposalStarted, setProposalStarted] = useState(false);
   const sending = useRef(false);
   const reverseTurn = useRef(0);
   const userEdited = useRef(false);
@@ -79,8 +84,8 @@ export function LocationAdmin({ pharmacyId, delegationCodes = [], suggestedProfi
     const suggested = suggestedFromProfile(suggestedProfile);
     if (!suggested || (!suggested.address && !suggested.city)) return;
     prefilled.current = true;
-    if (suggested.address) setAddress(current => current === '' ? suggested.address : current);
-    if (suggested.city) setCity(current => current === '' ? suggested.city : current);
+    if (suggested.address) setAddress(current => (current === '' ? suggested.address : current));
+    if (suggested.city) setCity(current => (current === '' ? suggested.city : current));
     if (suggested.focus) setFocus(current => current ?? suggested.focus);
   }, [canPropose, suggestedProfile, pharmacyId]);
   if (!pharmacyId || (!canPropose && !canReview)) return null;
@@ -88,27 +93,26 @@ export function LocationAdmin({ pharmacyId, delegationCodes = [], suggestedProfi
   function setPoint(next, from) {
     setLatitude(String(Number(next.latitude.toFixed(6)))); setLongitude(String(Number(next.longitude.toFixed(6)))); setOrigin(from);
   }
-  async function pickOnMap(next, from) { // clic o arrastre: completa calle y ciudad sin número (FR-014)
+  async function pickOnMap(next, from) {
     setPoint(next, from); setApproximate(false);
     if (from !== 'map' || !insidePeru(next.latitude, next.longitude)) return;
     const turn = ++reverseTurn.current;
     try {
       const found = await suggestionClient.reverse(pharmacyId, { latitud: Number(next.latitude.toFixed(6)), longitud: Number(next.longitude.toFixed(6)) });
-      if (turn !== reverseTurn.current || !found) return; // sin resultado: se deja todo como estaba
+      if (turn !== reverseTurn.current || !found) return;
       if (found.calle) { userEdited.current = true; setAddress(found.calle); }
       if (found.ciudad) { userEdited.current = true; setCity(found.ciudad); }
       if (found.calle || found.ciudad) setApproximate(true);
     } catch { /* sin servicio: el dueño escribe la dirección; no se muestra error */ }
   }
-  function changeCity(value) { // respaldo interno: centra el mapa con zoom de calle sin servicio externo (FR-015, F083-FR-006)
+  function changeCity(value) {
     userEdited.current = true;
     setCity(value);
     const place = findCityCenter(value);
     if (place) setFocus({ latitude: place.latitude, longitude: place.longitude, zoom: 16 });
   }
-  async function searchAddress() { // «Buscar en el mapa» (FR-013): solo al pulsar, nunca letra por letra
+  async function searchAddress() {
     setSearching(true); setSearchMessage('');
-    // F07.2 (D-02 A): con la ciudad en la lista interna, la búsqueda se limita a su zona (~30 km).
     const center = findCityCenter(city);
     setLimitNotice(center ? '' : `No pudimos limitar la búsqueda a «${city.trim()}»: no está en nuestra lista de ciudades.`);
     try {
@@ -153,7 +157,7 @@ export function LocationAdmin({ pharmacyId, delegationCodes = [], suggestedProfi
         fuente: lastSubmitted?.fuente ?? null, referencia: lastSubmitted?.referencia ?? null }
     : lastSubmitted;
   const hasPending = Boolean(pendingSummary);
-  const showProposalForm = canPropose && (!hasPending || editingPending);
+  const showProposalForm = canPropose && proposalStarted && (!hasPending || editingPending);
 
   function startCorrection() {
     if (pendingSummary) {
@@ -169,24 +173,39 @@ export function LocationAdmin({ pharmacyId, delegationCodes = [], suggestedProfi
       }
     }
     setEditingPending(true);
+    setProposalStarted(true);
   }
-  const isProdMode = (() => { try { return import.meta.env?.VITE_APP_MODE === 'production'; } catch { return false; } })();
-  return <section aria-labelledby="location-admin-title">
-    <h2 id="location-admin-title">Dirección y ubicación en el mapa</h2>
-    {!isProdMode && <p className="notice">Operación disponible únicamente en el entorno TEST/DEMO autorizado.</p>}
+  return <section className="page-stack" aria-labelledby="location-admin-title">
+    <div className="section-title-row">
+      <MapPin size={20} strokeWidth={2} aria-hidden="true" />
+      <h2 id="location-admin-title">Dirección y ubicación en el mapa</h2>
+    </div>
     {view && <div className="surface-card location-status" aria-live="polite">
-      <p><strong>Estado: {stateLabel[view.estado] ?? view.estado}</strong></p>
-      {view.publicada ? <p>Publicada: {view.publicada.direccion}{view.publicada.ciudad ? `, ${view.publicada.ciudad}` : ''}.</p>
-        : <p>Tu farmacia aún no aparece en el mapa público; sí aparece en la búsqueda.</p>}
+      <div className="location-status__map" aria-hidden="true"><MapPin size={24}/></div>
+      <div className="location-status__body">
+        <h3>Ubicación publicada</h3>
+        {view.publicada ? <p>{view.publicada.direccion}{view.publicada.ciudad ? `, ${view.publicada.ciudad}` : ''}</p>
+          : <p>Tu farmacia aún no aparece en el mapa público; sí aparece en la búsqueda.</p>}
+        <StatusBadge status={view.estado}>{stateLabel[view.estado] ?? view.estado}</StatusBadge>
+      </div>
+      <ol className="location-status__timeline" aria-label="Estado de la ubicación">
+        <li className="is-done"><Check size={14} aria-hidden="true"/>Propuesta</li>
+        <li className={view.estado === 'EN_REVISION' || view.estado === 'VERIFICADA' ? 'is-done' : ''}><Check size={14} aria-hidden="true"/>En revisión</li>
+        <li className={view.estado === 'VERIFICADA' ? 'is-done' : ''}><Check size={14} aria-hidden="true"/>Publicada</li>
+      </ol>
+      {canPropose && !proposalStarted && <button type="button" className="secondary-button location-status__action" onClick={() => { setProposalStep(0); setProposalStarted(true); }}>Proponer cambio</button>}
       {view.pendiente && <p>En revisión: {view.pendiente.direccion}, {view.pendiente.ciudad}.</p>}
       {view.historial.length > 0 && <details><summary>Historial de cambios</summary>
         <ol className="location-history">{view.historial.map((item, index) => <li key={`${item.fecha}-${index}`}>
           {new Date(item.fecha).toLocaleString('es-PE')} · {actionLabel[item.accion] ?? item.accion} · {item.autor} · {item.direccion}
           {item.motivo ? ` · Motivo: ${item.motivo}` : ''}</li>)}</ol></details>}
     </div>}
-    {status && <p role={statusKind}>{status}</p>}
+    {status && <p className={statusKind === 'alert' ? 'notice-error' : 'notice-ok'} role={statusKind}>{status}</p>}
     {canPropose && hasPending && !editingPending && <div className="surface-card pending-proposal-notice" role="status">
-      <h3>Tu propuesta está en revisión</h3>
+      <div className="panel-card-head">
+        <h3>Tu propuesta está en revisión</h3>
+        <StatusBadge tone="info">En revisión</StatusBadge>
+      </div>
       <p>FarmaFind revisará la dirección y el punto antes de publicarlos. Mientras tanto, tu ubicación publicada no cambia.</p>
       <details className="submitted-details">
         <summary>Ver lo enviado</summary>
@@ -204,7 +223,7 @@ export function LocationAdmin({ pharmacyId, delegationCodes = [], suggestedProfi
     </div>}
     {showProposalForm && <form className="surface-card stacked-form" onSubmit={event => {
       event.preventDefault(); if (outside || !point || !source || alreadySent || sending.current) return;
-      sending.current = true; // F07.2 (FR-001): un segundo clic en el mismo instante no vuelve a enviar
+      sending.current = true;
       const reference = evidence.trim();
       const action = () => client.propose(pharmacyId, {
         direccionPublicable: address.trim(), ciudad: city.trim(), latitud: point.latitude, longitud: point.longitude, fuente: source,
@@ -215,8 +234,10 @@ export function LocationAdmin({ pharmacyId, delegationCodes = [], suggestedProfi
         referencia: reference || null };
       void perform(action).finally(() => { sending.current = false; });
     }}>
-      <h3>Proponer dirección y ubicación</h3>
+      <h3>Proponer cambio de ubicación</h3>
+      <Stepper currentStep={proposalStep} steps={[{label:'Dirección'},{label:'Punto en el mapa'},{label:'Confirmar y enviar'}]} ariaLabel="Pasos para proponer ubicación" />
       <p className="field-hint">Escribe la dirección y la ciudad, búscala en el mapa o marca el punto. FarmaFind lo revisará antes de publicarlo.</p>
+      {proposalStep === 0 && <>
       <div className="form-field">
         <label htmlFor="loc-city">Ciudad o distrito</label>
         <input id="loc-city" name="ciudad" required minLength={2} maxLength={120} value={city} autoComplete="off"
@@ -227,29 +248,42 @@ export function LocationAdmin({ pharmacyId, delegationCodes = [], suggestedProfi
         <div className="input-with-action">
           <input id="loc-address" name="direccionPublicable" required maxLength={240} value={address} autoComplete="off"
             placeholder="Ej.: Jr. 28 de Julio 145" onChange={event => { userEdited.current = true; setAddress(event.target.value); setApproximate(false); }} />
-          <button type="button" onClick={() => void searchAddress()} disabled={!canSearch}>{searching ? 'Buscando…' : 'Buscar en el mapa'}</button>
+          <button type="button" onClick={() => void searchAddress()} disabled={!canSearch}>
+            <Search size={16} strokeWidth={2} aria-hidden="true" />
+            <span>{searching ? 'Buscando…' : 'Buscar en el mapa'}</span>
+          </button>
         </div>
         {approximate && <p className="field-warning" role="status">Ubicación aproximada: completa el número.</p>}
         {searchMessage && <p role="status">{searchMessage}</p>}
         {limitNotice && <p className="field-hint" role="status">{limitNotice}</p>}
         <p className="field-hint">La búsqueda usa datos de © OpenStreetMap (Nominatim) a través de FarmaFind; solo envía la dirección y la ciudad escritas.</p>
       </div>
+      <div className="card-actions"><button type="button" onClick={event => { const form=event.currentTarget.closest('form'); const cityInput=form.querySelector('#loc-city'), addressInput=form.querySelector('#loc-address'); if(cityInput.reportValidity() && addressInput.reportValidity()) setProposalStep(1); }}>Continuar</button></div>
+      </>}
+      {proposalStep === 1 && <>
+      <div className="form-field"><label htmlFor="loc-map-search">Buscar dirección en el mapa</label><div className="input-with-action"><input id="loc-map-search" value={address} onChange={event => setAddress(event.target.value)} placeholder="Buscar dirección" autoComplete="off"/><button type="button" onClick={() => void searchAddress()} disabled={!canSearch}><Search size={16} aria-hidden="true"/>Buscar</button></div></div>
       <PointPicker value={point} focus={focus} onChange={(next, from) => void pickOnMap(next, from)} />
-      {outside && <p role="alert">Ese punto está fuera del Perú. Revisa las coordenadas.</p>}
+      {outside && <p className="notice-error" role="alert">Ese punto está fuera del Perú. Revisa las coordenadas.</p>}
       {source && <p className="field-hint">Fuente: {source}</p>}
       <details className="advanced-options">
-        <summary>Opciones avanzadas: coordenadas</summary>
-        <div className="form-field">
-          <label htmlFor="loc-lat">Latitud</label>
-          <input id="loc-lat" name="latitud" type="number" step="any" min={PERU_BOUNDS.minLatitude} max={PERU_BOUNDS.maxLatitude}
-            value={latitude} onChange={event => { setLatitude(event.target.value); setOrigin('typed'); }} />
-        </div>
-        <div className="form-field">
-          <label htmlFor="loc-lng">Longitud</label>
-          <input id="loc-lng" name="longitud" type="number" step="any" min={PERU_BOUNDS.minLongitude} max={PERU_BOUNDS.maxLongitude}
-            value={longitude} onChange={event => { setLongitude(event.target.value); setOrigin('typed'); }} />
+        <summary>Ingresar coordenadas</summary>
+        <div className="panel-grid-2">
+          <div className="form-field">
+            <label htmlFor="loc-lat">Latitud</label>
+            <input id="loc-lat" name="latitud" type="number" step="any" min={PERU_BOUNDS.minLatitude} max={PERU_BOUNDS.maxLatitude}
+              value={latitude} onChange={event => { setLatitude(event.target.value); setOrigin('typed'); }} />
+          </div>
+          <div className="form-field">
+            <label htmlFor="loc-lng">Longitud</label>
+            <input id="loc-lng" name="longitud" type="number" step="any" min={PERU_BOUNDS.minLongitude} max={PERU_BOUNDS.maxLongitude}
+              value={longitude} onChange={event => { setLongitude(event.target.value); setOrigin('typed'); }} />
+          </div>
         </div>
       </details>
+      <div className="card-actions"><button type="button" className="secondary-button" onClick={() => setProposalStep(0)}>Atrás</button><button type="button" disabled={!point || outside} onClick={() => setProposalStep(2)}>Continuar</button></div>
+      </>}
+      {proposalStep === 2 && <>
+      <dl className="detail-grid"><div><dt>Dirección</dt><dd>{address}, {city}</dd></div><div><dt>Punto en el mapa</dt><dd>{point ? `${point.latitude.toFixed(6)}, ${point.longitude.toFixed(6)}` : 'Pendiente'}</dd></div></dl>
       <div className="form-field">
         <label htmlFor="loc-evidence">Referencia para encontrar la farmacia (opcional)</label>
         <input id="loc-evidence" name="evidenciaReferencia" maxLength={240} placeholder="Ej.: frente a la Plaza Mayor"
@@ -261,10 +295,12 @@ export function LocationAdmin({ pharmacyId, delegationCodes = [], suggestedProfi
       {warning && <p className="field-warning distance-warning" role="status">{distanceMessage(warning)}</p>}
       {alreadySent && <p className="field-hint" role="status">Propuesta enviada; cambia algún dato para enviar otra.</p>}
       <div className="card-actions">
-        <button type="submit" disabled={busy || outside || !point || alreadySent}>Enviar propuesta</button>
+        <button type="button" className="secondary-button" onClick={() => setProposalStep(1)}>Atrás</button><button type="submit" disabled={busy || outside || !point || alreadySent}>Confirmar y enviar</button>
         {hasPending && editingPending && <button type="button" className="secondary-button" onClick={() => setEditingPending(false)}>Cancelar corrección</button>}
       </div>
+      </>}
     </form>}
+    {canPropose && !proposalStarted && !view && <button type="button" className="secondary-button" onClick={() => { setProposalStep(0); setProposalStarted(true); }}>Proponer cambio</button>}
     {canReview && <form className="surface-card stacked-form" onSubmit={event => {
       event.preventDefault(); const data = new FormData(event.currentTarget);
       void perform(() => client.review(pharmacyId, String(data.get('propuestaId')),
@@ -272,13 +308,13 @@ export function LocationAdmin({ pharmacyId, delegationCodes = [], suggestedProfi
           motivo: String(data.get('motivo')) }));
     }}>
       <h3>Revisar propuesta ajena</h3>
-      <label>ID de propuesta <input name="propuestaId" required value={proposalId}
-        onChange={event => setProposalId(event.target.value)} /></label>
-      <label>Decisión <select name="decision"><option value="APROBAR">Aprobar</option>
-        <option value="RECHAZAR">Rechazar</option></select></label>
-      <label><input name="evidenciaConfirmada" type="checkbox" /> Evidencia comprobada</label>
-      <label>Motivo <input name="motivo" maxLength={500} required /></label>
-      <button disabled={busy}>Registrar revisión</button>
+      <div className="form-field"><label>ID de propuesta <input name="propuestaId" required value={proposalId}
+        onChange={event => setProposalId(event.target.value)} /></label></div>
+      <div className="form-field"><label>Decisión <select name="decision"><option value="APROBAR">Aprobar</option>
+        <option value="RECHAZAR">Rechazar</option></select></label></div>
+      <label className="check-field"><input name="evidenciaConfirmada" type="checkbox" /> Evidencia comprobada</label>
+      <div className="form-field"><label>Motivo <input name="motivo" maxLength={500} required /></label></div>
+      <div className="card-actions"><button disabled={busy}>Registrar revisión</button></div>
     </form>}
   </section>;
 }

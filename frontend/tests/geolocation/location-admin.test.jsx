@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { LocationAdmin } from '../../src/geolocation/LocationAdmin.jsx';
 import { createLocationAdminClient } from '../../src/geolocation/location-admin-client.js';
 
@@ -16,7 +16,10 @@ describe('F07 vista administrativa con capacidades F01',()=>{
   });
   it('separa propuesta de revisión y no concede capacidades desde el navegador',()=>{
     const view=render(<LocationAdmin pharmacyId={pharmacy} delegationCodes={['GEO_LOCATION_PROPOSE']} />);
-    expect(screen.getByRole('button',{name:'Enviar propuesta'})).toBeTruthy();
+    expect(screen.getByRole('button',{name:'Proponer cambio'})).toBeTruthy();
+    fireEvent.click(screen.getByRole('button',{name:'Proponer cambio'}));
+    expect(screen.getByRole('list',{name:'Pasos para proponer ubicación'})).toBeTruthy();
+    expect(screen.getByRole('button',{name:'Continuar'})).toBeTruthy();
     expect(screen.queryByRole('button',{name:'Registrar revisión'})).toBeNull();
     view.rerender(<LocationAdmin pharmacyId={pharmacy} delegationCodes={['GEO_LOCATION_REVIEW']} />);
     expect(screen.getByRole('button',{name:'Registrar revisión'})).toBeTruthy();

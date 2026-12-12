@@ -1,8 +1,18 @@
 import React, { useState } from 'react';
+import { FileSpreadsheet, SlidersHorizontal, Upload } from 'lucide-react';
 import { PreviewResults } from './PreviewResults.jsx';
 import { DirectPreviewResults } from './DirectPreviewResults.jsx';
 import { ExclusionConfirm } from './ExclusionConfirm.jsx';
 import { ProposePending } from './ProposePending.jsx';
+import { Stepper } from '../design/Stepper.jsx';
+import { StatusNotice } from '../design/Primitives.jsx';
+
+const IMPORT_STEPS = [
+  { id: 'archivo', label: 'Elegir archivo', description: 'CSV o XLSX' },
+  { id: 'columnas', label: 'Detectar columnas', description: 'Mapeo automático' },
+  { id: 'previa', label: 'Revisar vista previa', description: 'Sin cambios aún' },
+  { id: 'confirmar', label: 'Confirmar', description: 'Guardar stock' },
+];
 
 function makeIdempotencyKey() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -35,9 +45,9 @@ const fields = Object.keys(fieldLabels);
 const optionalFields = Object.keys(optionalFieldLabels);
 
 /**
- * Importación en un paso (F02.1 + F02.2 + Spec 034a):
+ * Importación en un paso (F02.1 + F02.2 + Spec 034a / Spec 037 Fase 4 · T030):
+ * - Stepper de 4 pasos y zona de carga visual.
  * - Solo son obligatorios Producto, Precio y Stock; el resto es opcional.
- * - Muestra claramente qué columna se entendió como qué, con opción de corregir y reutilizar perfiles guardados.
  */
 export function ImportPreview({ pharmacyId = null, onInspect, onProfiles, onSaveProfile, onPreview, onConfirm,
   onDirectPreview, onDirectExecute, directPreview = null, onReset,
@@ -60,8 +70,10 @@ export function ImportPreview({ pharmacyId = null, onInspect, onProfiles, onSave
   const questions = candidate ? candidate.preguntas : [];
   const complete = fields.every(field => mapping[field]);
   const selectionFor = (analysis, item) => ({ sheet: item.sheet, headerRow: item.headerRow, digest: analysis.huella });
-  const compatibleProfiles = candidate ? profiles.filter(profile => profile.version === 1 &&
-    profile.headerDigest === candidate.headerDigest && profile.sheet === candidate.sheet && profile.headerRow === candidate.headerRow) : [];
+  const compatibleProfiles = candidate ? profiles.filter(profile => profile.version === 1
+    && profile.headerDigest === candidate.headerDigest && profile.sheet === candidate.sheet && profile.headerRow === candidate.headerRow) : [];
+
+  const currentStep = activePreview ? 2 : (candidate || inspection ? 1 : 0);
 
   async function runPreview(nextFile, nextMapping, selection) {
     setConfirmExclusions(false);
@@ -90,8 +102,8 @@ export function ImportPreview({ pharmacyId = null, onInspect, onProfiles, onSave
         try { loadedProfiles = await onProfiles(); setProfiles(loadedProfiles); }
         catch { setProfiles([]); }
       }
-      const matchedProfile = loadedProfiles.find(profile => profile.version === 1 &&
-        profile.headerDigest === first.headerDigest && profile.sheet === first.sheet && profile.headerRow === first.headerRow);
+      const matchedProfile = loadedProfiles.find(profile => profile.version === 1
+        && profile.headerDigest === first.headerDigest && profile.sheet === first.sheet && profile.headerRow === first.headerRow);
       const effectiveMapping = matchedProfile ? matchedProfile.mapping : first.mapping;
       setMapping(effectiveMapping);
       if (matchedProfile || first.preguntas.length === 0) {
@@ -118,35 +130,48 @@ export function ImportPreview({ pharmacyId = null, onInspect, onProfiles, onSave
       setProfiles(current => [...current, saved]); setProfileName('');
     } catch (err) { setProfileError(err.message || 'No se pudo guardar el perfil.'); }
   }
-  const columnSelect = (field, label, optional = false) => <label key={field}>{label}
-    <select aria-label={label} value={mapping[field] ?? ''} onChange={event => {
-      const value = event.target.value;
-      setMapping(current => {
-        const next = { ...current };
-        if (optional && !value) delete next[field]; else next[field] = value;
-        return next;
-      });
-    }}>
-      <option value="">{optional ? 'Sin columna' : 'Elegir columna…'}</option>
-      {candidate.headers.map(header => <option key={header} value={header}>{header}</option>)}
-    </select>
-  </label>;
+  const columnSelect = (field, label, optional = false) => (
+    <div key={field} className="form-field">
+      <label>{label}
+        <select aria-label={label} value={mapping[field] ?? ''} onChange={event => {
+          const value = event.target.value;
+          setMapping(current => {
+            const next = { ...current };
+            if (optional && !value) delete next[field]; else next[field] = value;
+            return next;
+          });
+        }}>
+          <option value="">{optional ? 'Sin columna' : 'Elegir columna…'}</option>
+          {candidate.headers.map(header => <option key={header} value={header}>{header}</option>)}
+        </select>
+      </label>
+    </div>
+  );
 
   const detectedSummary = candidate
     ? [...fields, ...optionalFields].filter(field => mapping[field]).map(field => `${allFieldLabels[field]}: ${mapping[field]}`)
     : [];
   const pending = preview ? preview.filas.filter(row => row.errorCode === 'REFERENCIA_NO_CONCILIADA').length : 0;
 
-  return <section aria-labelledby="import-title">
-    <h2 id="import-title">Importar inventario</h2>
-    <p>Elige tu archivo: lo analizamos solos y te mostramos qué columna entendimos como cada dato antes de guardar nada.</p>
-    <label htmlFor="inventory-file">Archivo CSV o XLSX</label>
-    <input id="inventory-file" type="file" accept=".csv,.xlsx" disabled={busy}
-      onChange={event => void choose(event.target.files?.[0] ?? null)} />
-    {working && <p role="status">Analizando el archivo…</p>}
-    {!working && error && <p role="status" className="import-error">{error}</p>}
+  return <section className="page-stack" aria-labelledby="import-title">
+    <div className="section-title-row">
+      <FileSpreadsheet size={20} strokeWidth={2} aria-hidden="true" />
+      <h2 id="import-title">Importar inventario</h2>
+    </div>
+    <p className="card-hint">Elige tu archivo: lo analizamos solos y te mostramos qué columna entendimos como cada dato antes de guardar nada.</p>
+    <Stepper steps={IMPORT_STEPS} currentStep={currentStep} ariaLabel="Pasos de importación" />
 
-    {inspection && !candidate && <p role="alert">No encontramos columnas de inventario en ninguna hoja
+    <div className="surface-card ff-upload-zone">
+      <span className="ff-upload-zone__icon" aria-hidden="true"><Upload size={24} strokeWidth={2} /></span>
+      <label htmlFor="inventory-file" className="ff-upload-zone__label">Archivo CSV o XLSX</label>
+      <p className="field-hint">{file ? `Archivo seleccionado: ${file.name}` : 'Formatos admitidos: .csv y .xlsx'}</p>
+      <input id="inventory-file" type="file" accept=".csv,.xlsx" disabled={busy}
+        onChange={event => void choose(event.target.files?.[0] ?? null)} />
+    </div>
+    {working && <StatusNotice kind="info">Analizando el archivo…</StatusNotice>}
+    {!working && error && <p role="status" className="import-error notice-error">{error}</p>}
+
+    {inspection && !candidate && <p className="notice-error" role="alert">No encontramos columnas de inventario en ninguna hoja
       ({inspection.hojasIgnoradas?.join(', ')}). La hoja debe tener al menos una fila de encabezados con producto (o principio activo),
       precio y stock.</p>}
 
@@ -156,37 +181,48 @@ export function ImportPreview({ pharmacyId = null, onInspect, onProfiles, onSave
         {candidate.origenDeteccion === 'GEMINI_ASISTIDO' && ' · Sugerencia asistida por IA (revisable)'}</p>
     </div>}
 
-    {candidate && questions.length > 0 && !activePreview && <fieldset>
+    {candidate && questions.length > 0 && !activePreview && <fieldset className="surface-card stacked-form">
       <legend>Solo falta esto para continuar</legend>
-      {questions.map(({ campo, motivo }) => <div key={campo}>
+      {questions.map(({ campo, motivo }) => <div key={campo} className="page-stack">
         <p>{motivo === 'AMBIGUO' ? `Hay más de una columna posible para «${allFieldLabels[campo] ?? campo}».`
           : `No encontramos la columna de «${allFieldLabels[campo] ?? campo}» en la hoja «${candidate.sheet}».`}</p>
-        {motivo === 'FALTA' && campo === 'cantidadFisica' && inspection.hojasConStock?.length > 0 && <p>
+        {motivo === 'FALTA' && campo === 'cantidadFisica' && inspection.hojasConStock?.length > 0 && <p className="field-hint">
           Hay stock en otra hoja: {inspection.hojasConStock.map(item => `«${item.hoja}», columna «${item.columna}»`).join('; ')}.
           No lo combinamos automáticamente.</p>}
         {columnSelect(campo, allFieldLabels[campo] ?? campo, optionalFields.includes(campo))}
       </div>)}
-      <button type="button" disabled={busy || working || !complete} onClick={() => void revalidate()}>Continuar</button>
+      <div className="card-actions">
+        <button type="button" disabled={busy || working || !complete} onClick={() => void revalidate()}>Continuar</button>
+      </div>
     </fieldset>}
 
-    {candidate && <p><button type="button" aria-expanded={adjusting} onClick={() => setAdjusting(open => !open)}>Ajustar columnas</button></p>}
-    {candidate && adjusting && <fieldset>
+    {candidate && <div className="card-actions">
+      <button type="button" className="secondary-button" aria-expanded={adjusting} onClick={() => setAdjusting(open => !open)}>
+        <SlidersHorizontal size={16} strokeWidth={2} aria-hidden="true" />
+        <span>Ajustar columnas</span>
+      </button>
+    </div>}
+    {candidate && adjusting && <fieldset className="surface-card stacked-form">
       <legend>Ajuste manual</legend>
-      {inspection.candidatos.length > 1 && <label>Hoja
+      {inspection.candidatos.length > 1 && <div className="form-field"><label>Hoja
         <select value={candidateIndex} onChange={event => chooseSheet(Number(event.target.value))}>
           {inspection.candidatos.map((item, index) => <option key={`${item.sheet}-${item.headerRow}`} value={index}>{item.sheet}, fila {item.headerRow}</option>)}
-        </select></label>}
-      {compatibleProfiles.length > 0 && <label>Perfil compatible de esta farmacia
+        </select></label></div>}
+      {compatibleProfiles.length > 0 && <div className="form-field"><label>Perfil compatible de esta farmacia
         <select defaultValue="" onChange={event => {
           const profile = compatibleProfiles.find(item => item.id === event.target.value);
           if (profile) setMapping(profile.mapping);
         }}>
           <option value="">Elegir…</option>
           {compatibleProfiles.map(profile => <option key={profile.id} value={profile.id}>{profile.name}</option>)}
-        </select></label>}
-      {fields.map(field => columnSelect(field, fieldLabels[field]))}
-      {optionalFields.map(field => columnSelect(field, optionalFieldLabels[field], true))}
-      <button type="button" disabled={busy || working || !complete} onClick={() => void revalidate()}>Actualizar vista previa</button>
+        </select></label></div>}
+      <div className="panel-grid-2">
+        {fields.map(field => columnSelect(field, fieldLabels[field]))}
+        {optionalFields.map(field => columnSelect(field, optionalFieldLabels[field], true))}
+      </div>
+      <div className="card-actions">
+        <button type="button" disabled={busy || working || !complete} onClick={() => void revalidate()}>Actualizar vista previa</button>
+      </div>
     </fieldset>}
 
     {isDirectMode && directPreview && (() => {
@@ -194,39 +230,38 @@ export function ImportPreview({ pharmacyId = null, onInspect, onProfiles, onSave
       const validCount = resumen.nuevos + resumen.actualizaran + resumen.sinCambios;
       const needsConfirm = directPreview.requiereConfirmacionExclusiones && resumen.excluidas > 0;
       const canSubmit = canConfirm && !busy && !working && validCount > 0 && (!needsConfirm || confirmExclusions);
-      return <div>
+      return <div className="page-stack">
         <h3>Vista previa directa (sin cambios guardados todavía)</h3>
-        {candidate && <p>Hoja «{candidate.sheet}» · {fields.map(field => `${fieldLabels[field]}: ${mapping[field]}`).join(' · ')}</p>}
+        {candidate && <p className="field-hint">Hoja «{candidate.sheet}» · {fields.map(field => `${fieldLabels[field]}: ${mapping[field]}`).join(' · ')}</p>}
         <DirectPreviewResults key={directPreview.huella} preview={directPreview} />
-        {needsConfirm && <div className="surface-card" role="region" aria-label="Confirmación de exclusiones">
+        {needsConfirm && <div className="surface-card panel-warning-card" role="region" aria-label="Confirmación de exclusiones">
           <p><strong>Hay {resumen.excluidas} fila(s) excluida(s)</strong> (inválidas, repetidas, desactivadas o con conflicto de reservas). No frenan el resto del archivo, pero debes confirmar su exclusión antes de importar.</p>
-          <label>
+          <label className="check-field">
             <input type="checkbox" checked={confirmExclusions}
               onChange={event => setConfirmExclusions(event.target.checked)} />
-            {' '}Confirmo excluir {resumen.excluidas} fila(s) observada(s) e importar las {validCount} fila(s) válidas.
+            <span>Confirmo excluir {resumen.excluidas} fila(s) observada(s) e importar las {validCount} fila(s) válidas.</span>
           </label>
         </div>}
-        {canConfirm && <p>
+        {canConfirm && <div className="card-actions">
           <button type="button" disabled={!canSubmit} onClick={() => void onDirectExecute(
             file,
             mapping,
             candidate ? selectionFor(inspection, candidate) : undefined,
             idempotencyKey,
-            needsConfirm ? { totalExcluidas: resumen.excluidas, confirmar: true } : undefined
+            needsConfirm ? { totalExcluidas: resumen.excluidas, confirmar: true } : undefined,
           )}>
             Importar al inventario
           </button>
-        </p>}
+        </div>}
       </div>;
     })()}
 
-    {!isDirectMode && preview && <div>
+    {!isDirectMode && preview && <div className="page-stack">
       <h3>Vista previa: {preview.estado}</h3>
-      {candidate && <p>Hoja «{candidate.sheet}» · {fields.map(field => `${fieldLabels[field]}: ${mapping[field]}`).join(' · ')}</p>}
-      <p>Caduca: {new Date(preview.caducaEn).toLocaleString('es-PE')}</p>
-      <p>{preview.filas.length} filas; {preview.incidencias?.length ?? preview.errores.length} incidencias.</p>
-      {preview.errores.length > 0 && <p>Un error bloquea el archivo completo: no se guarda nada hasta que todas las filas estén listas.
-        {pending > 0 && ' Los pendientes de catálogo no existen todavía en el catálogo de FarmaFind; no se descartan ni se equiparan a otros.'}</p>}
+      {candidate && <p className="field-hint">Hoja «{candidate.sheet}» · {fields.map(field => `${fieldLabels[field]}: ${mapping[field]}`).join(' · ')}</p>}
+      <p className="field-hint">Caduca: {new Date(preview.caducaEn).toLocaleString('es-PE')} · {preview.filas.length} filas; {preview.incidencias?.length ?? preview.errores.length} incidencias.</p>
+      {preview.errores.length > 0 && <StatusNotice kind="warning">Un error bloquea el archivo completo: no se guarda nada hasta que todas las filas estén listas.
+        {pending > 0 && ' Los pendientes de catálogo no existen todavía en el catálogo de FarmaFind; no se descartan ni se equiparan a otros.'}</StatusNotice>}
       {preview.reemplazos && (preview.reemplazos.reemplazables > 0 || preview.reemplazos.bloqueadosPorReservas > 0) && <div role="status" className="surface-card">
         {preview.reemplazos.reemplazables > 0 && <p><strong>Se reemplazarán {preview.reemplazos.reemplazables} productos sin laboratorio</strong> al confirmar (pasarán a 0 unidades conservando su historial y reservas, para que no salgan duplicados en la búsqueda).</p>}
         {preview.reemplazos.bloqueadosPorReservas > 0 && <p><strong>{preview.reemplazos.bloqueadosPorReservas} productos sin laboratorio no podrán reemplazarse todavía</strong> porque tienen reservas abiertas; vuelve a importar cuando se cierren.</p>}
@@ -234,15 +269,21 @@ export function ImportPreview({ pharmacyId = null, onInspect, onProfiles, onSave
       <PreviewResults key={preview.importacionId} preview={preview} />
       {canConfirm && pharmacyId && pending > 0 && <ProposePending key={`propose-${preview.importacionId}`}
         pharmacyId={pharmacyId} importacionId={preview.importacionId} rows={preview.filas} />}
-      {canConfirm && <button type="button" disabled={busy || preview.errores.length > 0}
-        onClick={() => void onConfirm(preview.importacionId)}>Confirmar archivo completo</button>}
+      {canConfirm && <div className="card-actions">
+        <button type="button" disabled={busy || preview.errores.length > 0}
+          onClick={() => void onConfirm(preview.importacionId)}>Confirmar archivo completo</button>
+      </div>}
       {canConfirm && preview.errores.length > 0 && <ExclusionConfirm key={`excluir-${preview.importacionId}`} rows={preview.filas}
         busy={busy} onConfirm={exclusion => onConfirm(preview.importacionId, exclusion)} />}
-      {canConfirm && onSaveProfile && candidate && preview.errores.length === 0 && <div>
-        <label htmlFor="import-profile-name">Nombre del perfil de columnas</label>
-        <input id="import-profile-name" maxLength={80} value={profileName} onChange={event => setProfileName(event.target.value)} />
-        <button type="button" disabled={busy || !profileName.trim()} onClick={() => void saveProfile()}>Guardar perfil para esta farmacia</button>
-        {profileError && <p role="alert">{profileError}</p>}
+      {canConfirm && onSaveProfile && candidate && preview.errores.length === 0 && <div className="surface-card stacked-form">
+        <div className="form-field">
+          <label htmlFor="import-profile-name">Nombre del perfil de columnas</label>
+          <div className="input-with-action">
+            <input id="import-profile-name" maxLength={80} value={profileName} onChange={event => setProfileName(event.target.value)} />
+            <button type="button" className="secondary-button" disabled={busy || !profileName.trim()} onClick={() => void saveProfile()}>Guardar perfil para esta farmacia</button>
+          </div>
+        </div>
+        {profileError && <p className="notice-error" role="alert">{profileError}</p>}
       </div>}
     </div>}
   </section>;

@@ -21,12 +21,15 @@ function setupAdmin({ propose = vi.fn().mockResolvedValue({ id: 'p1', estado: 'P
   return { propose, search };
 }
 function fill({ city = 'Ayacucho', point = 'Punto en Ayacucho' } = {}) {
+  fireEvent.click(screen.getByRole('button', { name: 'Proponer cambio' }));
   fireEvent.change(screen.getByLabelText('Ciudad o distrito'), { target: { value: city } });
   fireEvent.change(screen.getByLabelText('Dirección pública'), { target: { value: 'Jr. Ficticio 123' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
   fireEvent.click(screen.getByRole('button', { name: point }));
+  fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
   fireEvent.click(screen.getByLabelText(/Confirmo que la dirección pública/));
 }
-const submitButton = () => screen.getByRole('button', { name: 'Enviar propuesta' });
+const submitButton = () => screen.getByRole('button', { name: 'Confirmar y enviar' });
 
 describe('F07.2 · aviso de distancia con la lista interna (T007)', () => {
   it('HUAMANFAR aprobada en Moquegua con ciudad Ayacucho: 571 km', () => {
@@ -68,7 +71,11 @@ describe('F07.2 · «Mi farmacia»: un solo envío (FR-001, T005)', () => {
     expect(submitButton().disabled).toBe(true);
     fireEvent.submit(submitButton().closest('form'));
     expect(propose).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Atrás' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Atrás' }));
     fireEvent.change(screen.getByLabelText('Dirección pública'), { target: { value: 'Jr. Ficticio 125' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     expect(submitButton().disabled).toBe(false);
     fireEvent.submit(submitButton().closest('form'));
     await waitFor(() => expect(propose).toHaveBeenCalledTimes(2));
@@ -87,6 +94,7 @@ describe('F07.2 · «Mi farmacia»: un solo envío (FR-001, T005)', () => {
 describe('F07.2 · «Mi farmacia»: búsqueda limitada y aviso (FR-006, FR-007, FR-009, T008)', () => {
   it('envía el centro de la ciudad y, sin resultados en la zona, orienta (texto pedido por Andre)', async () => {
     const { search } = setupAdmin({ search: vi.fn().mockResolvedValue(null) });
+    fireEvent.click(screen.getByRole('button', { name: 'Proponer cambio' }));
     fireEvent.change(screen.getByLabelText('Ciudad o distrito'), { target: { value: 'Ayacucho' } });
     fireEvent.change(screen.getByLabelText('Dirección pública'), { target: { value: 'Jr. Inexistente 999' } });
     fireEvent.click(screen.getByRole('button', { name: 'Buscar en el mapa' }));
@@ -95,6 +103,7 @@ describe('F07.2 · «Mi farmacia»: búsqueda limitada y aviso (FR-006, FR-007, 
   });
   it('ciudad fuera de la lista: busca sin centro y avisa que no pudo limitar', async () => {
     const { search } = setupAdmin({ search: vi.fn().mockResolvedValue(null) });
+    fireEvent.click(screen.getByRole('button', { name: 'Proponer cambio' }));
     fireEvent.change(screen.getByLabelText('Ciudad o distrito'), { target: { value: 'Pueblo inventado' } });
     fireEvent.change(screen.getByLabelText('Dirección pública'), { target: { value: 'Jr. Ficticio 123' } });
     fireEvent.click(screen.getByRole('button', { name: 'Buscar en el mapa' }));

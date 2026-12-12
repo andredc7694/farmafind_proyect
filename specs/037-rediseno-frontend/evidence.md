@@ -101,3 +101,62 @@ Build de producción ejecutado con `VITE_APP_MODE=bootstrap` y `VITE_PUBLIC_SEAR
 
 - Suite completa de frontend (`frontend/tests/`, excl. `*.spec.js`): **72/72 archivos · 367/367 pruebas en verde** (actualizadas aserciones de «contraseña» en `f011-recovery`, `f011-profile`, `f011-staff-create`, `f083/perfil-guardado` y confirmación al rechazar invitación en `f011-invitations`).
 - Nueva suite `frontend/tests/identity/account-redesign-037.test.jsx` (**6/6**): verifica `Stepper` de 2 pasos y terminología «contraseña» en `PasswordReset` y `ForcedPasswordChange`, contenedor blanco seguro del QR 2FA en modo oscuro (`data-qr-safe="light"`), confirmación modal destructiva en rojo al cancelar en `OwnReservations` y al rechazar en `MyInvitations`, estado vacío ilustrado de reservas e ilustración SVG + pills sincronizadas de nivel en `CreateReservation`.
+
+---
+
+# Fase 4 — Panel de farmacia y consolidación de rutas Opción 2 (`T026`–`T034`)
+
+**Fecha**: `2026-12-12`  
+**Rama / Worktree**: `feat/037-fase4-panel-farmacia` en `.cache/wt-037-fase4-panel-farmacia` (desde `main` `bed5b57`, tras merge commit de PR #58)  
+**Alcance ejecutado**: `T026`–`T033` completadas (`T034` en PR con CI y copia local aislada con datos para gráficos pendiente de revisión visual de Andre).  
+**Auditoría previa Opción 2 (verificada en backend y frontend)**: `canManageLocalWorkers` exige la misma combinación (`DUENO`/`ADMINISTRADOR` + `ACTIVA` + `membership.manage`) en `MembershipAdmin` y `StaffAdmin`, y `StaffAdmin` cubre el 100 % de las acciones de `MembershipAdmin` (`PATCH /memberships/:id` + alta/invitaciones/permisos/contraseña temporal); `/ubicacion` comparte exactamente `LocationAdmin` en `Mi farmacia` (`GEO_LOCATION_PROPOSE`/`GEO_LOCATION_REVIEW`) y `/inventory` exige `inventory.read`, mientras `/farmacias/panel` además permite secciones parciales (`importar`, `historial`). Cero pérdida de acceso ni acciones para ningún rol o delegación.  
+**Reglas preservadas**: `0` cambios en `backend/`, `notifications/`, contratos OpenAPI ni SQL; `0` CDN; `0` secretos; costo `US$0`.
+
+## 9. Verificación estática, contratos y tamaño del paquete (Fase 4)
+
+| Verificación | Resultado real |
+|---|---|
+| `npm run check` | **OK** (`407` archivos JS, TypeScript estricto y límites modulares correctos) |
+| `node scripts/f00/check-architecture.mjs --integrated` | **OK** (`0` violaciones) |
+| `npm run check:config` | **OK** (`35/35` pruebas de configuración y seguridad) |
+| Contratos OpenAPI (`verify:contracts`, `f011`, `f022`, `f041`, `f081`) | **OK** (`41` + `26` + `7` + `3` + `3` operaciones verificadas) |
+| Build Vite (`dist/assets/index-*.js`) | `581.70 kB` (`173.29 kB` gzip; `+6.86 kB` gzip respecto a Fase 3) |
+| Build Vite (`dist/assets/ChartCanvas-*.js`, lazy) | `178.58 kB` (`62.22 kB` gzip; cargado solo bajo demanda) |
+| Build Vite (`dist/assets/index-*.css`) | `86.62 kB` (`20.10 kB` gzip; `+0.64 kB` gzip respecto a Fase 3) |
+
+## 10. Pruebas reales ejecutadas (Fase 4)
+
+- Suite completa de frontend (`frontend/tests/`, excl. `*.spec.js`): **73/73 archivos · 376/376 pruebas en verde** (actualizadas pruebas de «contraseña temporal» y confirmación en `f011-invitations`, `f011-recovery`, `f011-staff-create`, `f011-staff-login-hint` y retiro de banner TEST/DEMO en `f08/geolocation`).
+- Nueva suite `frontend/tests/pharmacies/pharmacy-panel-redesign-037.test.jsx` (**9/9**): verifica redirección `redirectLegacyPanelPath` (`/inventory` → `/farmacias/panel?seccion=inventario`, `/ubicacion` → `/farmacias/panel?seccion=farmacia` preservando query y hash), acceso por rol (`DUENO`, `ADMINISTRADOR`, `TRABAJADOR` con delegaciones parciales y fallback seguro), enlace «Ir a mi panel de farmacia» en `/identity` sin duplicar `MembershipAdmin`/`StaffAdmin`, los 6 gráficos dinámicos (`G-02`–`G-07`) con aislamiento por capacidades, tabla responsiva + ilustración SVG + desglose fraccionado, `Stepper` de 4 pasos y `ConfirmDialog` rojo en «Falta física».
+
+## 11. Ajuste de Inventario previo a la aprobación de Fase 4 (2026-12-12)
+
+- El contenedor de `/farmacias/panel` y `/admin/*` usa el ancho disponible a la derecha del menú, con máximo de 1600 px. Se eliminó el límite adicional de 1240 px del panel de farmacia. Esto da el mismo ancho a las tablas de reservas, historial, movimientos y personal.
+- Inventario muestra cinco columnas: Producto, Se vende por, Stock disponible, Estado y Acción. El detalle lateral contiene físico, comprometido, disponible, precios, mínimo por unidad, última revisión, movimientos autorizados y Editar. El panel captura foco, cierra con Escape y lo devuelve al disparador. A menos de 1100 px, `ResponsiveTable` muestra tarjetas. Cabeceras de tabla fijas y texto mínimo de 14 px.
+- Pruebas afectadas: **3 archivos, 17/17**; prueba heredada `f021-panel-views`: **7/7**. Suite completa frontend tras el ajuste: **73/73 archivos, 377/377 pruebas**. `npm run check`: **OK**, 407 archivos JS y TypeScript estricto. Build con `VITE_APP_MODE=bootstrap` y `VITE_PUBLIC_SEARCH_PATH=/api/v1/busquedas`: **OK** (`index.js` 174.05 kB gzip, `index.css` 20.40 kB gzip, `ChartCanvas` diferido 62.23 kB gzip).
+- Playwright real en copia aislada `3001/5174` (Chrome instalado): **1/1**. Verificó cinco cabeceras, ancho de página y tabla sin desbordamiento a 1280 px, contenido del panel al ancho disponible y tarjetas a 1099 px. PostgreSQL 18.6 efímero `55432`: **82 migraciones** en siete esquemas; 10 productos, 13 filas de inventario, 3 movimientos y 4 usuarios. Redis propio `16389`: `PONG`; HTTP API `/health` y web: `200`.
+- La copia contiene dueño, trabajador delegado, cliente y admin, con tabletas fraccionadas, cápsulas, jarabe, crema, inhalador, stock bajo/sin stock y producto «Por completar». No se tocaron DEMO, Redis `56379`, producción ni `.env.production`. Commit `8331994` publicado en la misma rama del PR #59; CI **4/4 en verde** (2 controles estáticos/unitarios y 2 de PostgreSQL/RLS). PR abierto y `CLEAN`, sin merge. `T034` sigue pendiente de revisión y aceptación humana de Andre.
+
+## 12. Fase 4b — refinamiento previo al merge (2026-12-12)
+
+- El perfil privado queda oculto cuando el endpoint responde `404` (no disponible en este modo); red/`5xx` muestran el estado ilustrado con «Reintentar» y `200` presenta el formulario. No se modificaron backend, API, RLS, permisos ni SQL.
+- Suite frontend (`frontend/tests/`, excl. `*.spec.js`): **74/74 archivos y 382/382 pruebas**. `npm run check`: **OK** (409 archivos JS). `npm run build` con `VITE_APP_MODE=bootstrap`: **OK**; advertencia informativa de chunk principal sobre 500 kB.
+- E2E Playwright contra copia local `http://127.0.0.1:5174` y API `http://127.0.0.1:3001`: **1/1**; comprueba que el perfil privado no aparece ante `404`, cinco columnas, ausencia de scroll horizontal a 1280 px, menú escritorio/móvil y tarjetas bajo 1100 px.
+- En la copia se verificó el perfil privado como `404` esperado y, con sesión normal del dueño, dos trabajadores con permisos distintos y una invitación pendiente. Las rutas de invitación están activas. No se usó el harness oficial: el contenedor, volumen y secreto local creados para ese intento se eliminaron; `.cache/` está ignorado y no queda archivo del harness en el árbol de trabajo.
+
+## 13. Corrección visual posterior a la revisión de Fase 4b (2026-12-12)
+
+- Menú lateral: una sola identidad de farmacia con nombre en dos líneas, subtítulo y pastilla «Activa»; contraído muestra iniciales. Ubicación: un estado, línea de tiempo compacta con checks, pin limpio y acción secundaria dentro de la tarjeta. Horario: fila por día, tarjeta bajo 1100 px, interruptor de 42 px sin superposición, vista semanal con columna fija para nombres. ConfirmDialog compartido respeta `open`, «Volver», Escape y clic fuera; cancelar solicitud explica la consecuencia.
+- Suite completa frontend: **74/74 archivos, 384/384 pruebas**. Pruebas afectadas: **4/4 archivos, 35/35 pruebas**, incluida «Volver» sin cancelar. `npm run check`: **OK** (409 archivos JS). Build con `VITE_APP_MODE=bootstrap`: **OK** (`index.js` 176.82 kB gzip, CSS 22.32 kB gzip; aviso informativo de chunk >500 kB). E2E Playwright contra `3001/5174`: **1/1**.
+- Revisión real en Chrome de la copia aislada, claro y oscuro a 1280 px y claro a 390 px: siete días, una identidad lateral, estado «Verificada» una vez, nombres y barras de vista semanal separados, sin scroll horizontal. La copia permanece en `http://127.0.0.1:5174`. Pendiente: aceptación visual de Andre; `T034` no se marca aprobada.
+
+## 14. Menú lateral fijo en páginas largas (2026-12-12)
+
+- `SidebarLayout` usa en escritorio la altura visible bajo la barra pública (`100dvh - 73px`); administración usa `100dvh` desde arriba. Cabecera y botón de contraer permanecen en los extremos del menú, y solo la lista de opciones se desplaza cuando falta altura. El pie público se oculta en el panel de farmacia para que menú y contenido terminen juntos, sin franja oscura ni línea suelta. En móvil, el cajón ocupa `100dvh`.
+- E2E real en Chrome sobre copia aislada `3001/5174`: **1/1**. A 1280×500, baja hasta el final de Inventario, Horario y Personal en claro y oscuro y comprueba que el botón inferior sigue visible, que las opciones se desplazan dentro del menú y que el estado contraído conserva el botón. A 390 px comprueba el cajón a pantalla completa; a 1099 px, las tarjetas de Inventario. `npm run check`: **OK** (409 archivos JS). Build `VITE_APP_MODE=bootstrap`: **OK** (CSS 22.44 kB gzip; aviso informativo de chunk >500 kB). Suite frontend completa: **74/74 archivos, 384/384 pruebas**. Copia local activa en `http://127.0.0.1:5174`; PR #59 sin merge y pendiente de aceptación visual.
+
+## 15. Duraciones legibles en el Horario (2026-12-12)
+
+- El editor calcula duraciones en minutos enteros y usa una sola función de formato para la fila, la vista semanal y el total: horas exactas como `13 h`, minutos adicionales como `5 h 5 min`, día cerrado como `0 h`, y semana como `70 h 5 min`. No cambió el guardado ni la validación.
+- Las filas reservan 92 px para la duración, separados de los 36 px del botón de copiar; la columna de horas de la vista semanal reserva 90 px y no permite saltos de línea. La vista semanal se apila bajo 1200 px para mantener el espacio de las filas.
+- Suite frontend completa: **74/74 archivos, 385/385 pruebas**, incluida la prueba de Horario **12/12** con los cuatro casos de duración. E2E Chrome contra `3001/5174`: **1/1**, con comprobación de texto, separación geométrica de duración y botón, centrado vertical y ausencia de salto de línea en la vista semanal. `npm run check`: **OK** (409 archivos JS). Build con `VITE_APP_MODE=bootstrap`: **OK** (CSS 22.46 kB gzip; advertencia informativa de chunk >500 kB). En la copia, sábado 09:00–14:05 guardado con sesión normal del dueño: tras recargar se ven `5 h 5 min` y `70 h 5 min`.

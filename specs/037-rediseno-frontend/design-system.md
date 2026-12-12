@@ -155,3 +155,11 @@ frontend/src/design/
 2. En el mapa de OpenStreetMap (Leaflet), aplicar atenuación sutil en modo oscuro al contenedor de teselas (`filter: brightness(0.88) contrast(1.06)`) manteniendo popups y marcadores `.ff-marker` con tokens `--surface`/`--ink` sin inversión de color.
 3. En el QR de 2FA (`MfaEnroll.jsx`), mantener siempre fondo blanco puro `#FFFFFF` y módulos `#000000` con margen quiet-zone de 4 módulos para garantizar lectura por cualquier cámara en modo oscuro.
 4. En `ChartCanvas`, actualizar automáticamente colores de rejilla (`--line`), etiquetas (`--ink-muted`), tooltips (`--surface-elevated`, `--ink`) y series (`--primary`, `--cyan`, `--jade`, `--amber`, `--danger`) al cambiar tema.
+
+## 9. Patrón de formularios internos (base para Fase 5)
+
+- En páginas de panel, usar secciones de dos columnas: icono, título y explicación a la izquierda; campos y controles a la derecha. En pantallas angostas, apilar las columnas. No anidar tarjetas dentro de tarjetas.
+- Para opciones booleanas ya existentes en el contrato, usar interruptores con etiqueta de estado y foco visible. No crear opciones de producto nuevas para completar el diseño.
+- Guardar el valor inicial y mostrar una barra fija «Tienes cambios sin guardar» solo cuando el formulario está modificado. La barra ofrece «Descartar» y «Guardar cambios»; descartar restaura los valores iniciales. Mantener validaciones y llamadas existentes.
+- El patrón se aplica a perfil privado, configuración, precio mínimo por unidad y ajustes de reservas. Claro y oscuro usan exclusivamente los tokens de superficie, borde, tinta y estado ya definidos.
+- Texto de formularios y tablas: mínimo 14 px; acciones táctiles: mínimo 44 px.

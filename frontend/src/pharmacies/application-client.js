@@ -9,7 +9,7 @@ function errorFor(response) {
 export function createPharmacyApplicationClient(fetchImpl = apiFetch){
   async function get(path){
     const response=await fetchImpl(`/api/v1${path}`,{credentials:'same-origin',cache:'no-store'});
-    if(!response.ok)throw errorFor(response);
+    if(!response.ok){const error=errorFor(response);error.status=response.status;throw error;}
     return response.json();
   }
   async function mutate(path,body,key,method='POST'){

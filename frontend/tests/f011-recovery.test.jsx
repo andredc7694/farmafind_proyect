@@ -94,19 +94,19 @@ describe('F01.1 US3: «Olvidé mi clave»', () => {
   });
 });
 
-describe('F01.1 US3: «Emitir nueva clave temporal»', () => {
+describe('F01.1 US3: «Emitir nueva contraseña temporal»', () => {
   const worker = { membershipId: 'm1', userId: 'u1', alias: 'alfa.caja1', displayName: 'Caja uno', state: 'ACTIVA', pendingTemporaryKey: false, capabilities: [] };
   const withEmail = { ...worker, membershipId: 'm2', userId: 'u2', alias: null, displayName: 'Con correo' };
 
-  it('muestra la nueva clave una sola vez y solo ofrece el botón a cuentas con alias', async () => {
+  it('muestra la nueva contraseña una sola vez y solo ofrece el botón a cuentas con alias', async () => {
     const api = { list: vi.fn().mockResolvedValue([worker, withEmail]), create: vi.fn(),
       issueTemporaryKey: vi.fn().mockResolvedValue({ temporaryPassword: 'NUEVA-CLAVE-UNICA', expiresAt: '2026-11-24T10:00:00.000Z' }) };
     render(<StaffAdmin pharmacyId="a" api={api} />);
-    const buttons = await screen.findAllByText('Emitir nueva clave temporal');
+    const buttons = await screen.findAllByText('Emitir nueva contraseña temporal');
     expect(buttons).toHaveLength(1);
     fireEvent.click(buttons[0]);
     await waitFor(() => expect(api.issueTemporaryKey).toHaveBeenCalledWith('a', 'u1'));
-    expect((await screen.findByLabelText('Clave temporal')).textContent).toBe('NUEVA-CLAVE-UNICA');
+    expect((await screen.findByLabelText('Contraseña temporal')).textContent).toBe('NUEVA-CLAVE-UNICA');
     fireEvent.click(screen.getByText('Ya la entregué; ocultar'));
     expect(document.body.textContent).not.toContain('NUEVA-CLAVE-UNICA');
   });
@@ -114,7 +114,7 @@ describe('F01.1 US3: «Emitir nueva clave temporal»', () => {
   it('explica el fallo sin detalles internos', async () => {
     const api = { list: vi.fn().mockResolvedValue([worker]), create: vi.fn(), issueTemporaryKey: vi.fn().mockRejectedValue(new Error('404')) };
     render(<StaffAdmin pharmacyId="a" api={api} />);
-    fireEvent.click(await screen.findByText('Emitir nueva clave temporal'));
+    fireEvent.click(await screen.findByText('Emitir nueva contraseña temporal'));
     expect((await screen.findByRole('alert')).textContent).toContain('Solo aplica a trabajadores sin correo');
   });
 });

@@ -28,12 +28,13 @@ describe('F01.1 · «Personal»: usuario para entrar visible (mejora 2026-11-26)
       create: vi.fn().mockResolvedValue({ alias: 'maria', temporaryPassword: 'ABCDEFGH-JKMNPQRS-TVWXYZ01-23456789', expiresAt: '2026-11-27T10:00:00.000Z' }) };
     render(<StaffAdmin pharmacyId="a" api={api} />);
     await screen.findByText('Personal de la farmacia');
+    fireEvent.click(screen.getByRole('button', { name: /Agregar persona/ }));
     fireEvent.change(screen.getByLabelText('Usuario (alias) del trabajador'), { target: { value: 'Maria' } });
     fireEvent.change(screen.getByLabelText('Nombre para mostrar'), { target: { value: 'MARIA_02' } });
     expect(screen.getByText(/Este nombre parece un usuario/).textContent).toContain('maria');
     expect(screen.getByLabelText('Nombre para mostrar').getAttribute('aria-describedby')).toBe('staff-name-warning');
-    fireEvent.submit(screen.getByText('Crear cuenta de trabajador').closest('form'));
-    const notice = (await screen.findByLabelText('Clave temporal')).closest('[role="alert"]');
+    fireEvent.submit(screen.getByText('Crear cuenta').closest('form'));
+    const notice = (await screen.findByLabelText('Contraseña temporal')).closest('[role="alert"]');
     expect(notice.textContent).toContain('Usuario para entrar: maria');
     expect(notice.textContent).toContain('no con su nombre «MARIA_02»');
     expect(screen.queryByText(/Este nombre parece un usuario/)).toBeNull(); // el formulario quedó limpio

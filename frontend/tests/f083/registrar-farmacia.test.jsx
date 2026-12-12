@@ -41,6 +41,15 @@ describe('F08.3 · T011 Listas de ubicación del Perú (sin duplicar distritos)'
 });
 
 describe('F08.3 · H4 Registrar mi farmacia', () => {
+  it('Volver cierra Cancelar solicitud sin llamar a cancelar', async () => {
+    application.own.mockResolvedValue([{ id: 's1', estado: 'BORRADOR', version: 1, nombreComercial: 'Botica Huamanga' }]);
+    render(<PharmacyApplication />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancelar' }));
+    expect(screen.getByRole('dialog').textContent).toContain('Esta acción no se puede deshacer');
+    fireEvent.click(screen.getByRole('button', { name: 'Volver' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(application.cancel).not.toHaveBeenCalled();
+  });
   it('usa listas dependientes para Ayacucho / Huamanga y texto libre en otros departamentos', async () => {
     application.own.mockResolvedValue([]);
     render(<PharmacyApplication />);

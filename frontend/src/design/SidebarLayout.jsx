@@ -10,6 +10,7 @@ import { Menu, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
 export function SidebarLayout({
   title = 'Panel',
   subtitle = '',
+  statusLabel = null,
   navLabel = 'Secciones',
   items = [],
   activeId = null,
@@ -82,22 +83,12 @@ export function SidebarLayout({
 
       <aside id={drawerId} className="ff-sidebar" aria-label={`Menú lateral de ${title}`}>
         <div className="ff-sidebar__head">
-          <div className="ff-sidebar__brand">
-            <strong className="ff-sidebar__title">{title}</strong>
+          <div className="ff-sidebar__brand" title={collapsed ? title : undefined}>
+            <span className="ff-sidebar__brand-mark" aria-hidden="true">{title.split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0]).join('').toUpperCase()}</span>
+            <span className="ff-sidebar__brand-copy"><strong className="ff-sidebar__title">{title}</strong>
             {subtitle && <span className="ff-sidebar__subtitle">{subtitle}</span>}
+            {statusLabel && <span className="ff-sidebar__status">{statusLabel}</span>}</span>
           </div>
-          <button
-            type="button"
-            className="ff-icon-button ff-sidebar__collapse"
-            aria-pressed={collapsed}
-            aria-label={collapsed ? 'Expandir menú lateral' : 'Colapsar menú lateral'}
-            title={collapsed ? 'Expandir menú lateral' : 'Colapsar menú lateral'}
-            onClick={() => setCollapsed(value => !value)}
-          >
-            {collapsed
-              ? <PanelLeftOpen size={18} strokeWidth={2} aria-hidden="true" />
-              : <PanelLeftClose size={18} strokeWidth={2} aria-hidden="true" />}
-          </button>
           <button
             ref={closeRef}
             type="button"
@@ -150,7 +141,15 @@ export function SidebarLayout({
           </ul>
         </nav>
 
-        {footerSlot && <div className="ff-sidebar__footer">{footerSlot}</div>}
+        <div className="ff-sidebar__footer">
+          {footerSlot}
+          <button type="button" className="ff-sidebar__item ff-sidebar__collapse" aria-pressed={collapsed}
+            aria-label={collapsed ? 'Expandir menú lateral' : 'Colapsar menú lateral'} title={collapsed ? 'Expandir menú' : 'Contraer menú'}
+            onClick={() => setCollapsed(value => !value)}>
+            {collapsed ? <PanelLeftOpen size={18} aria-hidden="true" /> : <PanelLeftClose size={18} aria-hidden="true" />}
+            <span className="ff-sidebar__label">{collapsed ? 'Expandir menú' : 'Contraer menú'}</span>
+          </button>
+        </div>
       </aside>
 
       <div className="ff-sidebar-main">
