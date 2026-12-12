@@ -52,18 +52,18 @@ describe('F01.1 US1: pantalla «Personal de la farmacia»', () => {
       create: vi.fn().mockResolvedValue({ alias: 'alfa.caja2', temporaryPassword: 'ABCDEFGH-JKMNPQRS-TVWXYZ01-23456789', expiresAt: '2026-11-24T10:00:00.000Z' }) };
     render(<StaffAdmin pharmacyId="a" api={api} />);
     await screen.findByText('Personal de la farmacia');
-    expect(screen.getByText(/clave temporal pendiente de usar/)).toBeTruthy();
+    expect(screen.getByText(/contraseña temporal pendiente de usar/i)).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Usuario (alias) del trabajador'), { target: { value: ' alfa.caja2 ' } });
     fireEvent.change(screen.getByLabelText('Nombre para mostrar'), { target: { value: 'Caja dos' } });
     fireEvent.click(screen.getByLabelText('Ver inventario'));
     fireEvent.click(screen.getByLabelText('Ver reservas'));
     fireEvent.submit(screen.getByText('Crear cuenta de trabajador').closest('form'));
-    await screen.findByLabelText('Clave temporal');
+    await screen.findByLabelText('Contraseña temporal');
     expect(api.create).toHaveBeenCalledWith('a', { alias: 'alfa.caja2', displayName: 'Caja dos', capabilities: ['inventory.read', 'reservation.read'] });
-    expect(screen.getByLabelText('Clave temporal').textContent).toBe('ABCDEFGH-JKMNPQRS-TVWXYZ01-23456789');
+    expect(screen.getByLabelText('Contraseña temporal').textContent).toBe('ABCDEFGH-JKMNPQRS-TVWXYZ01-23456789');
     expect(screen.getByLabelText('Usuario (alias) del trabajador').value).toBe('');
     fireEvent.click(screen.getByText('Ya la entregué; ocultar'));
-    expect(screen.queryByLabelText('Clave temporal')).toBeNull();
+    expect(screen.queryByLabelText('Contraseña temporal')).toBeNull();
     expect(document.body.textContent).not.toContain('ABCDEFGH');
   });
 
@@ -84,9 +84,9 @@ describe('F01.1 US1: pantalla «Personal de la farmacia»', () => {
     fireEvent.change(screen.getByLabelText('Usuario (alias) del trabajador'), { target: { value: 'alfa.caja1' } });
     fireEvent.change(screen.getByLabelText('Nombre para mostrar'), { target: { value: 'Caja' } });
     fireEvent.submit(screen.getByText('Crear cuenta de trabajador').closest('form'));
-    await screen.findByLabelText('Clave temporal');
+    await screen.findByLabelText('Contraseña temporal');
     rerender(<StaffAdmin pharmacyId="b" api={api} />);
-    await waitFor(() => expect(screen.queryByLabelText('Clave temporal')).toBeNull());
+    await waitFor(() => expect(screen.queryByLabelText('Contraseña temporal')).toBeNull());
   });
 });
 

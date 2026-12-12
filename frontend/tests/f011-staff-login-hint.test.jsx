@@ -33,7 +33,7 @@ describe('F01.1 · «Personal»: usuario para entrar visible (mejora 2026-11-26)
     expect(screen.getByText(/Este nombre parece un usuario/).textContent).toContain('maria');
     expect(screen.getByLabelText('Nombre para mostrar').getAttribute('aria-describedby')).toBe('staff-name-warning');
     fireEvent.submit(screen.getByText('Crear cuenta de trabajador').closest('form'));
-    const notice = (await screen.findByLabelText('Clave temporal')).closest('[role="alert"]');
+    const notice = (await screen.findByLabelText('Contraseña temporal')).closest('[role="alert"]');
     expect(notice.textContent).toContain('Usuario para entrar: maria');
     expect(notice.textContent).toContain('no con su nombre «MARIA_02»');
     expect(screen.queryByText(/Este nombre parece un usuario/)).toBeNull(); // el formulario quedó limpio

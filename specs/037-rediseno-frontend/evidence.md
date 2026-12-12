@@ -101,3 +101,30 @@ Build de producción ejecutado con `VITE_APP_MODE=bootstrap` y `VITE_PUBLIC_SEAR
 
 - Suite completa de frontend (`frontend/tests/`, excl. `*.spec.js`): **72/72 archivos · 367/367 pruebas en verde** (actualizadas aserciones de «contraseña» en `f011-recovery`, `f011-profile`, `f011-staff-create`, `f083/perfil-guardado` y confirmación al rechazar invitación en `f011-invitations`).
 - Nueva suite `frontend/tests/identity/account-redesign-037.test.jsx` (**6/6**): verifica `Stepper` de 2 pasos y terminología «contraseña» en `PasswordReset` y `ForcedPasswordChange`, contenedor blanco seguro del QR 2FA en modo oscuro (`data-qr-safe="light"`), confirmación modal destructiva en rojo al cancelar en `OwnReservations` y al rechazar en `MyInvitations`, estado vacío ilustrado de reservas e ilustración SVG + pills sincronizadas de nivel en `CreateReservation`.
+
+---
+
+# Fase 4 — Panel de farmacia y consolidación de rutas Opción 2 (`T026`–`T034`)
+
+**Fecha**: `2026-12-12`  
+**Rama / Worktree**: `feat/037-fase4-panel-farmacia` en `.cache/wt-037-fase4-panel-farmacia` (desde `main` `bed5b57`, tras merge commit de PR #58)  
+**Alcance ejecutado**: `T026`–`T033` completadas (`T034` en PR con CI y copia local aislada con datos para gráficos pendiente de revisión visual de Andre).  
+**Auditoría previa Opción 2 (verificada en backend y frontend)**: `canManageLocalWorkers` exige la misma combinación (`DUENO`/`ADMINISTRADOR` + `ACTIVA` + `membership.manage`) en `MembershipAdmin` y `StaffAdmin`, y `StaffAdmin` cubre el 100 % de las acciones de `MembershipAdmin` (`PATCH /memberships/:id` + alta/invitaciones/permisos/contraseña temporal); `/ubicacion` comparte exactamente `LocationAdmin` en `Mi farmacia` (`GEO_LOCATION_PROPOSE`/`GEO_LOCATION_REVIEW`) y `/inventory` exige `inventory.read`, mientras `/farmacias/panel` además permite secciones parciales (`importar`, `historial`). Cero pérdida de acceso ni acciones para ningún rol o delegación.  
+**Reglas preservadas**: `0` cambios en `backend/`, `notifications/`, contratos OpenAPI ni SQL; `0` CDN; `0` secretos; costo `US$0`.
+
+## 9. Verificación estática, contratos y tamaño del paquete (Fase 4)
+
+| Verificación | Resultado real |
+|---|---|
+| `npm run check` | **OK** (`407` archivos JS, TypeScript estricto y límites modulares correctos) |
+| `node scripts/f00/check-architecture.mjs --integrated` | **OK** (`0` violaciones) |
+| `npm run check:config` | **OK** (`35/35` pruebas de configuración y seguridad) |
+| Contratos OpenAPI (`verify:contracts`, `f011`, `f022`, `f041`, `f081`) | **OK** (`41` + `26` + `7` + `3` + `3` operaciones verificadas) |
+| Build Vite (`dist/assets/index-*.js`) | `581.70 kB` (`173.29 kB` gzip; `+6.86 kB` gzip respecto a Fase 3) |
+| Build Vite (`dist/assets/ChartCanvas-*.js`, lazy) | `178.58 kB` (`62.22 kB` gzip; cargado solo bajo demanda) |
+| Build Vite (`dist/assets/index-*.css`) | `86.62 kB` (`20.10 kB` gzip; `+0.64 kB` gzip respecto a Fase 3) |
+
+## 10. Pruebas reales ejecutadas (Fase 4)
+
+- Suite completa de frontend (`frontend/tests/`, excl. `*.spec.js`): **73/73 archivos · 376/376 pruebas en verde** (actualizadas pruebas de «contraseña temporal» y confirmación en `f011-invitations`, `f011-recovery`, `f011-staff-create`, `f011-staff-login-hint` y retiro de banner TEST/DEMO en `f08/geolocation`).
+- Nueva suite `frontend/tests/pharmacies/pharmacy-panel-redesign-037.test.jsx` (**9/9**): verifica redirección `redirectLegacyPanelPath` (`/inventory` → `/farmacias/panel?seccion=inventario`, `/ubicacion` → `/farmacias/panel?seccion=farmacia` preservando query y hash), acceso por rol (`DUENO`, `ADMINISTRADOR`, `TRABAJADOR` con delegaciones parciales y fallback seguro), enlace «Ir a mi panel de farmacia» en `/identity` sin duplicar `MembershipAdmin`/`StaffAdmin`, los 6 gráficos dinámicos (`G-02`–`G-07`) con aislamiento por capacidades, tabla responsiva + ilustración SVG + desglose fraccionado, `Stepper` de 4 pasos y `ConfirmDialog` rojo en «Falta física».

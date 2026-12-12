@@ -20,7 +20,7 @@ describe('geolocalización administrativa en F08', () => {
   it('anuncia denegación del backend sin presentar la operación como completada', async () => {
     const client = { propose: vi.fn().mockRejectedValue(new Error('No tienes permiso para esta operación')) };
     render(<LocationAdmin pharmacyId="alfa" delegationCodes={['GEO_LOCATION_PROPOSE']} client={client} />);
-    expect(screen.getByText(/únicamente en el entorno TEST\/DEMO/)).toBeTruthy();
+    expect(screen.queryByText(/únicamente en el entorno TEST\/DEMO/)).toBeNull();
     for (const [name, value] of Object.entries({
       'Dirección pública': 'Calle ficticia', 'Ciudad o distrito': 'Lima', Latitud: '-12', Longitud: '-77',
       'Referencia para encontrar la farmacia (opcional)': 'REF-TEST',

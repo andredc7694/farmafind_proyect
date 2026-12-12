@@ -56,10 +56,12 @@ describe('F01.1 US2: «Personal de la farmacia»', () => {
     expect(service.listInvitations).toHaveBeenCalledTimes(2);
   });
 
-  it('revoca una invitación pendiente', async () => {
+  it('revoca una invitación pendiente con confirmación previa', async () => {
     const service = api();
     render(<StaffAdmin pharmacyId="a" api={service} />);
     fireEvent.click(await screen.findByText('Revocar invitación'));
+    expect(service.revokeInvitation).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('Confirmar revocación'));
     await waitFor(() => expect(service.revokeInvitation).toHaveBeenCalledWith('a', 'i1'));
   });
 
