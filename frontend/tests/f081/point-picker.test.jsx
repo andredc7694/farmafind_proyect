@@ -77,12 +77,18 @@ describe('F08.1 propuesta de ubicación del propietario', () => {
   it('el punto elegido llena los campos, exige confirmar la dirección y envía el mismo contrato de siempre', async () => {
     const client = { propose: vi.fn().mockResolvedValue({ id: 'p1', estado: 'PENDIENTE' }), review: vi.fn() };
     render(<LocationAdmin pharmacyId="alfa" delegationCodes={['GEO_LOCATION_PROPOSE']} client={client} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Proponer cambio' }));
+    fireEvent.change(screen.getByLabelText(/Dirección pública/), { target: { value: 'Av. Ficticia 100' } });
+    fireEvent.change(screen.getByLabelText('Ciudad o distrito'), { target: { value: 'Lima' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    fireEvent.click(screen.getByText('Ingresar coordenadas'));
     fireEvent.change(screen.getByLabelText(/Latitud/), { target: { value: '-12.04' } });
     fireEvent.change(screen.getByLabelText(/Longitud/), { target: { value: '-77.03' } });
-    const form = screen.getByRole('button', { name: 'Enviar propuesta' }).closest('form');
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    const form = screen.getByRole('button', { name: 'Confirmar y enviar' }).closest('form');
     expect(screen.getByLabelText(/Confirmo que la dirección pública y el punto/).required).toBe(true);
     // F07.1 (FR-015): la fuente se rellena sola según el origen y la referencia es opcional.
-    for (const [label, value] of [['Dirección pública', 'Av. Ficticia 100'], ['Ciudad', 'Lima'], ['Referencia para encontrar la farmacia', 'acta-001']]) {
+    for (const [label, value] of [['Referencia para encontrar la farmacia', 'acta-001']]) {
       fireEvent.change(screen.getByLabelText(new RegExp(label)), { target: { value } });
     }
     fireEvent.click(screen.getByLabelText(/Confirmo que la dirección pública y el punto/));

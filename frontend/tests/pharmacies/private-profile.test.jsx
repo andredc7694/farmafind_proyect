@@ -35,7 +35,7 @@ describe('F02.5 perfil privado React',()=>{
       capabilities={['pharmacy.profile.read','pharmacy.profile.write']}/>);
     fireEvent.change(await screen.findByLabelText('Contacto operativo'),
       {target:{value:'Nuevo TEST'}});
-    fireEvent.click(screen.getByRole('button',{name:'Guardar contacto'}));
+    fireEvent.click(screen.getByRole('button',{name:'Guardar cambios'}));
     await waitFor(()=>expect(client.updateProfile).toHaveBeenCalledWith(
       pharmacyId,'Nuevo TEST',3));
     expect(await screen.findByText('Contacto actualizado.')).toBeTruthy();

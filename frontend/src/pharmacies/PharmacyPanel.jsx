@@ -46,6 +46,7 @@ function readInitialSection(propSection) {
 
 function PickupSettings({ client, pharmacyId }) {
   const [hours, setHours] = useState(4);
+  const [savedHours, setSavedHours] = useState(4);
   const [state, setState] = useState('loading');
   const [message, setMessage] = useState('');
   const [messageKind, setMessageKind] = useState('ok');
@@ -54,7 +55,7 @@ function PickupSettings({ client, pharmacyId }) {
     let active = true;
     setState('loading');
     client.settings(pharmacyId)
-      .then(value => { if (active) { setHours(value.pickupWindowHours); setState('ready'); } })
+      .then(value => { if (active) { setHours(value.pickupWindowHours); setSavedHours(value.pickupWindowHours); setState('ready'); } })
       .catch(() => { if (active) setState('denied'); });
     return () => { active = false; };
   }, [client, pharmacyId]);
@@ -64,6 +65,7 @@ function PickupSettings({ client, pharmacyId }) {
     setMessage('');
     try {
       await client.saveSettings(pharmacyId, Number(hours));
+      setSavedHours(Number(hours));
       setMessageKind('ok');
       setMessage('Plazo guardado por la farmacia.');
     } catch {
@@ -80,10 +82,9 @@ function PickupSettings({ client, pharmacyId }) {
         <Clock size={20} strokeWidth={2} aria-hidden="true" />
         <h2 id="settings-title">Configuración de reservas</h2>
       </div>
-      <p className="card-hint">
-        Define cuántas horas tiene el cliente para recoger una reserva confirmada antes de que expire automáticamente.
-      </p>
-      <form className="stacked-form" onSubmit={save}>
+      <form className="stacked-form form-pattern-layout" onSubmit={save}>
+        <div className="form-pattern-aside"><Clock size={24} aria-hidden="true"/><h3>Reservas</h3><p>Define cuántas horas tiene el cliente para recoger una reserva confirmada antes de que expire automáticamente.</p></div>
+        <div className="form-pattern-fields">
         <div className="form-field">
           <label htmlFor="panel-pickup-hours">Plazo de recogida (1 a 8 horas)</label>
           <input
@@ -95,8 +96,7 @@ function PickupSettings({ client, pharmacyId }) {
             onChange={event => setHours(event.target.value)}
           />
         </div>
-        <div className="card-actions">
-          <button type="submit">Guardar plazo</button>
+        {Number(hours) !== Number(savedHours) && <div className="unsaved-bar"><strong>Tienes cambios sin guardar</strong><div><button type="button" className="secondary-button" onClick={() => setHours(savedHours)}>Descartar</button><button type="submit">Guardar cambios</button></div></div>}
         </div>
       </form>
       {message && <StatusNotice kind={messageKind}>{message}</StatusNotice>}
@@ -293,7 +293,13 @@ export function PharmacyPanel({
     icon: SECTION_ICONS[item.id] ?? LayoutDashboard,
   }));
 
-  const switcherSlot = memberships.length > 1 ? (
+  const switcherSlot = (
+    <div className="pharmacy-identity-card">
+      <span className="pharmacy-identity-card__initials" aria-hidden="true">{current.pharmacyName.split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0]).join('').toUpperCase()}</span>
+      <div><strong>{current.pharmacyName}</strong><StatusBadge tone="success">Activa</StatusBadge></div>
+    </div>
+  );
+  const pharmacySwitcher = memberships.length > 1 ? (
     <div role="group" aria-label="Farmacia activa" className="panel-switcher">
       {memberships.map(item => (
         <button
@@ -312,13 +318,13 @@ export function PharmacyPanel({
   return (
     <div className="pharmacy-panel">
       <SidebarLayout
-        title="Panel de farmacia"
-        subtitle={current.pharmacyName}
+        title={current.pharmacyName}
+        subtitle="Panel de farmacia"
         navLabel="Secciones de la farmacia"
         items={sidebarItems}
         activeId={activeSection}
         onSelect={setSectionId}
-        headerSlot={switcherSlot}
+        headerSlot={<>{switcherSlot}{pharmacySwitcher}</>}
       >
         <header className="page-intro">
           <p className="eyebrow">Panel operativo</p>

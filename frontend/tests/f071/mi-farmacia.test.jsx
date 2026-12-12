@@ -61,10 +61,15 @@ describe('F07.1 · estado, historial y límites (FR-004, FR-006)', () => {
     const client = { propose: vi.fn() };
     render(<LocationAdmin pharmacyId="alfa" delegationCodes={['GEO_LOCATION_PROPOSE']} client={client}
       statusClient={{ status: vi.fn().mockRejectedValue(new Error('x')) }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Proponer cambio' }));
+    fireEvent.change(screen.getByLabelText('Ciudad o distrito'), { target: { value: 'Lima' } });
+    fireEvent.change(screen.getByLabelText('Dirección pública'), { target: { value: 'Jr. Test 10' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    fireEvent.click(screen.getByText('Ingresar coordenadas'));
     fireEvent.change(screen.getByLabelText('Latitud'), { target: { value: '40.4' } });
     fireEvent.change(screen.getByLabelText('Longitud'), { target: { value: '-3.7' } });
     expect(screen.getByRole('alert').textContent).toContain('fuera del Perú');
-    expect(screen.getByRole('button', { name: 'Enviar propuesta' }).disabled).toBe(true);
+    expect(screen.getByRole('button', { name: 'Continuar' }).disabled).toBe(true);
   });
 });
 
@@ -73,6 +78,11 @@ describe('F07.1 · horario (FR-008)', () => {
     const client = { read: vi.fn().mockResolvedValue({ version: 2, dias: week() }),
       save: vi.fn().mockResolvedValue({ version: 3, dias: week() }) };
     render(<OpeningHoursEditor pharmacyId="alfa" canWrite client={client} />);
+    expect(await screen.findByText('Vista semanal')).toBeTruthy();
+    expect(screen.getByText('72 horas')).toBeTruthy();
+    expect(screen.getByText('6 de 7 días abiertos')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar lunes a días hábiles' }));
+    expect(screen.getByRole('button', { name: 'Copiar lunes a días hábiles' })).toBeTruthy();
     const opens = await screen.findAllByLabelText('Abre');
     fireEvent.change(opens[0], { target: { value: '21:00' } });
     expect(screen.getByText('El cierre debe ser después de la apertura.')).toBeTruthy();

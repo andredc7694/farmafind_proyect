@@ -45,8 +45,13 @@ describe('F01.1 US2: «Personal de la farmacia»', () => {
   it('invita sin confirmar si la cuenta existe y recarga las invitaciones', async () => {
     const service = api();
     render(<StaffAdmin pharmacyId="a" api={service} />);
-    await screen.findByText('Invitaciones enviadas');
-    expect(screen.getByText(/a\*\*\*@example\.test/)).toBeTruthy();
+    const table = await screen.findByRole('table', { name: 'Personal de la farmacia' });
+    const pendingRow = within(table).getByRole('row', { name: /a\*\*\*@example\.test/ });
+    expect(within(pendingRow).getByText('Trabajador')).toBeTruthy();
+    expect(within(pendingRow).getByText('Invitación pendiente')).toBeTruthy();
+    expect(within(pendingRow).getByText('Sin permisos asignados')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Agregar persona/ }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Invitar por correo' }));
     fireEvent.change(screen.getByLabelText('Correo de la persona'), { target: { value: ' ana@example.test ' } });
     fireEvent.submit(screen.getByText('Enviar invitación').closest('form'));
     await waitFor(() => expect(service.invite).toHaveBeenCalledWith('a', 'ana@example.test'));
@@ -59,7 +64,8 @@ describe('F01.1 US2: «Personal de la farmacia»', () => {
   it('revoca una invitación pendiente con confirmación previa', async () => {
     const service = api();
     render(<StaffAdmin pharmacyId="a" api={service} />);
-    fireEvent.click(await screen.findByText('Revocar invitación'));
+    fireEvent.click(await screen.findByLabelText('Acciones para a***@example.test'));
+    fireEvent.click(screen.getByText('Revocar invitación'));
     expect(service.revokeInvitation).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText('Confirmar revocación'));
     await waitFor(() => expect(service.revokeInvitation).toHaveBeenCalledWith('a', 'i1'));
@@ -68,7 +74,9 @@ describe('F01.1 US2: «Personal de la farmacia»', () => {
   it('edita los permisos de un trabajador y guarda el conjunto completo', async () => {
     const service = api();
     render(<StaffAdmin pharmacyId="a" api={service} />);
-    fireEvent.click(await screen.findByText('Permisos'));
+    await screen.findByText('Personal de la farmacia');
+    fireEvent.click(document.querySelector('.staff-actions-menu summary'));
+    fireEvent.click(screen.getByText('Editar permisos'));
     const group = screen.getByRole('group', { name: /Permisos de alfa\.caja1/ });
     expect(within(group).getByLabelText('Ver inventario').checked).toBe(true);
     fireEvent.click(within(group).getByLabelText('Ver reservas'));
@@ -81,10 +89,13 @@ describe('F01.1 US2: «Personal de la farmacia»', () => {
   it('la revocación de acceso exige una segunda confirmación', async () => {
     const service = api();
     render(<StaffAdmin pharmacyId="a" api={service} />);
-    fireEvent.click(await screen.findByText('Revocar acceso'));
+    await screen.findByText('Personal de la farmacia');
+    fireEvent.click(document.querySelector('.staff-actions-menu summary'));
+    fireEvent.click(screen.getByText('Revocar acceso'));
     expect(service.revokeMembership).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText('Cancelar'));
     expect(screen.queryByText('Confirmar revocación')).toBeNull();
+    fireEvent.click(document.querySelector('.staff-actions-menu summary'));
     fireEvent.click(screen.getByText('Revocar acceso'));
     fireEvent.click(screen.getByText('Confirmar revocación'));
     await waitFor(() => expect(service.revokeMembership).toHaveBeenCalledWith('a', 'm1'));
@@ -93,7 +104,9 @@ describe('F01.1 US2: «Personal de la farmacia»', () => {
   it('muestra un mensaje claro si falla una acción y vuelve a cargar el estado real', async () => {
     const service = api({ setCapabilities: vi.fn().mockRejectedValue(new Error('x')) });
     render(<StaffAdmin pharmacyId="a" api={service} />);
-    fireEvent.click(await screen.findByText('Permisos'));
+    await screen.findByText('Personal de la farmacia');
+    fireEvent.click(document.querySelector('.staff-actions-menu summary'));
+    fireEvent.click(screen.getByText('Editar permisos'));
     fireEvent.click(screen.getByText('Guardar permisos'));
     expect((await screen.findByRole('alert')).textContent).toContain('No se pudieron guardar los permisos');
     expect(service.list).toHaveBeenCalledTimes(2);
@@ -102,7 +115,7 @@ describe('F01.1 US2: «Personal de la farmacia»', () => {
   it('un miembro revocado ya no ofrece acciones', async () => {
     render(<StaffAdmin pharmacyId="a" api={api({ list: vi.fn().mockResolvedValue([{ ...member, state: 'REVOCADA' }]) })} />);
     await screen.findByText(/REVOCADA/);
-    expect(screen.queryByText('Permisos')).toBeNull();
+    expect(screen.queryByText('Editar permisos')).toBeNull();
     expect(screen.queryByText('Revocar acceso')).toBeNull();
   });
 });

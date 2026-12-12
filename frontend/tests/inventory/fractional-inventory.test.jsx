@@ -77,7 +77,7 @@ describe('Spec 036c · T032 Inventario e importación fraccionada (React)', () =
     const input = await screen.findByLabelText(/Mínimo por unidad \(S\/\)/i);
     await waitFor(() => expect(input.value).toBe('2.50'));
     fireEvent.change(input, { target: { value: '1.80' } });
-    fireEvent.click(screen.getByRole('button', { name: /Guardar mínimo/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
     await waitFor(() => expect(saveSaleSettings).toHaveBeenCalledWith('ph-1', 1.8));
     expect(await screen.findByText(/Mínimo por unidad guardado: S\/ 1\.80/)).toBeTruthy();
   });

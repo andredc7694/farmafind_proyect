@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Check, Copy, KeyRound, Mail, ShieldCheck, UserPlus, Users } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Check, Copy, KeyRound, ShieldCheck, UserPlus, Users } from 'lucide-react';
 import { createStaffClient } from './staff-client.js';
 import { ConfirmDialog, EmptyState, StatusNotice } from '../design/Primitives.jsx';
 import { StatusBadge } from '../design/StatusBadge.jsx';
@@ -37,15 +37,18 @@ function LoginHint({ alias }) {
 }
 
 function CapabilityChecklist({ selected, onToggle, idPrefix }) {
+  const groups = [
+    ['Reservas', capabilityLabels.slice(0, 3)],
+    ['Inventario', capabilityLabels.slice(3, 5).concat([capabilityLabels[7]])],
+    ['Importaciones', capabilityLabels.slice(5, 7)],
+  ];
   return (
-    <div className="staff-cap-grid">
-      {capabilityLabels.map(([code, label]) => (
-        <label key={code} htmlFor={`${idPrefix}-${code}`} className="check-field">
-          <input id={`${idPrefix}-${code}`} type="checkbox" checked={selected.includes(code)} onChange={() => onToggle(code)} />
-          <span>{label}</span>
-        </label>
-      ))}
-    </div>
+    <div className="staff-cap-areas">{groups.map(([name, items]) => <fieldset key={name}><legend>{name}</legend>{items.map(([code,label]) => (
+      <div key={code} className="staff-switch-row"><label htmlFor={`${idPrefix}-${code}`} className="staff-switch">
+        <input id={`${idPrefix}-${code}`} type="checkbox" checked={selected.includes(code)} onChange={() => onToggle(code)} />
+        <span>{label}</span>
+      </label><span className="staff-cap-help" title={`Permite: ${label.toLowerCase()}`} aria-label={`Ayuda: ${label}`}>i</span></div>
+    ))}</fieldset>)}</div>
   );
 }
 
@@ -55,25 +58,31 @@ function MemberRow({ member, busy, onSave, onRequestRevoke, onReissue }) {
   useEffect(() => { setSelected(member.capabilities); }, [member.capabilities]);
   const toggle = code => setSelected(current => (current.includes(code) ? current.filter(item => item !== code) : [...current, code]));
   const active = member.state === 'ACTIVA';
+  const memberStatus = active ? 'Activa' : member.state === 'PENDIENTE' ? 'Invitación pendiente' : member.state;
+  const displayName = member.displayName?.trim() || member.alias?.trim() || 'Usuario';
+  const initials = displayName.split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase();
 
   return (
-    <li className="surface-card staff-member-card">
-      <div className="panel-card-head">
-        <div>
-          <strong>{member.displayName ?? 'sin nombre'}</strong>
-          <p className="field-hint"><LoginHint alias={member.alias} /></p>
-        </div>
-        <div className="panel-card-head__badges">
-          <StatusBadge status={member.state}>{member.state}</StatusBadge>
-          {member.pendingTemporaryKey && <StatusBadge tone="warning">Contraseña temporal pendiente de usar</StatusBadge>}
+    <li role="row" className="surface-card staff-member-card">
+      <div role="cell" className="staff-person">
+        <span className="staff-person__initials" aria-hidden="true">{initials}</span><div><strong>{displayName}</strong>
+        <p className="field-hint"><LoginHint alias={member.alias} /></p>
         </div>
       </div>
+      <span role="cell" className="staff-role">Trabajador</span>
+      <div role="cell" className="staff-permission-chips" aria-label="Permisos por área">{[
+        ['Reservas', ['reservation.read','reservation.accept','reservation.deliver']],
+        ['Inventario', ['inventory.read','inventory.write','inventory.history']],
+        ['Importaciones', ['inventory.import.preview','inventory.import.confirm']],
+      ].map(([area,codes]) => { const count=codes.filter(code => member.capabilities.includes(code)).length; return count ? <span className="staff-permission-chip" key={area}>{area}</span> : null; })}</div>
+      <div role="cell" className="staff-member-state"><StatusBadge tone={active ? 'success' : member.state === 'REVOCADA' ? 'danger' : 'warning'}>{memberStatus}</StatusBadge>
+        {member.pendingTemporaryKey && <StatusBadge tone="warning">Contraseña temporal pendiente de usar</StatusBadge>}</div>
 
       {active && (
-        <div className="card-actions">
+        <details role="cell" className="staff-actions-menu"><summary aria-label={`Acciones para ${displayName}`}>•••</summary><div className="staff-actions-menu__items">
           <button type="button" className="secondary-button" disabled={busy} onClick={() => setEditing(value => !value)}>
             <ShieldCheck size={16} strokeWidth={2} aria-hidden="true" />
-            <span>{editing ? 'Cerrar permisos' : 'Permisos'}</span>
+            <span>{editing ? 'Cerrar permisos' : 'Editar permisos'}</span>
           </button>
           {onReissue && member.alias && (
             <button type="button" className="secondary-button" disabled={busy} onClick={() => onReissue(member)}>
@@ -84,17 +93,15 @@ function MemberRow({ member, busy, onSave, onRequestRevoke, onReissue }) {
           <button type="button" className="ff-btn ff-btn--danger" disabled={busy} onClick={() => onRequestRevoke(member)}>
             Revocar acceso
           </button>
-        </div>
+        </div></details>
       )}
 
       {active && editing && (
-        <fieldset className="staff-cap-fieldset">
+        <div role="cell" className="staff-member-editor"><fieldset className="staff-cap-fieldset">
           <legend>Permisos de {member.alias ?? member.displayName}</legend>
           <CapabilityChecklist selected={selected} onToggle={toggle} idPrefix={`cap-${member.membershipId}`} />
-          <div className="card-actions">
-            <button type="button" disabled={busy} onClick={() => onSave(member, selected)}>Guardar permisos</button>
-          </div>
-        </fieldset>
+          <div className="card-actions"><button type="button" disabled={busy} onClick={() => onSave(member, selected)}>Guardar permisos</button></div>
+        </fieldset></div>
       )}
     </li>
   );
@@ -119,6 +126,10 @@ export function StaffAdmin({ pharmacyId, api = client }) {
   const [copied, setCopied] = useState(false);
   const [revokeMember, setRevokeMember] = useState(null);
   const [revokeInvite, setRevokeInvite] = useState(null);
+  const [addOpen, setAddOpen] = useState(false);
+  const [addTab, setAddTab] = useState('create');
+  const addTrigger = useRef(null);
+  const addDialog = useRef(null);
 
   async function refresh() {
     setMembers(await api.list(pharmacyId));
@@ -133,6 +144,15 @@ export function StaffAdmin({ pharmacyId, api = client }) {
       .catch(() => { if (active) setStatus('denied'); });
     return () => { active = false; setIssued(null); };
   }, [pharmacyId, api]);
+
+  useEffect(() => {
+    if (!addOpen) return undefined;
+    const prior = document.activeElement;
+    addDialog.current?.querySelector('input')?.focus();
+    const escape = event => { if (event.key === 'Escape') { event.preventDefault(); setAddOpen(false); setTimeout(() => addTrigger.current?.focus(), 0); } };
+    document.addEventListener('keydown', escape);
+    return () => { document.removeEventListener('keydown', escape); if (prior && prior.isConnected) prior.focus?.(); };
+  }, [addOpen]);
 
   function toggle(code) {
     setCapabilities(current => (current.includes(code) ? current.filter(item => item !== code) : [...current, code]));
@@ -154,6 +174,7 @@ export function StaffAdmin({ pharmacyId, api = client }) {
       setIssued({ alias: created.alias, displayName: displayName.trim(), temporaryPassword: created.temporaryPassword, expiresAt: created.expiresAt });
       setAlias(''); setDisplayName(''); setCapabilities([]);
       await refresh();
+      setAddOpen(false);
     } catch (error) {
       setMessage(error?.status === 409 ? 'Ese usuario no está disponible. Prueba con otro.'
         : 'No se pudo crear la cuenta. Revisa los datos e inténtalo de nuevo.');
@@ -228,7 +249,13 @@ export function StaffAdmin({ pharmacyId, api = client }) {
 
       {message && <StatusNotice kind="error">{message}</StatusNotice>}
 
-      <form className="surface-card panel-section-card stacked-form" onSubmit={submit}>
+      <div className="staff-heading-actions"><button ref={addTrigger} type="button" onClick={() => { setAddTab('create'); setAddOpen(true); }}><UserPlus size={17} aria-hidden="true" /> Agregar persona</button></div>
+
+      {addOpen && <div className="staff-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setAddOpen(false); }}><section ref={addDialog} className="staff-add-modal surface-card" role="dialog" aria-modal="true" aria-labelledby="staff-add-title">
+        <header><div><UserPlus size={22} aria-hidden="true"/><h3 id="staff-add-title">Agregar persona</h3></div><button type="button" className="ff-icon-button" aria-label="Cerrar" onClick={() => setAddOpen(false)}>×</button></header>
+        <p>Crea una nueva cuenta o invita a un usuario por correo.</p>
+        <div role="tablist" aria-label="Tipo de alta" className="staff-add-tabs"><button role="tab" aria-selected={addTab==='create'} onClick={() => setAddTab('create')} type="button">Crear cuenta nueva</button>{api.invite && <button role="tab" aria-selected={addTab==='invite'} onClick={() => setAddTab('invite')} type="button">Invitar por correo</button>}</div>
+        {addTab==='create' ? <form className="stacked-form" onSubmit={submit}>
         <div className="section-title-row">
           <UserPlus size={18} strokeWidth={2} aria-hidden="true" />
           <h3>Nuevo trabajador</h3>
@@ -254,71 +281,52 @@ export function StaffAdmin({ pharmacyId, api = client }) {
         )}
         <fieldset className="staff-cap-fieldset">
           <legend>Permisos iniciales</legend>
+          <div className="staff-templates" aria-label="Plantillas de permisos"><strong>Plantillas rápidas</strong><button type="button" onClick={() => setCapabilities(['reservation.read','reservation.accept','reservation.deliver'])}>Atención de reservas</button><button type="button" onClick={() => setCapabilities(['inventory.read','inventory.write','inventory.history'])}>Almacén</button><button type="button" onClick={() => setCapabilities(capabilityLabels.map(([code]) => code))}>Encargado</button></div>
           <CapabilityChecklist selected={capabilities} onToggle={toggle} idPrefix="new-cap" />
         </fieldset>
         <div className="card-actions">
-          <button type="submit" disabled={busy}>Crear cuenta de trabajador</button>
+          <button type="button" className="secondary-button" onClick={() => setAddOpen(false)}>Cancelar</button><button type="submit" disabled={busy}>Crear cuenta</button>
         </div>
-      </form>
-
-      {api.invite && (
-        <form className="surface-card panel-section-card stacked-form" onSubmit={invite} aria-labelledby="invite-title">
-          <div className="section-title-row">
-            <Mail size={18} strokeWidth={2} aria-hidden="true" />
-            <h3 id="invite-title">Invitar a una cuenta existente</h3>
-          </div>
-          <div className="form-field">
-            <label htmlFor="invite-email">Correo de la persona</label>
-            <div className="input-with-action">
-              <input id="invite-email" type="email" value={inviteEmail} onChange={event => setInviteEmail(event.target.value)}
-                required maxLength={254} autoComplete="off" />
-              <button type="submit" disabled={busy}>Enviar invitación</button>
-            </div>
-          </div>
-          {notice && <StatusNotice kind="info">{notice}</StatusNotice>}
-        </form>
-      )}
-
-      {invitations.length > 0 && (
-        <section className="surface-card panel-section-card page-stack">
-          <h3>Invitaciones enviadas</h3>
-          <ul className="reservation-queue">
-            {invitations.map(item => (
-              <li key={item.id} className="invitation-item">
-                <div className="panel-card-head">
-                  <span>{item.destination}</span>
-                  <StatusBadge status={item.state}>{stateLabel[item.state] ?? item.state}</StatusBadge>
-                </div>
-                {item.state === 'PENDIENTE' && (
-                  <div className="card-actions">
-                    <button type="button" className="ff-btn ff-btn--danger" disabled={busy} onClick={() => setRevokeInvite(item)}>
-                      Revocar invitación
-                    </button>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {members.length === 0 ? (
+      </form> : <form className="stacked-form" onSubmit={invite}>
+        <div className="form-field"><label htmlFor="invite-email">Correo de la persona</label><input id="invite-email" type="email" value={inviteEmail} onChange={event => setInviteEmail(event.target.value)} required maxLength={254} autoComplete="off"/></div>
+        {notice && <StatusNotice kind="info">{notice}</StatusNotice>}{message && <StatusNotice kind="error">{message}</StatusNotice>}
+        <div className="card-actions"><button type="button" className="secondary-button" onClick={() => setAddOpen(false)}>Cancelar</button><button type="submit" disabled={busy}>Enviar invitación</button></div>
+      </form>}
+      </section></div>}
+      {members.length === 0 && invitations.length === 0 ? (
         <EmptyState title="Aún no hay trabajadores registrados en esta farmacia.">
           Crea una cuenta con alias o invita a una persona por correo para delegar tareas.
         </EmptyState>
       ) : (
-        <ul className="reservation-queue">
-          {members.map(member => (
-            <MemberRow
-              key={member.membershipId}
-              member={member}
-              busy={busy}
-              onSave={(row, selected) => void run(() => api.setCapabilities(pharmacyId, row.membershipId, selected), 'No se pudieron guardar los permisos.')}
-              onRequestRevoke={setRevokeMember}
-              onReissue={api.issueTemporaryKey ? row => void reissue(row) : undefined}
-            />
-          ))}
-        </ul>
+        <div role="table" aria-label="Personal de la farmacia" className="staff-table">
+          <div role="rowgroup"><div role="row" className="staff-table-header">{['Persona','Rol','Permisos','Estado','Acción'].map(label=><span role="columnheader" key={label}>{label}</span>)}</div></div>
+          <ul role="rowgroup" className="staff-table-rows">
+            {members.map(member => (
+              <MemberRow
+                key={member.membershipId}
+                member={member}
+                busy={busy}
+                onSave={(row, selected) => void run(() => api.setCapabilities(pharmacyId, row.membershipId, selected), 'No se pudieron guardar los permisos.')}
+                onRequestRevoke={setRevokeMember}
+                onReissue={api.issueTemporaryKey ? row => void reissue(row) : undefined}
+              />
+            ))}
+            {invitations.map(item => (
+              <li key={item.id} role="row" className="surface-card staff-member-card">
+                <div role="cell" className="staff-person">
+                  <span className="staff-person__initials" aria-hidden="true">{item.destination?.trim()?.[0]?.toUpperCase() ?? 'I'}</span>
+                  <div><strong>{item.destination?.trim() || 'Invitación por correo'}</strong><p className="field-hint">Correo invitado</p></div>
+                </div>
+                <span role="cell" className="staff-role">Trabajador</span>
+                <div role="cell" className="staff-permission-chips"><span className="staff-permission-chip">Sin permisos asignados</span></div>
+                <div role="cell" className="staff-member-state"><StatusBadge tone="warning">{item.state === 'PENDIENTE' ? 'Invitación pendiente' : stateLabel[item.state] ?? item.state}</StatusBadge></div>
+                <details role="cell" className="staff-actions-menu"><summary aria-label={`Acciones para ${item.destination || 'invitación'}`}>•••</summary>
+                  {item.state === 'PENDIENTE' && <div className="staff-actions-menu__items"><button type="button" className="ff-btn ff-btn--danger" disabled={busy} onClick={() => setRevokeInvite(item)}>Revocar invitación</button></div>}
+                </details>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
 
       {revokeMember && (

@@ -10,7 +10,7 @@ const emptyWeek = () => DAY_NAMES.map((_, index) => ({
   dia: index + 1,
   cerrado: index === 6,
   abre: index === 6 ? null : '08:00',
-  cierra: index === 6 ? null : '20:00',
+  cierra: index === 6 ? null : '21:00',
 }));
 
 /** F071-FR-008 / Spec 037 (Fase 4 · T028): editor del horario (un tramo por día o «Cerrado»). */
@@ -20,6 +20,7 @@ export function OpeningHoursEditor({ pharmacyId, canWrite = false, client = defa
   const [days, setDays] = useState(emptyWeek());
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [savedDays, setSavedDays] = useState(null);
 
   useEffect(() => {
     let current = true;
@@ -29,6 +30,7 @@ export function OpeningHoursEditor({ pharmacyId, canWrite = false, client = defa
       if (!current) return;
       setVersion(value.version);
       setDays(value.dias.length === 7 ? value.dias : emptyWeek());
+      setSavedDays(value.dias.length === 7 ? value.dias : emptyWeek());
       setState('ready');
     }).catch(() => { if (current) setState('error'); });
     return () => { current = false; };
@@ -36,6 +38,11 @@ export function OpeningHoursEditor({ pharmacyId, canWrite = false, client = defa
 
   const update = (index, patch) => setDays(list => list.map((day, i) => (i === index ? { ...day, ...patch } : day)));
   const invalid = days.some(day => !day.cerrado && (!day.abre || !day.cierra || day.abre >= day.cierra));
+  const dirty = Boolean(savedDays && JSON.stringify(days) !== JSON.stringify(savedDays));
+  const hoursFor = day => day.cerrado ? 0 : Math.max(0, (Number(day.cierra.slice(0, 2)) * 60 + Number(day.cierra.slice(3)) - Number(day.abre.slice(0, 2)) * 60 - Number(day.abre.slice(3))) / 60);
+  const weeklyHours = days.reduce((sum, day) => sum + hoursFor(day), 0);
+  const openDays = days.filter(day => !day.cerrado).length;
+  const copyDay = (sourceIndex, targets) => setDays(list => list.map((day, index) => targets.includes(index) ? { ...list[sourceIndex], dia: day.dia } : day));
 
   async function save(event) {
     event.preventDefault();
@@ -51,6 +58,7 @@ export function OpeningHoursEditor({ pharmacyId, canWrite = false, client = defa
       });
       setVersion(saved.version);
       setDays(saved.dias);
+      setSavedDays(saved.dias);
       setMessage('Horario guardado. Ya se muestra en la búsqueda y el mapa.');
     } catch (error) {
       setMessage(error.message);
@@ -74,7 +82,8 @@ export function OpeningHoursEditor({ pharmacyId, canWrite = false, client = defa
       {state === 'error' && <StatusNotice kind="error">No se pudo cargar el horario.</StatusNotice>}
       {state === 'ready' && (canWrite ? (
         <form onSubmit={save} className="opening-hours-form">
-          <p className="field-hint">Hora de Lima. Marca «Cerrado» los días sin atención.</p>
+          <div className="opening-hours-toolbar"><button type="button" className="secondary-button" onClick={() => copyDay(0, [1, 2, 3, 4])}>Copiar lunes a días hábiles</button><span>Lunes a viernes 8:00–21:00</span></div>
+          <div className="opening-hours-editor">
           <div className="opening-hours-grid">
             {days.map((day, index) => (
               <fieldset key={day.dia} className="opening-day">
@@ -83,16 +92,17 @@ export function OpeningHoursEditor({ pharmacyId, canWrite = false, client = defa
                   <StatusBadge tone={day.cerrado ? 'neutral' : 'success'}>
                     {day.cerrado ? 'Cerrado' : 'Abierto'}
                   </StatusBadge>
+                  <button type="button" className="opening-copy-day" aria-label={`Copiar ${DAY_NAMES[index]} a otros días`} onClick={() => copyDay(index, days.map((_, target) => target).filter(target => target !== index))}>Copiar día</button>
                 </legend>
-                <label className="check-field">
+                <label className="opening-toggle">
                   <input
                     type="checkbox"
-                    checked={day.cerrado}
+                    checked={!day.cerrado}
                     onChange={event => update(index, event.target.checked
-                      ? { cerrado: true, abre: null, cierra: null }
-                      : { cerrado: false, abre: '08:00', cierra: '20:00' })}
+                      ? { cerrado: false, abre: day.abre ?? '08:00', cierra: day.cierra ?? '21:00' }
+                      : { cerrado: true, abre: null, cierra: null })}
                   />
-                  <span>Cerrado</span>
+                  <span>{day.cerrado ? 'Cerrado' : 'Abierto'}</span>
                 </label>
                 {!day.cerrado && (
                   <div className="opening-day__times">
@@ -104,6 +114,7 @@ export function OpeningHoursEditor({ pharmacyId, canWrite = false, client = defa
                       Cierra
                       <input type="time" value={day.cierra ?? ''} required onChange={event => update(index, { cierra: event.target.value })} />
                     </label>
+                    <div className="opening-day__bar" aria-label={`${DAY_NAMES[index]}: ${hoursFor(day)} horas`}><span style={{ left: `${(Number(day.abre.slice(0, 2)) * 60 + Number(day.abre.slice(3))) / 1440 * 100}%`, width: `${hoursFor(day) / 24 * 100}%` }} /></div>
                     {day.abre && day.cierra && day.abre >= day.cierra && (
                       <span className="field-error" role="alert">El cierre debe ser después de la apertura.</span>
                     )}
@@ -112,9 +123,9 @@ export function OpeningHoursEditor({ pharmacyId, canWrite = false, client = defa
               </fieldset>
             ))}
           </div>
-          <div className="card-actions">
-            <button type="submit" disabled={busy || invalid}>{busy ? 'Guardando…' : 'Guardar horario'}</button>
+          <aside className="opening-weekly-summary"><h4>Vista semanal</h4>{days.map((day,index)=><div key={day.dia}><span>{DAY_NAMES[index]}</span><i><b style={{width:`${Math.min(100,hoursFor(day)/24*100)}%`}} /></i><strong>{hoursFor(day)} h</strong></div>)}<p><strong>{weeklyHours} horas</strong><span>{openDays} de 7 días abiertos</span></p></aside>
           </div>
+          {dirty && <div className="unsaved-bar"><strong>Cambios sin guardar</strong><div><button type="button" className="secondary-button" onClick={() => setDays(savedDays)}>Cancelar</button><button type="submit" disabled={busy || invalid}>{busy ? 'Guardando…' : 'Guardar horario'}</button></div></div>}
         </form>
       ) : (
         <ul className="opening-hours-readonly">

@@ -17,6 +17,7 @@ function fakeLeaflet() {
 }
 
 const emptyStatus = () => ({ status: vi.fn().mockResolvedValue({ estado: 'SIN_UBICACION', publicada: null, pendiente: null, historial: [] }) });
+const startProposal = () => fireEvent.click(screen.getByRole('button', { name: 'Proponer cambio' }));
 
 describe('F08.3 · H1 Precarga en Mi farmacia (D-01 B)', () => {
   it('precarga dirección y provincia (Huamanga) del perfil privado, permite editar y no envía nada solo', async () => {
@@ -24,6 +25,7 @@ describe('F08.3 · H1 Precarga en Mi farmacia (D-01 B)', () => {
     const profile = { direccion: 'Av. Los Incas 719', distrito: 'JESUS NAZARENO', provincia: 'HUAMANGA', version: 1, contacto: '999' };
     render(<LocationAdmin pharmacyId="f1" delegationCodes={['GEO_LOCATION_PROPOSE']} suggestedProfile={profile}
       client={client} statusClient={emptyStatus()} />);
+    startProposal();
     expect(await screen.findByLabelText('Dirección pública')).toHaveProperty('value', 'Av. Los Incas 719');
     expect(screen.getByLabelText('Ciudad o distrito')).toHaveProperty('value', 'Huamanga');
     expect(client.propose).not.toHaveBeenCalled();
@@ -37,6 +39,7 @@ describe('F08.3 · H1 Precarga en Mi farmacia (D-01 B)', () => {
   it('sin perfil disponible (sin permiso o error) deja los campos vacíos sin mensaje de error nuevo', async () => {
     render(<LocationAdmin pharmacyId="f1" delegationCodes={['GEO_LOCATION_PROPOSE']} suggestedProfile={null}
       client={{ propose: vi.fn() }} statusClient={emptyStatus()} />);
+    startProposal();
     expect((await screen.findByLabelText('Dirección pública')).value).toBe('');
     expect(screen.getByLabelText('Ciudad o distrito').value).toBe('');
     expect(screen.queryByRole('alert')).toBeNull();
@@ -46,6 +49,7 @@ describe('F08.3 · H1 Precarga en Mi farmacia (D-01 B)', () => {
     const client = { propose: vi.fn() };
     const { rerender } = render(<LocationAdmin pharmacyId="f1" delegationCodes={['GEO_LOCATION_PROPOSE']} suggestedProfile={null}
       client={client} statusClient={emptyStatus()} />);
+    startProposal();
     fireEvent.change(screen.getByLabelText('Dirección pública'), { target: { value: 'Jr. Propio 10' } });
     rerender(<LocationAdmin pharmacyId="f1" delegationCodes={['GEO_LOCATION_PROPOSE']}
       suggestedProfile={{ direccion: 'Av. Los Incas 719', provincia: 'HUAMANGA', distrito: 'JESUS NAZARENO' }}
@@ -67,10 +71,14 @@ describe('F08.3 · H2 Después de enviar la propuesta y D-02 A', () => {
     render(<LocationAdmin pharmacyId="f1" delegationCodes={['GEO_LOCATION_PROPOSE']}
       suggestedProfile={{ direccion: 'Av. Los Incas 719', provincia: 'HUAMANGA', distrito: 'JESUS NAZARENO' }}
       client={client} statusClient={statusClient} />);
+    startProposal();
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    fireEvent.click(screen.getByText('Ingresar coordenadas'));
     fireEvent.change(screen.getByLabelText('Latitud'), { target: { value: '-13.1542' } });
     fireEvent.change(screen.getByLabelText('Longitud'), { target: { value: '-74.2125' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     fireEvent.click(screen.getByLabelText(/Confirmo que la dirección pública/));
-    fireEvent.submit(screen.getByRole('button', { name: 'Enviar propuesta' }).closest('form'));
+    fireEvent.submit(screen.getByRole('button', { name: 'Confirmar y enviar' }).closest('form'));
 
     expect(await screen.findByRole('heading', { name: 'Tu propuesta está en revisión' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Enviar propuesta' })).toBeNull();
@@ -87,7 +95,7 @@ describe('F08.3 · H2 Después de enviar la propuesta y D-02 A', () => {
     expect(screen.queryByRole('button', { name: 'Enviar propuesta' })).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Corregir la propuesta' }));
-    expect(screen.getByRole('button', { name: 'Enviar propuesta' })).toBeTruthy();
+    expect(screen.getByRole('list', { name: 'Pasos para proponer ubicación' })).toBeTruthy();
     expect(screen.getByLabelText('Dirección pública').value).toBe('Av. Los Incas 719');
     expect(screen.getByLabelText('Ciudad o distrito').value).toBe('Huamanga');
   });
@@ -97,14 +105,18 @@ describe('F08.3 · H2 Después de enviar la propuesta y D-02 A', () => {
     render(<LocationAdmin pharmacyId="f1" delegationCodes={['GEO_LOCATION_PROPOSE']}
       suggestedProfile={{ direccion: 'Av. Los Incas 719', provincia: 'HUAMANGA', distrito: 'JESUS NAZARENO' }}
       client={client} statusClient={emptyStatus()} />);
+    startProposal();
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    fireEvent.click(screen.getByText('Ingresar coordenadas'));
     fireEvent.change(screen.getByLabelText('Latitud'), { target: { value: '-13.1542' } });
     fireEvent.change(screen.getByLabelText('Longitud'), { target: { value: '-74.2125' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     fireEvent.click(screen.getByLabelText(/Confirmo que la dirección pública/));
-    fireEvent.submit(screen.getByRole('button', { name: 'Enviar propuesta' }).closest('form'));
+    fireEvent.submit(screen.getByRole('button', { name: 'Confirmar y enviar' }).closest('form'));
 
     expect((await screen.findByRole('alert')).textContent).toContain('Sin conexión');
-    expect(screen.getByRole('button', { name: 'Enviar propuesta' })).toBeTruthy();
-    expect(screen.getByLabelText('Dirección pública').value).toBe('Av. Los Incas 719');
+    expect(screen.getByRole('button', { name: 'Confirmar y enviar' })).toBeTruthy();
+    expect(screen.getByText('Av. Los Incas 719, Huamanga')).toBeTruthy();
   });
 });
 

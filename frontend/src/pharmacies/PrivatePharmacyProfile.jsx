@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Phone, Store } from 'lucide-react';
+import { Phone, Store, RefreshCw } from 'lucide-react';
 import { createPharmacyApplicationClient } from './application-client.js';
 import { StatusNotice } from '../design/Primitives.jsx';
 import { SkeletonCard } from '../design/Skeleton.jsx';
@@ -10,9 +10,11 @@ const client = createPharmacyApplicationClient();
 export function PrivatePharmacyProfile({ pharmacyId, capabilities = [], onLoaded }) {
   const [profile, setProfile] = useState(null);
   const [contact, setContact] = useState('');
+  const [savedContact, setSavedContact] = useState('');
   const [status, setStatus] = useState('loading');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [retry, setRetry] = useState(0);
   const canRead = capabilities.includes('pharmacy.profile.read');
   const canWrite = capabilities.includes('pharmacy.profile.write');
 
@@ -31,21 +33,23 @@ export function PrivatePharmacyProfile({ pharmacyId, capabilities = [], onLoaded
         if (current) {
           setProfile(value);
           setContact(value.contacto);
+          setSavedContact(value.contacto);
           setStatus('ready');
           onLoaded?.(value);
         }
       })
-      .catch(() => {
+      .catch(failure => {
         if (current) {
           setProfile(null);
-          setStatus('error');
+          setStatus(failure?.status === 404 ? 'unavailable'
+            : failure?.status && failure.status < 500 ? 'denied' : 'error');
           onLoaded?.(null);
         }
       });
     return () => { current = false; };
-  }, [pharmacyId, canRead, onLoaded]);
+  }, [pharmacyId, canRead, onLoaded, retry]);
 
-  if (!canRead) return null;
+  if (!canRead || status === 'unavailable' || status === 'denied') return null;
 
   async function save(event) {
     event.preventDefault();
@@ -56,6 +60,7 @@ export function PrivatePharmacyProfile({ pharmacyId, capabilities = [], onLoaded
       const updated = await client.updateProfile(pharmacyId, contact, profile.version);
       setProfile(updated);
       setContact(updated.contacto);
+      setSavedContact(updated.contacto);
       setMessage('Contacto actualizado.');
     } catch (error) {
       setMessage(error?.message || 'No se pudo actualizar el contacto.');
@@ -76,9 +81,18 @@ export function PrivatePharmacyProfile({ pharmacyId, capabilities = [], onLoaded
           <p role="status" className="visually-hidden">Cargando perfil autorizado…</p>
         </>
       )}
-      {status === 'error' && <StatusNotice kind="error">No se pudo consultar el perfil autorizado.</StatusNotice>}
+      {status === 'error' && (
+        <div className="private-profile-error" role="alert">
+          <div className="private-profile-error__illustration" aria-hidden="true"><Store size={48} /></div>
+          <h3>No pudimos cargar los datos de tu farmacia.</h3>
+          <p>Revisa tu conexión e inténtalo de nuevo</p>
+          <button type="button" onClick={() => setRetry(value => value + 1)}><RefreshCw size={18} aria-hidden="true" /> Reintentar</button>
+        </div>
+      )}
       {profile && (
-        <>
+        <div className="form-pattern-layout">
+          <div className="form-pattern-aside"><Store size={26} aria-hidden="true"/><h3>Datos de contacto</h3><p>Información privada para coordinar la operación de tu farmacia.</p></div>
+          <div className="form-pattern-fields">
           <dl className="detail-grid">
             <div>
               <dt>Dirección</dt>
@@ -104,16 +118,13 @@ export function PrivatePharmacyProfile({ pharmacyId, capabilities = [], onLoaded
                   onChange={event => setContact(event.target.value)}
                 />
               </div>
-              <div className="card-actions">
-                <button type="submit" disabled={busy || contact.trim().length < 1 || contact.trim().length > 160}>
-                  {busy ? 'Guardando…' : 'Guardar contacto'}
-                </button>
-              </div>
+              {contact !== savedContact && <div className="unsaved-bar"><strong>Tienes cambios sin guardar</strong><div><button type="button" className="secondary-button" onClick={() => setContact(savedContact)}>Descartar</button><button type="submit" disabled={busy || contact.trim().length < 1 || contact.trim().length > 160}>{busy ? 'Guardando…' : 'Guardar cambios'}</button></div></div>}
             </form>
           ) : (
             <p>Contacto: {profile.contacto}</p>
           )}
-        </>
+          </div>
+        </div>
       )}
       {message && (
         <StatusNotice kind={message.startsWith('Contacto actualizado') ? 'ok' : 'error'}>

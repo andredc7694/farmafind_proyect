@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { StaffAdmin } from '../src/identity/StaffAdmin.jsx';
 import { ForcedPasswordChange } from '../src/identity/ForcedPasswordChange.jsx';
 import { createStaffClient } from '../src/identity/staff-client.js';
@@ -11,6 +11,7 @@ afterEach(cleanup);
 
 const response = (status, body = null) => ({ ok: status >= 200 && status < 300, status, json: async () => body });
 const member = { membershipId: 'm1', userId: 'u1', alias: 'alfa.caja1', displayName: 'Caja uno', state: 'ACTIVA', pendingTemporaryKey: true, capabilities: [] };
+const openAdd = () => fireEvent.click(screen.getByRole('button', { name: /Agregar persona/ }));
 
 describe('F01.1 US1: cliente de personal', () => {
   it('lista con cookie del mismo origen y crea con CSRF, sin guardar nada en el navegador', async () => {
@@ -40,6 +41,24 @@ describe('F01.1 US1: cliente de personal', () => {
 });
 
 describe('F01.1 US1: pantalla «Personal de la farmacia»', () => {
+  it('ofrece las plantillas existentes y pide confirmación roja antes de revocar', async () => {
+    const api = { list: vi.fn().mockResolvedValue([member]), create: vi.fn(), revokeMembership: vi.fn().mockResolvedValue(null) };
+    render(<StaffAdmin pharmacyId="a" api={api} />);
+    await screen.findByText('Personal de la farmacia');
+    openAdd();
+    fireEvent.click(screen.getByRole('button', { name: 'Almacén' }));
+    expect(screen.getByLabelText('Ver inventario').checked).toBe(true);
+    expect(screen.getByLabelText('Editar inventario').checked).toBe(true);
+    expect(screen.getByLabelText('Ver historial de inventario').checked).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+    fireEvent.click(document.querySelector('.staff-actions-menu summary'));
+    fireEvent.click(screen.getByRole('button', { name: 'Revocar acceso' }));
+    const dialog = screen.getByRole('dialog', { name: 'Revocar acceso del trabajador' });
+    expect(dialog.className).toContain('confirm-dialog--danger');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirmar revocación' }));
+    await waitFor(() => expect(api.revokeMembership).toHaveBeenCalledWith('a', 'm1'));
+  });
+
   it('no se muestra cuando el servidor deniega el acceso', async () => {
     const api = { list: vi.fn().mockRejectedValue(Object.assign(new Error('x'), { status: 403 })), create: vi.fn() };
     const { container } = render(<StaffAdmin pharmacyId="a" api={api} />);
@@ -52,16 +71,18 @@ describe('F01.1 US1: pantalla «Personal de la farmacia»', () => {
       create: vi.fn().mockResolvedValue({ alias: 'alfa.caja2', temporaryPassword: 'ABCDEFGH-JKMNPQRS-TVWXYZ01-23456789', expiresAt: '2026-11-24T10:00:00.000Z' }) };
     render(<StaffAdmin pharmacyId="a" api={api} />);
     await screen.findByText('Personal de la farmacia');
+    openAdd();
     expect(screen.getByText(/contraseña temporal pendiente de usar/i)).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Usuario (alias) del trabajador'), { target: { value: ' alfa.caja2 ' } });
     fireEvent.change(screen.getByLabelText('Nombre para mostrar'), { target: { value: 'Caja dos' } });
     fireEvent.click(screen.getByLabelText('Ver inventario'));
     fireEvent.click(screen.getByLabelText('Ver reservas'));
-    fireEvent.submit(screen.getByText('Crear cuenta de trabajador').closest('form'));
+    fireEvent.submit(screen.getByText('Crear cuenta').closest('form'));
     await screen.findByLabelText('Contraseña temporal');
+    expect(screen.queryByRole('dialog', { name: 'Agregar persona' })).toBeNull();
     expect(api.create).toHaveBeenCalledWith('a', { alias: 'alfa.caja2', displayName: 'Caja dos', capabilities: ['inventory.read', 'reservation.read'] });
     expect(screen.getByLabelText('Contraseña temporal').textContent).toBe('ABCDEFGH-JKMNPQRS-TVWXYZ01-23456789');
-    expect(screen.getByLabelText('Usuario (alias) del trabajador').value).toBe('');
+    expect(screen.queryByLabelText('Usuario (alias) del trabajador')).toBeNull();
     fireEvent.click(screen.getByText('Ya la entregué; ocultar'));
     expect(screen.queryByLabelText('Contraseña temporal')).toBeNull();
     expect(document.body.textContent).not.toContain('ABCDEFGH');
@@ -71,9 +92,10 @@ describe('F01.1 US1: pantalla «Personal de la farmacia»', () => {
     const api = { list: vi.fn().mockResolvedValue([]), create: vi.fn().mockRejectedValue(Object.assign(new Error('x'), { status: 409 })) };
     render(<StaffAdmin pharmacyId="a" api={api} />);
     await screen.findByText('Personal de la farmacia');
+    openAdd();
     fireEvent.change(screen.getByLabelText('Usuario (alias) del trabajador'), { target: { value: 'alfa.caja1' } });
     fireEvent.change(screen.getByLabelText('Nombre para mostrar'), { target: { value: 'Caja' } });
-    fireEvent.submit(screen.getByText('Crear cuenta de trabajador').closest('form'));
+    fireEvent.submit(screen.getByText('Crear cuenta').closest('form'));
     expect((await screen.findByRole('alert')).textContent).toContain('no está disponible');
   });
 
@@ -81,9 +103,10 @@ describe('F01.1 US1: pantalla «Personal de la farmacia»', () => {
     const api = { list: vi.fn().mockResolvedValue([]), create: vi.fn().mockResolvedValue({ alias: 'a.b.c', temporaryPassword: 'SECRETA-UNICA', expiresAt: '2026-11-24T10:00:00.000Z' }) };
     const { rerender } = render(<StaffAdmin pharmacyId="a" api={api} />);
     await screen.findByText('Personal de la farmacia');
+    openAdd();
     fireEvent.change(screen.getByLabelText('Usuario (alias) del trabajador'), { target: { value: 'alfa.caja1' } });
     fireEvent.change(screen.getByLabelText('Nombre para mostrar'), { target: { value: 'Caja' } });
-    fireEvent.submit(screen.getByText('Crear cuenta de trabajador').closest('form'));
+    fireEvent.submit(screen.getByText('Crear cuenta').closest('form'));
     await screen.findByLabelText('Contraseña temporal');
     rerender(<StaffAdmin pharmacyId="b" api={api} />);
     await waitFor(() => expect(screen.queryByLabelText('Contraseña temporal')).toBeNull());

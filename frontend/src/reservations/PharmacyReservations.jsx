@@ -210,6 +210,7 @@ function History({ client, pharmacyId }) {
 export function PharmacyReservations({ client, pharmacyId, onChanged, capabilities = null, intervalMs = 30000, initialTab = 'queue', showTabs = true, showSettings = true }) {
   const [queue, setQueue] = useState([]);
   const [hours, setHours] = useState(4);
+  const [savedHours, setSavedHours] = useState(4);
   const [status, setStatus] = useState('loading');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -235,7 +236,7 @@ export function PharmacyReservations({ client, pharmacyId, onChanged, capabiliti
     if (!canRead) return undefined;
     let active = true;
     setStatus('loading');
-    client.settings(pharmacyId).then(settings => { if (active) setHours(settings.pickupWindowHours); }).catch(() => undefined);
+    client.settings(pharmacyId).then(settings => { if (active) { setHours(settings.pickupWindowHours); setSavedHours(settings.pickupWindowHours); } }).catch(() => undefined);
     const poller = createPoller({
       intervalMs,
       load: loadQueue,
@@ -265,7 +266,7 @@ export function PharmacyReservations({ client, pharmacyId, onChanged, capabiliti
 
   async function saveHours(event) {
     event.preventDefault(); setBusy(true); setMessage('');
-    try { await client.saveSettings(pharmacyId, Number(hours)); setMessageKind('status'); setMessage('Plazo guardado por la farmacia.'); }
+    try { await client.saveSettings(pharmacyId, Number(hours)); setSavedHours(Number(hours)); setMessageKind('status'); setMessage('Plazo guardado por la farmacia.'); }
     catch { setMessageKind('alert'); setMessage('La operación no se completó. Comprueba el estado y tus permisos antes de reintentar.'); }
     finally { setBusy(false); }
   }
@@ -295,13 +296,13 @@ export function PharmacyReservations({ client, pharmacyId, onChanged, capabiliti
       {message && <StatusNotice kind={messageKind === 'alert' ? 'error' : 'ok'}>{message}</StatusNotice>}
 
       {showSettings && can('reservation.settings') && (
-        <form className="surface-card stacked-form" onSubmit={saveHours}>
+        <form className="surface-card stacked-form form-pattern-layout" onSubmit={saveHours}>
+          <div className="form-pattern-aside"><Clock size={24} aria-hidden="true"/><h3>Ajustes de reservas</h3><p>Define el plazo de recogida para reservas confirmadas.</p></div><div className="form-pattern-fields">
           <div className="form-field">
             <label htmlFor="pickup-hours">Plazo de recogida (1 a 8 horas)</label>
-            <div className="input-with-action">
-              <input id="pickup-hours" type="number" min="1" max="8" value={hours} onChange={event => setHours(event.target.value)} />
-              <button type="submit" disabled={busy}>Guardar plazo</button>
-            </div>
+            <input id="pickup-hours" type="number" min="1" max="8" value={hours} onChange={event => setHours(event.target.value)} />
+          </div>
+          {Number(hours) !== Number(savedHours) && <div className="unsaved-bar"><strong>Tienes cambios sin guardar</strong><div><button type="button" className="secondary-button" onClick={() => setHours(savedHours)}>Descartar</button><button type="submit" disabled={busy}>Guardar cambios</button></div></div>}
           </div>
         </form>
       )}
