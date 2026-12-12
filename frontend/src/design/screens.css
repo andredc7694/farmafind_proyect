@@ -914,3 +914,163 @@ main.page-stack h1 {
 .reservation-qty { margin: 0; font-weight: 650; }
 .reservation-expiry { display: flex; align-items: center; gap: 0.45rem; margin: 0; font-size: var(--text-sm); color: var(--ink-muted); }
 .reservation-expiry svg { flex: none; color: var(--primary); }
+
+/* Spec 037 · Fase 4: panel de farmacia, gráficos, inventario, importación, cola y personal */
+.identity-panel-shortcut { display: grid; gap: 0.65rem; }
+.panel-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.panel-section-head h2,
+.panel-section-head h3 { margin: 0; }
+.panel-section-card { display: grid; gap: 0.85rem; }
+.panel-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+}
+.panel-card-head p,
+.panel-card-head h3 { margin: 0; }
+.panel-card-head__left,
+.panel-card-head__badges { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+.panel-kpi-list { list-style: none; padding: 0; margin: 0; }
+.panel-kpi-list > li { margin: 0; }
+.panel-charts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 1rem;
+}
+.panel-pill-group { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.panel-pill-group button[aria-pressed="true"] {
+  color: var(--cyan-ink);
+  background: var(--cyan-tint);
+  border-color: var(--primary);
+}
+.panel-switcher { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.panel-switcher__btn { width: 100%; justify-content: flex-start; }
+.panel-switcher__btn[aria-pressed="true"] {
+  color: var(--cyan-ink);
+  background: var(--cyan-tint);
+  border-color: var(--primary);
+}
+.panel-suspended-card { display: grid; gap: 0.85rem; border-color: var(--danger); }
+.panel-suspended-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+.panel-danger-icon { color: var(--danger); }
+.panel-suspended-card__alert {
+  margin: 0;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-sm);
+  background: var(--danger-tint);
+  color: var(--danger);
+  border-left: 4px solid var(--danger);
+}
+.panel-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 1rem;
+  border-left: 2px solid var(--line-strong);
+  display: grid;
+  gap: 0.85rem;
+}
+.panel-timeline__item { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.65rem; }
+.panel-timeline__body { flex: 1; min-width: 200px; display: grid; gap: 0.2rem; }
+.panel-timeline__body p { margin: 0; }
+.panel-timeline__body time { font-size: var(--text-xs); color: var(--ink-muted); }
+.panel-filter-card { display: grid; gap: 0.85rem; }
+.panel-grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.85rem; }
+.panel-grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.85rem; }
+.panel-warning-card { border-left: 4px solid var(--amber); background: var(--amber-tint); }
+.ff-upload-zone {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 0.5rem;
+  padding: 1.5rem 1.25rem;
+  border: 2px dashed var(--line-strong);
+  background: var(--surface-soft);
+}
+.ff-upload-zone__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-md);
+  background: var(--cyan-tint);
+  color: var(--primary);
+}
+.ff-upload-zone__label { font-weight: 700; font-size: var(--text-base); cursor: pointer; }
+.ff-upload-zone input[type="file"] { max-width: 100%; }
+.ff-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+.ff-pager__meta { font-size: var(--text-sm); font-weight: 600; color: var(--ink-muted); }
+.inv-product-cell { display: flex; align-items: center; gap: 0.65rem; }
+.inv-product-cell__art { flex: none; }
+.inv-product-cell__meta { font-size: var(--text-xs); color: var(--ink-muted); margin-top: 0.15rem; }
+.inv-price-cell,
+.inv-stock-cell { display: grid; gap: 0.25rem; justify-items: start; }
+.inv-detail-panel { display: grid; gap: 0.85rem; padding: 0.4rem 0; }
+.opening-hours-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 0.75rem;
+}
+.opening-day {
+  margin: 0;
+  padding: 0.85rem 0.95rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-soft);
+  display: grid;
+  gap: 0.55rem;
+}
+.opening-day legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+  padding: 0 0.25rem;
+}
+.opening-day__times { display: grid; grid-template-columns: 1fr 1fr; gap: 0.55rem; }
+.opening-hours-readonly { display: grid; gap: 0.45rem; list-style: none; padding: 0; margin: 0; }
+.staff-temp-password {
+  display: grid;
+  gap: 0.65rem;
+  border-left: 4px solid var(--amber);
+  background: var(--amber-tint);
+}
+.staff-cap-fieldset {
+  margin: 0;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-soft);
+  display: grid;
+  gap: 0.65rem;
+}
+.staff-cap-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.45rem 0.85rem;
+}
+.staff-member-card { display: grid; gap: 0.75rem; }
+@media (max-width: 700px) {
+  .panel-charts-grid { grid-template-columns: 1fr; }
+  .opening-day__times { grid-template-columns: 1fr; }
+}

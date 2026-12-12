@@ -5,7 +5,7 @@ import './design/index.css';
 import { Bootstrap } from './Bootstrap.jsx';
 import { AppShell } from './app/AppShell.jsx';
 import { Home } from './app/Home.jsx';
-import { redirectLegacyMapPath } from './app/routes.js';
+import { redirectLegacyMapPath, redirectLegacyPanelPath } from './app/routes.js';
 import { IdentityApp } from './identity/IdentityApp.jsx';
 import { PublicSearch } from './search/PublicSearch.jsx';
 import { ReservationsView } from './reservations/ReservationsView.jsx';
@@ -23,15 +23,14 @@ import { applyTheme, readStoredTheme } from './app/theme.js';
 // Spec 037: aplica el tema preferido o del dispositivo antes de montar React.
 applyTheme(readStoredTheme());
 
-// Spec 037 (Opción A): /mapa y /search/mapa redirigen a /search?vista=mapa sin romper enlaces previos.
-const legacyRedirect = redirectLegacyMapPath(window.location.pathname, window.location.search, window.location.hash);
+// Spec 037 (Opción A + Opción 2): rutas legadas de mapa y panel redirigen sin romper enlaces previos.
+const legacyRedirect = redirectLegacyMapPath(window.location.pathname, window.location.search, window.location.hash)
+  ?? redirectLegacyPanelPath(window.location.pathname, window.location.search, window.location.hash);
 if (legacyRedirect) window.history.replaceState(null, '', legacyRedirect);
 
 const view = window.location.pathname === '/bootstrap' ? <Bootstrap />
   : window.location.pathname === '/identity' ? <IdentityApp />
   : window.location.pathname === '/mi-perfil' ? <ProfilePage />
-  : window.location.pathname === '/inventory' ? <IdentityApp inventoryMode />
-  : window.location.pathname === '/ubicacion' ? <IdentityApp locationMode />
   : window.location.pathname === '/search' ? <PublicSearch />
   : window.location.pathname === '/reservations' ? <ReservationsView />
   : window.location.pathname === '/assistant' ? <AssistantView />

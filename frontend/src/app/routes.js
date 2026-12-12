@@ -16,6 +16,20 @@ export function redirectLegacyMapPath(pathname = '/', search = '', hash = '') {
   return `/search?${params.toString()}${hash}`;
 }
 
+/**
+ * Spec 037 (Opción 2 · Fase 4): redirige rutas legadas de farmacia (/inventory, /ubicacion)
+ * a la sección equivalente de /farmacias/panel conservando parámetros existentes y hash.
+ */
+export function redirectLegacyPanelPath(pathname = '/', search = '', hash = '') {
+  const section = pathname === '/inventory' ? 'inventario'
+    : pathname === '/ubicacion' ? 'farmacia'
+    : null;
+  if (!section) return null;
+  const params = new URLSearchParams(search);
+  params.set('seccion', section);
+  return `/farmacias/panel?${params.toString()}${hash}`;
+}
+
 export const reservationsLink = { href: '/reservations', label: 'Mis reservas' };
 
 /** Capacidades que abren alguna sección del panel de farmacia (la revisión de ubicaciones tiene su propio enlace). */
