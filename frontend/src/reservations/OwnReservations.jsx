@@ -9,16 +9,17 @@ import { StatusBadge } from '../design/StatusBadge.jsx';
  * F04 / Spec 037 (Fase 3 · T023): listado de reservas propias con chips semánticos (máx. 4 colores),
  * estado vacío ilustrado y diálogo de confirmación en rojo antes de cancelar.
  */
-export function OwnReservations({ items, onCancel, busy }) {
+export function OwnReservations({ items, onCancel, busy, showHeading = true }) {
   const [cancelTarget, setCancelTarget] = useState(null);
 
   return (
-    <section className="own-reservations" aria-labelledby="own-reservations-title">
-      <h3 id="own-reservations-title">Mis reservas</h3>
+    <section className="own-reservations" aria-labelledby={showHeading ? 'own-reservations-title' : 'reservations-title'}>
+      {showHeading && <h2 id="own-reservations-title">Mis reservas</h2>}
       {items.length === 0 ? (
         <div role="status">
-          <EmptyState title="No tienes reservas." illustration="reservations">
-            Cuando solicites una reserva desde Buscar medicamentos aparecerá aquí con su estado y hora de vencimiento.
+          <EmptyState title="No tienes reservas." kind="reservations"
+            action={<a className="button-link" href="/search">Buscar medicamentos</a>}>
+            Tus reservas aparecerán aquí con su estado y hora de vencimiento.
           </EmptyState>
         </div>
       ) : (

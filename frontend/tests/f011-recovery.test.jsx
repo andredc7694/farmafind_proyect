@@ -37,11 +37,11 @@ describe('F01.1 US3: clientes HTTP', () => {
 describe('F01.1 US3: «Olvidé mi clave»', () => {
   it('el acceso ofrece el enlace solo cuando se le da el manejador', () => {
     render(<AuthView onRegister={() => {}} onLogin={() => {}} onLogout={() => {}} />);
-    expect(screen.queryByText('Olvidé mi contraseña')).toBeNull();
+    expect(screen.queryByText('¿Olvidaste tu contraseña?')).toBeNull();
     cleanup();
     const onForgotPassword = vi.fn();
     render(<AuthView onRegister={() => {}} onLogin={() => {}} onLogout={() => {}} onForgotPassword={onForgotPassword} />);
-    fireEvent.click(screen.getByText('Olvidé mi contraseña'));
+    fireEvent.click(screen.getByText('¿Olvidaste tu contraseña?'));
     expect(onForgotPassword).toHaveBeenCalledOnce();
   });
 

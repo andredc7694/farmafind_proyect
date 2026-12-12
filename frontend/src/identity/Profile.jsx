@@ -3,9 +3,18 @@ import { Bell, CheckCircle2, Lock, Mail, MonitorSmartphone, User } from 'lucide-
 import { createProfileClient } from './profile-client.js';
 import { SkeletonCard } from '../design/Skeleton.jsx';
 import { StatusBadge } from '../design/StatusBadge.jsx';
+import { ConfirmDialog } from '../design/Primitives.jsx';
+import { ResponsiveTable } from '../design/ResponsiveTable.jsx';
+import { Tabs } from '../design/Tabs.jsx';
 
 const defaultClient = createProfileClient();
 const minimum = 12;
+const tabs = [
+  { id: 'datos', label: 'Datos', icon: User, panelId: 'profile-data' },
+  { id: 'seguridad', label: 'Seguridad', icon: Lock, panelId: 'profile-security' },
+  { id: 'sesiones', label: 'Sesiones', icon: MonitorSmartphone, panelId: 'profile-sessions' },
+  { id: 'avisos', label: 'Avisos', icon: Bell, panelId: 'profile-notices' },
+];
 /** F08.3 (D-04 A): el aviso de éxito se oculta solo tras 6 segundos; los errores no se ocultan. */
 export const NOTICE_AUTO_HIDE_MS = 6000;
 
@@ -34,11 +43,9 @@ function describeNoticesChange(previous, next) {
   return 'Tus preferencias de avisos están al día.';
 }
 
-/**
- * «Mi perfil»: 5 tarjetas Arctic Cyan (datos, correo, contraseña, sesiones y avisos) con terminología
- * unificada («contraseña») y confirmación toast accesible (Spec 037 Fase 3 · T021).
- */
-export function Profile({ api = defaultClient, onSessionClosed }) {
+export function Profile({ api = defaultClient, onSessionClosed, roles = [], security }) {
+  const [tab, setTab] = useState('datos');
+  const [closing, setClosing] = useState(null);
   const [state, setState] = useState('loading');
   const [profile, setProfile] = useState(null);
   const [sessions, setSessions] = useState([]);
@@ -183,6 +190,21 @@ export function Profile({ api = defaultClient, onSessionClosed }) {
   const noticesDirty = Boolean(form.notifyReservations) !== Boolean(profile?.notifyReservations)
     || Boolean(form.notifySecurity) !== Boolean(profile?.notifySecurity);
 
+  const initials = (profile.displayName?.trim() || profile.email || 'Cuenta')
+    .split(/\s+/).slice(0, 2).map(part => part[0]).join('').toLocaleUpperCase('es-PE');
+  const sessionColumns = [
+    { key: 'session', label: 'Sesión', render: item => (
+      <StatusBadge tone={item.current ? 'info' : 'neutral'}>
+        {item.current ? 'Esta sesión' : 'Otra sesión'}
+      </StatusBadge>
+    ) },
+    { key: 'createdAt', label: 'Inicio', render: item => new Date(item.createdAt).toLocaleString('es-PE') },
+    { key: 'action', label: 'Acción', render: item => !item.current && (
+      <button type="button" className="ff-btn ff-btn--danger" disabled={busy}
+        onClick={() => setClosing({ action: () => closeOne(item.id), title: 'Cerrar sesión' })}>Cerrar</button>
+    ) },
+  ];
+
   const note = section => {
     const item = message[section];
     return (
@@ -201,200 +223,250 @@ export function Profile({ api = defaultClient, onSessionClosed }) {
   };
 
   return (
-    <div className="profile-cards">
-      <section className="card" aria-labelledby="pf-data-title">
-        <div className="section-title-row">
-          <User size={20} strokeWidth={2} aria-hidden="true" />
-          <h2 id="pf-data-title">Datos personales</h2>
-        </div>
-        <form onSubmit={saveProfile} aria-label="Datos personales">
-          <label htmlFor="pf-name">Nombre</label>
-          <input
-            id="pf-name"
-            value={form.displayName}
-            maxLength={120}
-            onChange={event => { markDirty('profile'); setForm({ ...form, displayName: event.target.value }); }}
-          />
-          <label htmlFor="pf-phone">Teléfono (opcional)</label>
-          <input
-            id="pf-phone"
-            value={form.phone}
-            maxLength={20}
-            inputMode="tel"
-            onChange={event => { markDirty('profile'); setForm({ ...form, phone: event.target.value }); }}
-          />
-          <button type="submit" className={saved.profile ? 'saved-button' : undefined} disabled={busy || saved.profile || !profileDirty}>
-            {saved.profile ? '✓ Guardado' : 'Guardar datos'}
-          </button>
-          {note('profile')}
-        </form>
-      </section>
-
-      <section className="card" aria-labelledby="pf-email-title">
-        <div className="offer-head-row">
-          <div className="section-title-row">
-            <Mail size={20} strokeWidth={2} aria-hidden="true" />
-            <h2 id="pf-email-title">Correo</h2>
-          </div>
-          {profile.email && (
+    <div className="profile-layout">
+      <aside className="surface-card profile-summary" aria-label="Identidad de tu cuenta">
+        <span className="profile-initials" aria-hidden="true">{initials}</span>
+        <h2>{profile.displayName?.trim() || 'Tu cuenta'}</h2>
+        {profile.email && (
+          <>
+            <p>{profile.email}</p>
             <StatusBadge tone={profile.emailVerified ? 'success' : 'warning'}>
-              {profile.emailVerified ? 'Verificado' : 'Sin verificar'}
+              {profile.emailVerified ? 'Correo verificado' : 'Correo sin verificar'}
             </StatusBadge>
-          )}
-        </div>
-        <p>
-          {profile.email
-            ? <>Correo actual: <strong>{profile.email}</strong> — {profile.emailVerified ? 'verificado' : 'sin verificar'}</>
-            : 'Esta cuenta no tiene correo.'}
-        </p>
-        {profile.email && !profile.emailVerified && (
-          <div className="profile-verify-box">
-            <button type="button" className="secondary-button" disabled={busy} onClick={() => void requestCode()}>
-              Enviar código de verificación
-            </button>
-            <form onSubmit={verify} aria-label="Verificar correo">
-              <label htmlFor="pf-code">Código recibido</label>
-              <input id="pf-code" value={verifyCode} onChange={event => setVerifyCode(event.target.value)} autoComplete="off" required />
-              <button type="submit" disabled={busy}>Verificar</button>
-            </form>
-          </div>
+          </>
         )}
-        <form onSubmit={changeEmail} aria-label="Cambiar correo">
-          <label htmlFor="pf-new-email">{profile.email ? 'Correo nuevo' : 'Agregar un correo'}</label>
-          <input
-            id="pf-new-email"
-            type="email"
-            value={emailForm.newEmail}
-            maxLength={254}
-            required
-            autoComplete="off"
-            onChange={event => { markDirty('email'); setEmailForm({ ...emailForm, newEmail: event.target.value }); }}
-          />
-          <label htmlFor="pf-email-pass">Tu contraseña actual</label>
-          <input
-            id="pf-email-pass"
-            type="password"
-            value={emailForm.currentPassword}
-            autoComplete="current-password"
-            required
-            onChange={event => { markDirty('email'); setEmailForm({ ...emailForm, currentPassword: event.target.value }); }}
-          />
-          <button type="submit" className={saved.email ? 'saved-button' : undefined} disabled={busy || saved.email}>
-            {saved.email ? '✓ Enviado' : 'Pedir cambio de correo'}
-          </button>
-        </form>
-        {note('email')}
-      </section>
-
-      <section className="card" aria-labelledby="pf-password-title">
-        <div className="section-title-row">
-          <Lock size={20} strokeWidth={2} aria-hidden="true" />
-          <h2 id="pf-password-title">Contraseña</h2>
+        <div className="profile-roles">
+          {(roles.length ? roles : ['Cuenta personal']).map(role => <StatusBadge key={role}>{role}</StatusBadge>)}
         </div>
-        <form onSubmit={changePassword} aria-label="Cambiar contraseña">
-          <label htmlFor="pf-cur">Contraseña actual</label>
-          <input
-            id="pf-cur"
-            type="password"
-            autoComplete="current-password"
-            required
-            value={passwordForm.currentPassword}
-            onChange={event => { markDirty('password'); setPasswordForm({ ...passwordForm, currentPassword: event.target.value }); }}
-          />
-          <label htmlFor="pf-new">Contraseña nueva (mínimo {minimum} caracteres)</label>
-          <input
-            id="pf-new"
-            type="password"
-            autoComplete="new-password"
-            required
-            maxLength={128}
-            value={passwordForm.newPassword}
-            onChange={event => { markDirty('password'); setPasswordForm({ ...passwordForm, newPassword: event.target.value }); }}
-          />
-          <label htmlFor="pf-rep">Repite la contraseña nueva</label>
-          <input
-            id="pf-rep"
-            type="password"
-            autoComplete="new-password"
-            required
-            maxLength={128}
-            value={passwordForm.repeat}
-            onChange={event => { markDirty('password'); setPasswordForm({ ...passwordForm, repeat: event.target.value }); }}
-          />
-          <button type="submit" className={saved.password ? 'saved-button' : undefined} disabled={busy || saved.password}>
-            {saved.password ? '✓ Guardado' : 'Cambiar contraseña'}
-          </button>
-        </form>
-        {note('password')}
-      </section>
+      </aside>
+      <div className="profile-content">
+        <Tabs tabs={tabs} activeId={tab} onChange={setTab} ariaLabel="Secciones de Mi perfil" variant="underline" />
+        <div id="profile-data" role="tabpanel" aria-label="Datos" hidden={tab !== 'datos'}>
+          <section className="card" aria-labelledby="pf-data-title">
+            <div className="section-title-row">
+              <User size={20} strokeWidth={2} aria-hidden="true" />
+              <h2 id="pf-data-title">Datos personales</h2>
+            </div>
+            <form onSubmit={saveProfile} aria-label="Datos personales" className="stacked-form profile-form">
+              <div className="form-field">
+                <label htmlFor="pf-name">Nombre</label>
+                <input
+                  id="pf-name"
+                  value={form.displayName}
+                  maxLength={120}
+                  onChange={event => { markDirty('profile'); setForm({ ...form, displayName: event.target.value }); }}
+                />
+              </div>
+              <div className="form-field">
+                <label htmlFor="pf-phone">Teléfono (opcional)</label>
+                <input
+                  id="pf-phone"
+                  value={form.phone}
+                  maxLength={20}
+                  inputMode="tel"
+                  onChange={event => { markDirty('profile'); setForm({ ...form, phone: event.target.value }); }}
+                />
+              </div>
+              <div className={profileDirty ? 'unsaved-bar profile-save-bar' : 'profile-save-bar'}>
+                {profileDirty && <strong>Tienes cambios sin guardar</strong>}
+                <div>
+                  {profileDirty && <button type="button" className="secondary-button" disabled={busy} onClick={() => setForm(value => ({ ...value, displayName: profile.displayName ?? '', phone: profile.phone ?? '' }))}>Descartar</button>}
+                  <button type="submit" className={saved.profile ? 'saved-button' : undefined} disabled={busy || saved.profile || !profileDirty}>
+                    {saved.profile ? '✓ Guardado' : 'Guardar datos'}
+                  </button>
+                </div>
+              </div>
+              {note('profile')}
+            </form>
+          </section>
 
-      <section className="card" aria-labelledby="pf-sessions-title">
-        <div className="section-title-row">
-          <MonitorSmartphone size={20} strokeWidth={2} aria-hidden="true" />
-          <h2 id="pf-sessions-title">Mis sesiones</h2>
         </div>
-        <ul className="session-list">
-          {sessions.map(item => (
-            <li key={item.id}>
-              <span>
-                <StatusBadge tone={item.current ? 'info' : 'neutral'}>
-                  {item.current ? 'Esta sesión' : 'Otra sesión'}
-                </StatusBadge>{' '}
-                — iniciada {new Date(item.createdAt).toLocaleString('es-PE')}
-              </span>
-              {!item.current && (
-                <button type="button" className="secondary-button" disabled={busy} onClick={() => void closeOne(item.id)}>
-                  Cerrar
+        <div id="profile-security" className="profile-tab-stack" role="tabpanel" aria-label="Seguridad" hidden={tab !== 'seguridad'}>
+          <section className="card" aria-labelledby="pf-email-title">
+            <div className="offer-head-row">
+              <div className="section-title-row">
+                <Mail size={20} strokeWidth={2} aria-hidden="true" />
+                <h2 id="pf-email-title">Correo</h2>
+              </div>
+              {profile.email && (
+                <StatusBadge tone={profile.emailVerified ? 'success' : 'warning'}>
+                  {profile.emailVerified ? 'Verificado' : 'Sin verificar'}
+                </StatusBadge>
+              )}
+            </div>
+            <p>
+              {profile.email
+                ? <>Correo actual: <strong>{profile.email}</strong> — {profile.emailVerified ? 'verificado' : 'sin verificar'}</>
+                : 'Esta cuenta no tiene correo.'}
+            </p>
+            {profile.email && !profile.emailVerified && (
+              <div className="profile-verify-box">
+                <button type="button" className="secondary-button" disabled={busy} onClick={() => void requestCode()}>
+                  Enviar código de verificación
+                </button>
+                <form onSubmit={verify} aria-label="Verificar correo">
+                  <label htmlFor="pf-code">Código recibido</label>
+                  <input id="pf-code" value={verifyCode} onChange={event => setVerifyCode(event.target.value)} autoComplete="off" required />
+                  <button type="submit" disabled={busy}>Verificar</button>
+                </form>
+              </div>
+            )}
+            <form onSubmit={changeEmail} aria-label="Cambiar correo" className="stacked-form profile-form">
+              <div className="form-field">
+                <label htmlFor="pf-new-email">{profile.email ? 'Correo nuevo' : 'Agregar un correo'}</label>
+                <input
+                  id="pf-new-email"
+                  type="email"
+                  value={emailForm.newEmail}
+                  maxLength={254}
+                  required
+                  autoComplete="off"
+                  onChange={event => { markDirty('email'); setEmailForm({ ...emailForm, newEmail: event.target.value }); }}
+                />
+              </div>
+              <div className="form-field">
+                <label htmlFor="pf-email-pass">Tu contraseña actual</label>
+                <input
+                  id="pf-email-pass"
+                  type="password"
+                  value={emailForm.currentPassword}
+                  autoComplete="current-password"
+                  required
+                  onChange={event => { markDirty('email'); setEmailForm({ ...emailForm, currentPassword: event.target.value }); }}
+                />
+              </div>
+              <div className="profile-save-bar">
+                <button type="submit" className={saved.email ? 'saved-button' : undefined} disabled={busy || saved.email}>
+                  {saved.email ? '✓ Enviado' : 'Pedir cambio de correo'}
+                </button>
+              </div>
+            </form>
+            {note('email')}
+          </section>
+
+          <section className="card" aria-labelledby="pf-password-title">
+            <div className="section-title-row">
+              <Lock size={20} strokeWidth={2} aria-hidden="true" />
+              <h2 id="pf-password-title">Contraseña</h2>
+            </div>
+            <form onSubmit={changePassword} aria-label="Cambiar contraseña" className="stacked-form profile-form">
+              <div className="form-field">
+                <label htmlFor="pf-cur">Contraseña actual</label>
+                <input
+                  id="pf-cur"
+                  type="password"
+                  autoComplete="current-password"
+                  required
+                  value={passwordForm.currentPassword}
+                  onChange={event => { markDirty('password'); setPasswordForm({ ...passwordForm, currentPassword: event.target.value }); }}
+                />
+              </div>
+              <div className="form-field">
+                <label htmlFor="pf-new">Contraseña nueva (mínimo {minimum} caracteres)</label>
+                <input
+                  id="pf-new"
+                  type="password"
+                  autoComplete="new-password"
+                  required
+                  maxLength={128}
+                  value={passwordForm.newPassword}
+                  onChange={event => { markDirty('password'); setPasswordForm({ ...passwordForm, newPassword: event.target.value }); }}
+                />
+              </div>
+              <div className="form-field">
+                <label htmlFor="pf-rep">Repite la contraseña nueva</label>
+                <input
+                  id="pf-rep"
+                  type="password"
+                  autoComplete="new-password"
+                  required
+                  maxLength={128}
+                  value={passwordForm.repeat}
+                  onChange={event => { markDirty('password'); setPasswordForm({ ...passwordForm, repeat: event.target.value }); }}
+                />
+              </div>
+              <div className="profile-save-bar">
+                <button type="submit" className={saved.password ? 'saved-button' : undefined} disabled={busy || saved.password}>
+                  {saved.password ? '✓ Guardado' : 'Cambiar contraseña'}
+                </button>
+              </div>
+            </form>
+            {note('password')}
+          </section>
+
+          {security}
+        </div>
+        <div id="profile-sessions" role="tabpanel" aria-label="Sesiones" hidden={tab !== 'sesiones'}>
+          <section className="card" aria-labelledby="pf-sessions-title">
+            <div className="section-title-row">
+              <MonitorSmartphone size={20} strokeWidth={2} aria-hidden="true" />
+              <h2 id="pf-sessions-title">Mis sesiones</h2>
+            </div>
+            <ResponsiveTable columns={sessionColumns} rows={sessions} />
+            <div className="card-actions">
+              {sessions.some(item => !item.current) && (
+                <button type="button" className="ff-btn ff-btn--danger" disabled={busy} onClick={() => setClosing({ action: closeOthers, title: 'Cerrar las demás sesiones' })}>
+                  Cerrar las demás sesiones
                 </button>
               )}
-            </li>
-          ))}
-        </ul>
-        <div className="card-actions">
-          {sessions.some(item => !item.current) && (
-            <button type="button" className="secondary-button" disabled={busy} onClick={() => void closeOthers()}>
-              Cerrar las demás sesiones
-            </button>
-          )}
-          {onSessionClosed && (
-            <button type="button" className="secondary-button" onClick={onSessionClosed}>
-              Cerrar esta sesión
-            </button>
-          )}
-        </div>
-        {note('sessions')}
-      </section>
+              {onSessionClosed && (
+                <button type="button" className="secondary-button" onClick={onSessionClosed}>
+                  Ir a Mi cuenta para cerrar esta sesión
+                </button>
+              )}
+            </div>
+            {note('sessions')}
+          </section>
 
-      <section className="card" aria-labelledby="pf-notices-title">
-        <div className="section-title-row">
-          <Bell size={20} strokeWidth={2} aria-hidden="true" />
-          <h2 id="pf-notices-title">Avisos</h2>
         </div>
-        <form onSubmit={saveNotices} aria-label="Avisos">
-          <label className="check-row" htmlFor="pf-n-res">
-            <input
-              id="pf-n-res"
-              type="checkbox"
-              checked={form.notifyReservations}
-              onChange={event => { markDirty('notices'); setForm({ ...form, notifyReservations: event.target.checked }); }}
-            />
-            <span>Avisos de reservas</span>
-          </label>
-          <label className="check-row" htmlFor="pf-n-sec">
-            <input
-              id="pf-n-sec"
-              type="checkbox"
-              checked={form.notifySecurity}
-              onChange={event => { markDirty('notices'); setForm({ ...form, notifySecurity: event.target.checked }); }}
-            />
-            <span>Avisos de seguridad</span>
-          </label>
-          <button type="submit" className={saved.notices ? 'saved-button' : undefined} disabled={busy || saved.notices || !noticesDirty}>
-            {saved.notices ? '✓ Guardado' : 'Guardar avisos'}
-          </button>
-          {note('notices')}
-        </form>
-      </section>
+        <div id="profile-notices" role="tabpanel" aria-label="Avisos" hidden={tab !== 'avisos'}>
+          <section className="card" aria-labelledby="pf-notices-title">
+            <div className="section-title-row">
+              <Bell size={20} strokeWidth={2} aria-hidden="true" />
+              <h2 id="pf-notices-title">Avisos</h2>
+            </div>
+            <form onSubmit={saveNotices} aria-label="Avisos" className="stacked-form profile-form">
+              <label className="check-row" htmlFor="pf-n-res">
+                <input
+                  id="pf-n-res"
+                  type="checkbox"
+                  checked={form.notifyReservations}
+                  onChange={event => { markDirty('notices'); setForm({ ...form, notifyReservations: event.target.checked }); }}
+                />
+                <span>Avisos de reservas</span>
+              </label>
+              <label className="check-row" htmlFor="pf-n-sec">
+                <input
+                  id="pf-n-sec"
+                  type="checkbox"
+                  checked={form.notifySecurity}
+                  onChange={event => { markDirty('notices'); setForm({ ...form, notifySecurity: event.target.checked }); }}
+                />
+                <span>Avisos de seguridad</span>
+              </label>
+              <div className={noticesDirty ? 'unsaved-bar profile-save-bar' : 'profile-save-bar'}>
+                {noticesDirty && <strong>Tienes cambios sin guardar</strong>}
+                <div>
+                  {noticesDirty && <button type="button" className="secondary-button" disabled={busy} onClick={() => setForm(value => ({ ...value, notifyReservations: profile.notifyReservations, notifySecurity: profile.notifySecurity }))}>Descartar</button>}
+                  <button type="submit" className={saved.notices ? 'saved-button' : undefined} disabled={busy || saved.notices || !noticesDirty}>
+                    {saved.notices ? '✓ Guardado' : 'Guardar avisos'}
+                  </button>
+                </div>
+              </div>
+              {note('notices')}
+            </form>
+          </section>
+        </div>
+      </div>
+      <ConfirmDialog
+        open={Boolean(closing)}
+        title={closing?.title}
+        description="Confirma que quieres cerrar la sesión seleccionada."
+        variant="danger"
+        confirmLabel="Sí, cerrar"
+        onCancel={() => setClosing(null)}
+        onConfirm={() => { closing.action(); setClosing(null); }}
+      />
     </div>
   );
 }

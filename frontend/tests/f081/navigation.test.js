@@ -34,7 +34,7 @@ describe('F08.1 / Spec 037 modelo de navegación por actor', () => {
     expect(navigationFor(applicant).map(link => link.label)).toContain('Mi solicitud');
     expect(navigationFor(applicant).map(link => link.label)).not.toContain('Registrar mi farmacia');
     expect(actorKind({ session: u, applications: [{ estado: 'RECHAZADA' }] })).toBe('cliente');
-    expect(account({ session: u })).toEqual(['Mi perfil']);
+    expect(account({ session: u })).toEqual(['Mi perfil', 'Mis reservas']);
   });
 
   it('propietario: su panel, y «Mis reservas» solo dentro de Mi cuenta', () => {
@@ -43,16 +43,16 @@ describe('F08.1 / Spec 037 modelo de navegación por actor', () => {
     expect(hrefs({ session: u, memberships: [...owner, ...owner] }).filter(href => href === '/farmacias/panel')).toHaveLength(1);
   });
 
-  it('trabajador: solo su panel, aunque no tenga inventario; sin reservas de cliente', () => {
+  it('trabajador: solo su panel, aunque no tenga inventario; reservas personales en Mi cuenta', () => {
     expect(hrefs({ session: u, memberships: worker })).toEqual(['/farmacias/panel']);
-    expect(account({ session: u, memberships: worker })).toEqual(['Mi perfil']);
+    expect(account({ session: u, memberships: worker })).toEqual(['Mi perfil', 'Mis reservas']);
   });
 
   it('administrador o revisor: barra pública sin rutas admin; accesos en menú lateral admin y Mi cuenta (D-04 A)', () => {
     expect(hrefs({ session: u, canReview: true })).toEqual(publicNavigation.map(link => link.href));
     expect(adminNavigationFor({ session: u, canReview: true, canManagePharmacies: true }).map(link => link.href))
       .toEqual(['/admin/farmacias/solicitudes', '/admin/farmacias/estado']);
-    expect(account({ session: u, canReview: true })).toEqual(['Mi perfil', 'Revisar solicitudes']);
+    expect(account({ session: u, canReview: true })).toEqual(['Mi perfil', 'Mis reservas', 'Revisar solicitudes']);
     const geo = { session: u, memberships: [{ roleCode: 'TRABAJADOR', delegationCodes: ['GEO_LOCATION_REVIEW'] }] };
     expect(hrefs(geo)).toEqual([...publicNavigation.map(link => link.href), '/farmacias/panel']);
   });

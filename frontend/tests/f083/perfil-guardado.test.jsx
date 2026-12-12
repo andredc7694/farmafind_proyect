@@ -32,7 +32,7 @@ describe('F08.3 · H5 Confirmación visible en Mi perfil (D-03 A, D-04 A)', () =
     render(<Profile api={api} />);
     const nameInput = await screen.findByLabelText('Nombre');
     const card = nameInput.closest('section');
-    const btn = within(card).getByRole('button');
+    const btn = within(card).getByRole('button', { name: 'Guardar datos' });
     expect(btn.disabled).toBe(true); // sin cambios todavía
 
     vi.useFakeTimers();
@@ -64,6 +64,7 @@ describe('F08.3 · H5 Confirmación visible en Mi perfil (D-03 A, D-04 A)', () =
     vi.useFakeTimers();
 
     // Correo -> «✓ Enviado»
+    fireEvent.click(screen.getByRole('tab', { name: 'Seguridad' }));
     const emailCard = screen.getByRole('heading', { name: 'Correo' }).closest('section');
     fireEvent.change(within(emailCard).getByLabelText('Correo nuevo'), { target: { value: 'nueva@example.test' } });
     fireEvent.change(within(emailCard).getByLabelText('Tu contraseña actual'), { target: { value: 'actual-123456' } });
@@ -91,6 +92,7 @@ describe('F08.3 · H5 Confirmación visible en Mi perfil (D-03 A, D-04 A)', () =
     expect(passBtn.disabled).toBe(false);
 
     // Avisos -> «✓ Guardado»
+    fireEvent.click(screen.getByRole('tab', { name: 'Avisos' }));
     const noticesCard = screen.getByRole('heading', { name: 'Avisos' }).closest('section');
     fireEvent.click(within(noticesCard).getByLabelText('Avisos de seguridad'));
     const noticesBtn = within(noticesCard).getByRole('button', { name: 'Guardar avisos' });
@@ -105,7 +107,7 @@ describe('F08.3 · H5 Confirmación visible en Mi perfil (D-03 A, D-04 A)', () =
     render(<Profile api={api} />);
     const nameInput = await screen.findByLabelText('Nombre');
     const card = nameInput.closest('section');
-    const btn = within(card).getByRole('button');
+    const btn = within(card).getByRole('button', { name: 'Guardar datos' });
     vi.useFakeTimers();
 
     fireEvent.change(nameInput, { target: { value: 'Ana Error' } });

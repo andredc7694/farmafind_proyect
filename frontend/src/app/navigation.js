@@ -65,13 +65,12 @@ export function adminNavigationFor(actor = {}) {
 /**
  * Enlaces dentro de «Mi cuenta» (D-04 A).
  * - Visitante: entrar o crear cuenta.
- * - Propietario: Mi perfil + Mis reservas.
+ * - Toda cuenta: Mi perfil + Mis reservas.
  * - Revisor/admin: Mi perfil + accesos autorizados a su panel lateral de administración.
  */
 export function accountLinksFor(actor = {}) {
   const {
     session = null,
-    memberships = [],
     canReview = false,
     canManagePharmacies = false,
     canReviewLocations = false,
@@ -82,8 +81,7 @@ export function accountLinksFor(actor = {}) {
     .map(({ href, label }) => ({ href, label }));
   return [
     { href: '/mi-perfil', label: 'Mi perfil' },
-    ...(actorKind({ session, memberships, canReview, canManagePharmacies, canReviewLocations, canReviewCatalog }) === 'propietario'
-      ? [reservationsLink] : []),
+    reservationsLink,
     ...adminLinks,
   ];
 }

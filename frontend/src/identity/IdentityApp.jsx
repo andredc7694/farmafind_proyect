@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, Store, UserCheck } from 'lucide-react';
 import { AuthView } from './AuthView.jsx';
+import { AccessLayout } from './AccessLayout.jsx';
 import { PharmacySelector } from './PharmacySelector.jsx';
 import { MyInvitations } from './MyInvitations.jsx';
 import { PasswordReset } from './PasswordReset.jsx';
@@ -167,10 +168,11 @@ export function IdentityApp({ inventoryMode = false, reservationsMode = false, l
     : locationMode ? 'Ubicación de mi farmacia'
     : 'Mi cuenta';
 
+  const showAccessLayout = status !== 'authenticated' || securityGate;
+
   return (
-    <main className="bootstrap identity-shell">
-      <p className="eyebrow">FarmaFind</p>
-      <h1>{pageTitle}</h1>
+    <main className={showAccessLayout ? "page-stack identity-shell access-page" : "page-stack identity-shell"}>
+      <h1 className={showAccessLayout && !reservationsMode ? "visually-hidden" : undefined}>{pageTitle}</h1>
 
       {status === 'anonymous' && reservationsMode && (
         <p className="search-subtitle">Inicia sesión para consultar tus reservas o solicitar una desde una oferta pública.</p>
@@ -180,31 +182,39 @@ export function IdentityApp({ inventoryMode = false, reservationsMode = false, l
       )}
 
       {status === 'authenticated' && mfaPending && (
-        <MfaEnroll
-          mode="verify"
-          api={identity}
-          onLogout={logout}
-          onDone={() => { void recheckSession(); window.dispatchEvent(new Event('farmafind:session-changed')); }}
-        />
+        <AccessLayout>
+          <MfaEnroll
+            mode="verify"
+            api={identity}
+            onLogout={logout}
+            onDone={() => { void recheckSession(); window.dispatchEvent(new Event('farmafind:session-changed')); }}
+          />
+        </AccessLayout>
       )}
       {status === 'authenticated' && mfaEnrollRequired && (
-        <MfaEnroll
-          mode="enroll"
-          autoStart
-          api={identity}
-          onLogout={logout}
-          onDone={() => { void recheckSession(); window.dispatchEvent(new Event('farmafind:session-changed')); }}
-        />
+        <AccessLayout>
+          <MfaEnroll
+            mode="enroll"
+            autoStart
+            api={identity}
+            onLogout={logout}
+            onDone={() => { void recheckSession(); window.dispatchEvent(new Event('farmafind:session-changed')); }}
+          />
+        </AccessLayout>
       )}
       {status === 'authenticated' && restricted && !mfaPending && (
-        <ForcedPasswordChange busy={passwordBusy} error={passwordError} onSubmit={changePassword} onLogout={logout} />
+        <AccessLayout>
+          <ForcedPasswordChange busy={passwordBusy} error={passwordError} onSubmit={changePassword} onLogout={logout} />
+        </AccessLayout>
       )}
       {status === 'anonymous' && resetting && (
-        <PasswordReset
-          api={identity}
-          onDone={() => setResetting(false)}
-          initialToken={typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('reset') ?? '' : ''}
-        />
+        <AccessLayout>
+          <PasswordReset
+            api={identity}
+            onDone={() => setResetting(false)}
+            initialToken={typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('reset') ?? '' : ''}
+          />
+        </AccessLayout>
       )}
       {!(status === 'authenticated' && securityGate) && !(status === 'anonymous' && resetting) && (
         <AuthView

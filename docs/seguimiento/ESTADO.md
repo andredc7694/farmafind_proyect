@@ -1,21 +1,28 @@
 # Estado del proyecto FarmaFind
 
-## Ajuste de duración del Horario, pendiente de aprobación de Andre · 2026-12-12
+## Corrección de Fases 2 y 3 · 2026-12-12
+
+- **Fase 4 aprobada e integrada.** T034 aprobada por Andre el 2026-12-12. PR #59 integrado con merge commit `f9625d7` y CI 4/4 en verde. Carpeta principal actualizada por fast-forward y copia de Fase 4 retirada.
+- Andre autorizó T049–T054. Rama `fix/037-correcciones-fases-2-3` desde `main` actualizado. Inventario separa movimientos de presentaciones homónimas por ID (`addaa46`).
+- T050–T053 implementadas: Acceso con pestañas, verificación de seis casillas, perfil por secciones con sesiones en tabla, Mis reservas con acceso desde todas las cuentas y formulario desde una oferta. La operación de farmacia se enlaza al panel.
+- Verificación local: 73 pruebas dirigidas en verde, comprobación estática correcta, build Vite correcto y recorrido Chrome con 11 capturas en claro, oscuro y 375 px. Copia en 5174 con API en 3001, PostgreSQL en 55432 y Redis propio en 16389. Se verificaron dos reservas del cliente, las tres opciones de venta, la cuenta dueña y la cuenta de plataforma con 2FA. Revisión de Andre pendiente (T054).
+
+## Ajuste de duración del Horario incluido en la aprobación de Andre · 2026-12-12
 
 - En la rama `feat/037-fase4-panel-farmacia`, PR #59 sin merge: el Horario calcula duraciones en minutos enteros y presenta un único formato (`13 h`, `5 h 5 min`, `0 h`, `70 h 5 min`) en filas, vista semanal y total. Las columnas de duración tienen ancho reservado para no invadir el botón de copiar ni partirse en la vista semanal. Guardado y validaciones sin cambios.
 - Verificación del ajuste: suite frontend completa **74/74 archivos, 385/385 pruebas**, prueba de Horario **12/12**, E2E Chrome **1/1** en la copia aislada `3001/5174`, `npm run check` OK (409 archivos JS) y build `VITE_APP_MODE=bootstrap` OK. El horario 09:00–14:05 se guardó en la copia con sesión normal del dueño y, tras recargar, muestra `5 h 5 min` y total `70 h 5 min`.
 
-## Fase 4b corregida, pendiente de aprobación de Andre · 2026-12-12
+## Fase 4b corregida y aprobada por Andre · 2026-12-12
 
 - En la rama `feat/037-fase4-panel-farmacia`, PR #59 sin merge: se unificó la identidad del menú lateral; ubicación tiene un solo estado, línea de tiempo compacta y pin limpio; horario usa filas por día y tarjetas bajo 1100 px; «Volver» cierra la confirmación de cancelar solicitud. Sin cambios de negocio, API, backend, SQL ni permisos.
-- Verificación local: frontend **74/74 archivos y 384/384 pruebas**, `npm run check` OK (409 archivos JS), build OK con `VITE_APP_MODE=bootstrap`, E2E **1/1** en copia aislada `3001/5174`. Chrome revisado en claro, oscuro y celular, sin desbordamiento horizontal a 1280 ni 390 px. Pendiente: revisión visual humana de Andre.
+- Verificación local: frontend **74/74 archivos y 384/384 pruebas**, `npm run check` OK (409 archivos JS), build OK con `VITE_APP_MODE=bootstrap`, E2E **1/1** en copia aislada `3001/5174`. Chrome revisado en claro, oscuro y celular, sin desbordamiento horizontal a 1280 ni 390 px. Revisión visual completada por Andre el 2026-12-12.
 
 ## Ajuste previo a aprobación de Fase 4 · 2026-12-12
 
 - En `feat/037-fase4-panel-farmacia`, PR #59 sin merge: paneles de farmacia y admin con ancho disponible hasta 1600 px; Inventario en cinco columnas y detalle lateral accesible con stock, precios, mínimo y movimientos; tabla a tarjetas bajo 1100 px y sin desbordamiento a 1280 px.
-- Verificación real del commit `8331994`: frontend **73/73 archivos, 377/377 pruebas**; `npm run check` OK (407 JS + TypeScript); build OK; Playwright de ancho a 1280/1099 px **1/1** en copia aislada `3001/5174`. PostgreSQL efímero 18.6 con **82 migraciones**, 10 productos y 4 usuarios; Redis propio `16389` responde. CI de PR #59 **4/4 en verde**; PR abierto y `CLEAN`, sin merge. Pendiente: revisión visual de Andre (`T034`).
+- Verificación real del commit `8331994`: frontend **73/73 archivos, 377/377 pruebas**; `npm run check` OK (407 JS + TypeScript); build OK; Playwright de ancho a 1280/1099 px **1/1** en copia aislada `3001/5174`. PostgreSQL efímero 18.6 con **82 migraciones**, 10 productos y 4 usuarios; Redis propio `16389` responde. CI de PR #59 **4/4 en verde**; PR abierto y `CLEAN`, sin merge. Revisión visual aprobada por Andre el 2026-12-12 (`T034`).
 
-## Spec 037 — Rediseño integral del frontend (Fases 1, 2 y 3 APROBADAS e integradas; Fase 4 en PR para revisión de Andre) · 2026-12-12
+## Spec 037 — Rediseño integral del frontend (Fases 1, 2 y 3 APROBADAS e integradas; Fase 4 APROBADA por Andre) · 2026-12-12
 
 - **Fases 1, 2 y 3 integradas (`main` `bed5b57`, PR #56, PR #57 y PR #58):** `T001`–`T025` aprobadas por Andre el `2026-12-12`, integradas por merge commit con CI verde y carpeta principal en fast-forward.
 - **Fase 4 implementada (`T026`–`T033`, rama `feat/037-fase4-panel-farmacia`):** panel de farmacia rediseñado con `SidebarLayout` colapsable por capacidades, Opción 2 verificada sin pérdida de acceso (`DUENO`/`ADMINISTRADOR`/`TRABAJADOR`: `/inventory` → `/farmacias/panel?seccion=inventario`, `/ubicacion` → `/farmacias/panel?seccion=farmacia` y enlace «Ir a mi panel de farmacia» en `/identity`), 6 gráficos dinámicos diferidos (`G-02`–`G-07`), `ResponsiveTable` → tarjetas en celular, desglose fraccionado e ilustraciones SVG, `Stepper` de 4 pasos en importación y 3 pasos en solicitud, retiro de banner TEST/DEMO en `LocationAdmin`, terminología «contraseña temporal» con botón copiar y `ConfirmDialog` rojo en «Falta física» y revocaciones de personal. `0` cambios en backend, API, permisos, validaciones ni SQL.

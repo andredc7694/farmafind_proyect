@@ -113,11 +113,11 @@ export function PharmacyApplication() {
     });
   }
 
-  if (session === undefined) return <main className="page-stack"><SkeletonCard lines={3} /><p role="status" className="visually-hidden">Comprobando sesión…</p></main>;
-  if (session === 'unavailable') return <main className="page-stack"><p role="alert">No se pudo comprobar la sesión. Revisa la conexión y vuelve a intentarlo.</p></main>;
+  if (session === undefined) return <main className="page-stack pharmacy-application-page"><SkeletonCard lines={3} /><p role="status" className="visually-hidden">Comprobando sesión…</p></main>;
+  if (session === 'unavailable') return <main className="page-stack pharmacy-application-page"><p role="alert">No se pudo comprobar la sesión. Revisa la conexión y vuelve a intentarlo.</p></main>;
   if (!session) {
     return (
-      <main className="page-stack">
+      <main className="page-stack pharmacy-application-page">
         <section className="card app-anon-card">
           <p className="eyebrow">FarmaFind para farmacias</p>
           <h1>Registrar mi farmacia</h1>
@@ -137,7 +137,7 @@ export function PharmacyApplication() {
     : (items.some(item => ['BORRADOR', 'OBSERVADA'].includes(item.estado)) && !editing ? 1 : 0);
 
   return (
-    <main className="page-stack">
+    <main className="page-stack pharmacy-application-page">
       <header className="page-intro">
         <p className="eyebrow">FarmaFind para farmacias</p>
         <h1>Registrar mi farmacia</h1>

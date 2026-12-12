@@ -4,7 +4,7 @@ import { buildPreference, preferenceChoices } from './preference.js';
 import { capitalizeLabel, formatSaleOption, formatSoles, formatUnitRefPrice } from '../shared/fractional-format.js';
 import { DosageFormIllustration } from '../design/illustrations/DosageFormIllustration.jsx';
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+export const RESERVATION_OFFER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 /**
  * F04 / Spec 036c / Spec 037 (Fase 3 · T023): formulario de solicitud de reserva con ilustración
@@ -12,12 +12,11 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-
  */
 export function CreateReservation({
   pharmacyId,
-  medicationId: initialMedicationId = '',
+  medicationId = '',
   onCreate,
   loadOfferOptions,
   busy,
 }) {
-  const [medicationId, setMedicationId] = useState(initialMedicationId);
   const [quantity, setQuantity] = useState('1');
   const [saleLevel, setSaleLevel] = useState('ENVASE');
   const [offerInfo, setOfferInfo] = useState(null);
@@ -28,7 +27,7 @@ export function CreateReservation({
   const [problem, setProblem] = useState('');
 
   useEffect(() => {
-    if (!loadOfferOptions || !pharmacyId || !UUID_RE.test(pharmacyId) || !UUID_RE.test(medicationId)) {
+    if (!loadOfferOptions || !pharmacyId || !RESERVATION_OFFER_ID.test(pharmacyId) || !RESERVATION_OFFER_ID.test(medicationId)) {
       setOfferInfo(null);
       setOptionsError('');
       return undefined;
@@ -60,7 +59,7 @@ export function CreateReservation({
 
   return (
     <form
-      className="surface-card create-reservation-card"
+      className="surface-card stacked-form create-reservation-card"
       onSubmit={e => {
         e.preventDefault();
         const preference = buildPreference({ kind, start, end });
@@ -75,12 +74,15 @@ export function CreateReservation({
     >
       <div className="section-title-row">
         <PackageCheck size={20} strokeWidth={2} aria-hidden="true" />
-        <h3>Solicitar reserva</h3>
+        <h2>Detalles de la reserva</h2>
       </div>
       <p className="field-hint">
         La farmacia confirmará físicamente la disponibilidad. El vencimiento se mostrará cuando la farmacia confirme.
       </p>
 
+      {loadOfferOptions && !offerInfo && !optionsError && (
+        <p role="status" className="field-hint">Cargando los datos de la oferta…</p>
+      )}
       {offerInfo?.medicamento && (
         <div className="reservation-offer-banner">
           <div className="offer-visual">
@@ -94,9 +96,6 @@ export function CreateReservation({
           </div>
         </div>
       )}
-
-      <label htmlFor="reservation-medication">Identificador del medicamento</label>
-      <input id="reservation-medication" required value={medicationId} onChange={e => setMedicationId(e.target.value)} />
 
       {saleOptions && (
         <div className="reservation-level-box">
@@ -125,13 +124,13 @@ export function CreateReservation({
             <p className="reservation-price-summary" role="status">
               Precio del momento: <strong>{formatSoles(selectedOption.precioCentavos)}</strong>
               {' · '}Total por {numericQty}: <strong>{formatSoles(selectedOption.precioCentavos * numericQty)}</strong>
-              {selectedOption.unidadesPorNivel > 1 && <> · {formatUnitRefPrice(selectedOption.precioUnitarioRefCentavos)}</>}
+              {selectedOption.precioUnitarioRefCentavos != null && <> · {formatUnitRefPrice(selectedOption.precioUnitarioRefCentavos)}</>}
             </p>
           )}
         </div>
       )}
 
-      {optionsError && <p className="notice" role="status">{optionsError}</p>}
+      {optionsError && <p className="notice-error" role="alert">{optionsError}</p>}
 
       <label htmlFor="reservation-quantity">Cantidad</label>
       <input
@@ -166,7 +165,7 @@ export function CreateReservation({
       )}
       {problem && <p className="notice-error" role="alert">{problem}</p>}
 
-      <button type="submit" disabled={busy || !pharmacyId}>
+      <button type="submit" disabled={busy || !pharmacyId || !medicationId || Boolean(loadOfferOptions && !offerInfo)}>
         {busy ? 'Procesando solicitud…' : 'Solicitar reserva'}
       </button>
     </form>

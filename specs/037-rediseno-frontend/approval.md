@@ -53,3 +53,7 @@
 ## Aprobación de Fase 4 (`T034`) · 2026-12-12
 
 - **Aprobada por Andre el 2026-12-12** tras revisar la Fase 4b con todas sus correcciones. La aprobación cubre la Fase 4 completa y autoriza el merge commit del PR #59, el fast-forward de la carpeta principal y el cierre de la copia aislada.
+
+## Corrección de Fases 2 y 3 · 2026-12-12
+
+- Andre solicitó ejecutar T049–T054 con los patrones aprobados de la Fase 4 y las pantallas existentes. Confirmó que la operación de reservas se mantiene en el panel de farmacia y se enlaza desde Mis reservas. El nuevo PR queda abierto para su revisión.
