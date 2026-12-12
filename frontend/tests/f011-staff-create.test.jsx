@@ -90,30 +90,30 @@ describe('F01.1 US1: pantalla «Personal de la farmacia»', () => {
   });
 });
 
-describe('F01.1 US1: cambio obligatorio de clave', () => {
-  it('rechaza una clave corta o distinta sin llamar al servidor', () => {
+describe('F01.1 US1: cambio obligatorio de contraseña', () => {
+  it('rechaza una contraseña corta o distinta sin llamar al servidor', () => {
     const onSubmit = vi.fn();
     render(<ForcedPasswordChange onSubmit={onSubmit} onLogout={() => {}} />);
-    fireEvent.change(screen.getByLabelText(/Clave nueva/), { target: { value: 'corta' } });
-    fireEvent.change(screen.getByLabelText('Repite la clave nueva'), { target: { value: 'corta' } });
-    fireEvent.submit(screen.getByText('Guardar clave y continuar').closest('form'));
+    fireEvent.change(screen.getByLabelText(/Contraseña nueva/), { target: { value: 'corta' } });
+    fireEvent.change(screen.getByLabelText('Repite la contraseña nueva'), { target: { value: 'corta' } });
+    fireEvent.submit(screen.getByText('Guardar contraseña y continuar').closest('form'));
     expect(screen.getByRole('alert').textContent).toContain('al menos 12');
-    fireEvent.change(screen.getByLabelText(/Clave nueva/), { target: { value: 'clave-definitiva-123' } });
-    fireEvent.change(screen.getByLabelText('Repite la clave nueva'), { target: { value: 'otra-clave-definitiva-1' } });
-    fireEvent.submit(screen.getByText('Guardar clave y continuar').closest('form'));
+    fireEvent.change(screen.getByLabelText(/Contraseña nueva/), { target: { value: 'clave-definitiva-123' } });
+    fireEvent.change(screen.getByLabelText('Repite la contraseña nueva'), { target: { value: 'otra-clave-definitiva-1' } });
+    fireEvent.submit(screen.getByText('Guardar contraseña y continuar').closest('form'));
     expect(screen.getByRole('alert').textContent).toContain('no coinciden');
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
-  it('envía la clave válida una vez y limpia los campos', () => {
+  it('envía la contraseña válida una vez y limpia los campos', () => {
     const onSubmit = vi.fn();
     render(<ForcedPasswordChange onSubmit={onSubmit} onLogout={() => {}} />);
-    fireEvent.change(screen.getByLabelText(/Clave nueva/), { target: { value: 'clave-definitiva-123' } });
-    fireEvent.change(screen.getByLabelText('Repite la clave nueva'), { target: { value: 'clave-definitiva-123' } });
-    fireEvent.submit(screen.getByText('Guardar clave y continuar').closest('form'));
+    fireEvent.change(screen.getByLabelText(/Contraseña nueva/), { target: { value: 'clave-definitiva-123' } });
+    fireEvent.change(screen.getByLabelText('Repite la contraseña nueva'), { target: { value: 'clave-definitiva-123' } });
+    fireEvent.submit(screen.getByText('Guardar contraseña y continuar').closest('form'));
     expect(onSubmit).toHaveBeenCalledOnce();
     expect(onSubmit).toHaveBeenCalledWith('clave-definitiva-123');
-    expect(screen.getByLabelText(/Clave nueva/).value).toBe('');
+    expect(screen.getByLabelText(/Contraseña nueva/).value).toBe('');
   });
 
   it('permite cerrar la sesión y muestra el error genérico del servidor', () => {

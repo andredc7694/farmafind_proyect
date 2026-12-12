@@ -66,7 +66,7 @@ describe('F08.3 · H5 Confirmación visible en Mi perfil (D-03 A, D-04 A)', () =
     // Correo -> «✓ Enviado»
     const emailCard = screen.getByRole('heading', { name: 'Correo' }).closest('section');
     fireEvent.change(within(emailCard).getByLabelText('Correo nuevo'), { target: { value: 'nueva@example.test' } });
-    fireEvent.change(within(emailCard).getByLabelText('Tu clave actual'), { target: { value: 'actual-123456' } });
+    fireEvent.change(within(emailCard).getByLabelText('Tu contraseña actual'), { target: { value: 'actual-123456' } });
     const emailBtn = within(emailCard).getByRole('button', { name: 'Pedir cambio de correo' });
     await act(async () => { fireEvent.submit(emailBtn.closest('form')); });
     expect(emailBtn.textContent).toBe('✓ Enviado');
@@ -78,16 +78,16 @@ describe('F08.3 · H5 Confirmación visible en Mi perfil (D-03 A, D-04 A)', () =
 
     // Contraseña -> «✓ Guardado»
     const passCard = screen.getByRole('heading', { name: 'Contraseña' }).closest('section');
-    fireEvent.change(within(passCard).getByLabelText('Clave actual'), { target: { value: 'actual-123456' } });
-    fireEvent.change(within(passCard).getByLabelText(/Clave nueva/), { target: { value: 'nueva-clave-1234' } });
-    fireEvent.change(within(passCard).getByLabelText('Repite la clave nueva'), { target: { value: 'nueva-clave-1234' } });
-    const passBtn = within(passCard).getByRole('button', { name: 'Cambiar clave' });
+    fireEvent.change(within(passCard).getByLabelText('Contraseña actual'), { target: { value: 'actual-123456' } });
+    fireEvent.change(within(passCard).getByLabelText(/Contraseña nueva/), { target: { value: 'nueva-clave-1234' } });
+    fireEvent.change(within(passCard).getByLabelText('Repite la contraseña nueva'), { target: { value: 'nueva-clave-1234' } });
+    const passBtn = within(passCard).getByRole('button', { name: 'Cambiar contraseña' });
     await act(async () => { fireEvent.submit(passBtn.closest('form')); });
     expect(passBtn.textContent).toBe('✓ Guardado');
     expect(passBtn.disabled).toBe(true);
     expect(within(passCard).getByRole('status').textContent).toContain('Tu contraseña se cambió');
-    fireEvent.change(within(passCard).getByLabelText('Clave actual'), { target: { value: 'x' } });
-    expect(passBtn.textContent).toBe('Cambiar clave');
+    fireEvent.change(within(passCard).getByLabelText('Contraseña actual'), { target: { value: 'x' } });
+    expect(passBtn.textContent).toBe('Cambiar contraseña');
     expect(passBtn.disabled).toBe(false);
 
     // Avisos -> «✓ Guardado»

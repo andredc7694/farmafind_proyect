@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { ArrowRight, UserCheck } from 'lucide-react';
 import { AuthView } from './AuthView.jsx';
 import { PharmacySelector } from './PharmacySelector.jsx';
 import { MembershipAdmin } from './MembershipAdmin.jsx';
@@ -14,10 +15,14 @@ import { LocationAdmin } from '../geolocation/LocationAdmin.jsx';
 
 const identity = createSessionClient();
 
+/**
+ * F01.1 / F08.2 / Spec 037 (Fase 3 · T019): punto de acceso unificado «Mi cuenta» con títulos
+ * en español sencillo, puerta de seguridad intacta y estilos Arctic Cyan.
+ */
 export function IdentityApp({ inventoryMode = false, reservationsMode = false, locationMode = false }) {
-  const returnTo = typeof window !== 'undefined' &&
-    new URLSearchParams(window.location.search).get('return') === '/farmacias/solicitar'
-      ? '/farmacias/solicitar' : null;
+  const returnTo = typeof window !== 'undefined'
+    && new URLSearchParams(window.location.search).get('return') === '/farmacias/solicitar'
+    ? '/farmacias/solicitar' : null;
   const [status, setStatus] = useState('loading');
   const [error, setError] = useState(false);
   const [notice, setNotice] = useState(null);
@@ -27,11 +32,11 @@ export function IdentityApp({ inventoryMode = false, reservationsMode = false, l
   const [activePharmacyId, setActivePharmacyId] = useState(null);
   const [selectingPharmacyId, setSelectingPharmacyId] = useState(null);
   const [membershipsVersion, setMembershipsVersion] = useState(0);
-  const [resetting, setResetting] = useState(() => typeof window !== 'undefined' &&
-    new URLSearchParams(window.location.search).has('reset'));
+  const [resetting, setResetting] = useState(() => typeof window !== 'undefined'
+    && new URLSearchParams(window.location.search).has('reset'));
   const [passwordBusy, setPasswordBusy] = useState(false);
   const [passwordError, setPasswordError] = useState(false);
-  // F01.1: una sesión con cambio de clave o verificación/alta de 2FA pendiente debe completar ese paso primero.
+
   const restricted = Boolean(profile?.restriction);
   const mfaPending = profile?.restriction === 'MFA_PENDIENTE' || profile?.mfaRequirement === 'VERIFY';
   const mfaEnrollRequired = !restricted && profile?.mfaRequirement === 'ENROLL';
@@ -58,7 +63,7 @@ export function IdentityApp({ inventoryMode = false, reservationsMode = false, l
       return;
     }
     let current = true;
-    setPharmacyStatus(previous => previous === 'ready' ? previous : 'loading'); // recargar sin parpadeo
+    setPharmacyStatus(previous => (previous === 'ready' ? previous : 'loading'));
     identity.memberships().then(own => {
       if (current) { setPharmacies(own); setPharmacyStatus('ready'); }
     }).catch(async () => {
@@ -71,8 +76,9 @@ export function IdentityApp({ inventoryMode = false, reservationsMode = false, l
 
   useEffect(() => {
     if (status !== 'authenticated') return undefined;
-    // F082-FR-014: al volver a la pestaña se vuelve a pedir la lista de farmacias (p. ej. tras aprobarse la propia).
-    const verifyOnFocus = () => { void recheckSession().then(alive => { if (alive) setMembershipsVersion(value => value + 1); }); };
+    const verifyOnFocus = () => {
+      void recheckSession().then(alive => { if (alive) setMembershipsVersion(value => value + 1); });
+    };
     window.addEventListener('focus', verifyOnFocus);
     return () => window.removeEventListener('focus', verifyOnFocus);
   }, [status]);
@@ -96,34 +102,26 @@ export function IdentityApp({ inventoryMode = false, reservationsMode = false, l
   }
 
   async function register(credentials) {
-    setError(false);
-    setNotice(null);
-    setStatus('loading');
+    setError(false); setNotice(null); setStatus('loading');
     try {
       await identity.register(credentials);
       setNotice('Solicitud recibida. Si corresponde, ya puedes iniciar sesión.');
       setStatus('anonymous');
     } catch {
-      setError(true);
-      setStatus('anonymous');
+      setError(true); setStatus('anonymous');
     }
   }
 
   async function login(credentials) {
-    setError(false);
-    setNotice(null);
-    setStatus('loading');
+    setError(false); setNotice(null); setStatus('loading');
     try {
       await identity.login(credentials);
       const session = await identity.session();
       if (!session) throw new Error('Sesión no disponible');
-      setProfile(session);
-      setStatus('authenticated');
+      setProfile(session); setStatus('authenticated');
       window.dispatchEvent(new Event('farmafind:session-changed'));
     } catch {
-      setProfile(null);
-      setError(true);
-      setStatus('anonymous');
+      setProfile(null); setError(true); setStatus('anonymous');
       window.dispatchEvent(new Event('farmafind:session-changed'));
     }
   }
@@ -141,20 +139,13 @@ export function IdentityApp({ inventoryMode = false, reservationsMode = false, l
   }
 
   async function logout() {
-    setError(false);
-    setNotice(null);
-    setStatus('loading');
+    setError(false); setNotice(null); setStatus('loading');
     try {
       await identity.logout();
-      setProfile(null);
-      setNotice('Sesión cerrada.');
-      setStatus('anonymous');
+      setProfile(null); setNotice('Sesión cerrada.'); setStatus('anonymous');
       window.dispatchEvent(new Event('farmafind:session-changed'));
     } catch {
-      if (await recheckSession()) {
-        setError(true);
-        setStatus('authenticated');
-      }
+      if (await recheckSession()) { setError(true); setStatus('authenticated'); }
     }
   }
 
@@ -167,50 +158,126 @@ export function IdentityApp({ inventoryMode = false, reservationsMode = false, l
       setPharmacyStatus('ready');
       window.dispatchEvent(new Event('farmafind:session-changed'));
     } catch {
-      setActivePharmacyId(null);
-      setPharmacies([]);
+      setActivePharmacyId(null); setPharmacies([]);
       if (await recheckSession()) setPharmacyStatus('denied');
-    } finally {
-      setSelectingPharmacyId(null);
-    }
+    } finally { setSelectingPharmacyId(null); }
   }
 
-  return <main className="bootstrap">
-    <h1>{inventoryMode ? 'FarmaFind — Inventario' : reservationsMode ? 'FarmaFind — Reservas'
-      : locationMode ? 'FarmaFind — Ubicación' : 'FarmaFind — Identidad'}</h1>
-    {status === 'anonymous' && reservationsMode && <p>Inicia sesión para consultar tus reservas o solicitar una desde una oferta pública.</p>}
-    {status === 'anonymous' && (inventoryMode || locationMode) && <p>Inicia sesión con una membresía autorizada para acceder a esta área.</p>}
-    {status === 'authenticated' && mfaPending && <MfaEnroll mode="verify" api={identity} onLogout={logout}
-      onDone={() => { void recheckSession(); window.dispatchEvent(new Event('farmafind:session-changed')); }} />}
-    {status === 'authenticated' && mfaEnrollRequired && <MfaEnroll mode="enroll" autoStart api={identity} onLogout={logout}
-      onDone={() => { void recheckSession(); window.dispatchEvent(new Event('farmafind:session-changed')); }} />}
-    {status === 'authenticated' && restricted && !mfaPending && <ForcedPasswordChange busy={passwordBusy} error={passwordError}
-      onSubmit={changePassword} onLogout={logout} />}
-    {status === 'anonymous' && resetting && <PasswordReset api={identity} onDone={() => setResetting(false)}
-      initialToken={typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('reset') ?? '' : ''} />}
-    {!(status === 'authenticated' && securityGate) && !(status === 'anonymous' && resetting) && <AuthView status={status} error={error} notice={notice} profile={profile}
-      returnTo={returnTo}
-      onRegister={register} onLogin={login} onLogout={logout} onForgotPassword={() => setResetting(true)} />}
-    {/* F08.2: un solo «Mi perfil» (/mi-perfil); la verificación/alta de 2FA aparece siempre que el servidor la exija. */}
-    {status === 'authenticated' && !securityGate && !inventoryMode && !reservationsMode && !locationMode &&
-      <p className="profile-link"><a href="/mi-perfil">Mi perfil</a> — datos, correo, contraseña, sesiones y avisos.</p>}
-    {status === 'authenticated' && !securityGate && !inventoryMode && !reservationsMode && !locationMode &&
-      <MyInvitations onAccepted={() => setMembershipsVersion(value => value + 1)} />}
-    {status === 'authenticated' && !securityGate && <PharmacySelector pharmacies={pharmacies}
-      activePharmacyId={activePharmacyId} selectingPharmacyId={selectingPharmacyId}
-      status={pharmacyStatus} onSelect={selectPharmacy}
-      emptyNotice={inventoryMode || locationMode ? 'Esta área es para cuentas que trabajan en una farmacia. Tu cuenta todavía no tiene ninguna.' : null} />}
-    {status === 'authenticated' && !securityGate && reservationsMode && <ReservationsView pharmacyId={activePharmacyId}
-      capabilities={pharmacies.find(item => item.pharmacyId === activePharmacyId)?.delegationCodes ?? []} />}
-    {status === 'authenticated' && !securityGate && locationMode && <LocationAdmin pharmacyId={activePharmacyId}
-      delegationCodes={pharmacies.find(item => item.pharmacyId === activePharmacyId)?.delegationCodes ?? []} />}
-    {status === 'authenticated' && !securityGate && locationMode && activePharmacyId &&
-      !(pharmacies.find(item => item.pharmacyId === activePharmacyId)?.delegationCodes ?? [])
-        .some(code => code === 'GEO_LOCATION_PROPOSE' || code === 'GEO_LOCATION_REVIEW') &&
-      <p role="status">No tienes permiso para administrar la ubicación de esta farmacia.</p>}
-    {status === 'authenticated' && !securityGate && activePharmacyId && !reservationsMode && !locationMode && (inventoryMode
-      ? <><InventoryView pharmacyId={activePharmacyId}
-          capabilities={pharmacies.find(item => item.pharmacyId === activePharmacyId)?.delegationCodes ?? []} /></>
-      : <><MembershipAdmin pharmacyId={activePharmacyId} /><StaffAdmin pharmacyId={activePharmacyId} /></>)}
-  </main>;
+  const pageTitle = inventoryMode ? 'Inventario'
+    : reservationsMode ? 'Mis reservas'
+    : locationMode ? 'Ubicación de mi farmacia'
+    : 'Mi cuenta';
+
+  return (
+    <main className="bootstrap identity-shell">
+      <p className="eyebrow">FarmaFind</p>
+      <h1>{pageTitle}</h1>
+
+      {status === 'anonymous' && reservationsMode && (
+        <p className="search-subtitle">Inicia sesión para consultar tus reservas o solicitar una desde una oferta pública.</p>
+      )}
+      {status === 'anonymous' && (inventoryMode || locationMode) && (
+        <p className="search-subtitle">Inicia sesión con una membresía autorizada para acceder a esta área.</p>
+      )}
+
+      {status === 'authenticated' && mfaPending && (
+        <MfaEnroll
+          mode="verify"
+          api={identity}
+          onLogout={logout}
+          onDone={() => { void recheckSession(); window.dispatchEvent(new Event('farmafind:session-changed')); }}
+        />
+      )}
+      {status === 'authenticated' && mfaEnrollRequired && (
+        <MfaEnroll
+          mode="enroll"
+          autoStart
+          api={identity}
+          onLogout={logout}
+          onDone={() => { void recheckSession(); window.dispatchEvent(new Event('farmafind:session-changed')); }}
+        />
+      )}
+      {status === 'authenticated' && restricted && !mfaPending && (
+        <ForcedPasswordChange busy={passwordBusy} error={passwordError} onSubmit={changePassword} onLogout={logout} />
+      )}
+      {status === 'anonymous' && resetting && (
+        <PasswordReset
+          api={identity}
+          onDone={() => setResetting(false)}
+          initialToken={typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('reset') ?? '' : ''}
+        />
+      )}
+      {!(status === 'authenticated' && securityGate) && !(status === 'anonymous' && resetting) && (
+        <AuthView
+          status={status}
+          error={error}
+          notice={notice}
+          profile={profile}
+          returnTo={returnTo}
+          onRegister={register}
+          onLogin={login}
+          onLogout={logout}
+          onForgotPassword={() => setResetting(true)}
+        />
+      )}
+
+      {status === 'authenticated' && !securityGate && !inventoryMode && !reservationsMode && !locationMode && (
+        <p className="profile-link">
+          <UserCheck size={18} strokeWidth={2} aria-hidden="true" />
+          <span>
+            <a href="/mi-perfil">Mi perfil</a> — datos, correo, contraseña, sesiones y avisos.
+          </span>
+          <ArrowRight size={16} strokeWidth={2} aria-hidden="true" className="profile-link-arrow" />
+        </p>
+      )}
+
+      {status === 'authenticated' && !securityGate && !inventoryMode && !reservationsMode && !locationMode && (
+        <MyInvitations onAccepted={() => setMembershipsVersion(value => value + 1)} />
+      )}
+
+      {status === 'authenticated' && !securityGate && (
+        <PharmacySelector
+          pharmacies={pharmacies}
+          activePharmacyId={activePharmacyId}
+          selectingPharmacyId={selectingPharmacyId}
+          status={pharmacyStatus}
+          onSelect={selectPharmacy}
+          emptyNotice={inventoryMode || locationMode ? 'Esta área es para cuentas que trabajan en una farmacia. Tu cuenta todavía no tiene ninguna.' : null}
+        />
+      )}
+
+      {status === 'authenticated' && !securityGate && reservationsMode && (
+        <ReservationsView
+          pharmacyId={activePharmacyId}
+          capabilities={pharmacies.find(item => item.pharmacyId === activePharmacyId)?.delegationCodes ?? []}
+        />
+      )}
+
+      {status === 'authenticated' && !securityGate && locationMode && (
+        <LocationAdmin
+          pharmacyId={activePharmacyId}
+          delegationCodes={pharmacies.find(item => item.pharmacyId === activePharmacyId)?.delegationCodes ?? []}
+        />
+      )}
+      {status === 'authenticated' && !securityGate && locationMode && activePharmacyId
+        && !(pharmacies.find(item => item.pharmacyId === activePharmacyId)?.delegationCodes ?? [])
+          .some(code => code === 'GEO_LOCATION_PROPOSE' || code === 'GEO_LOCATION_REVIEW') && (
+        <p role="status">No tienes permiso para administrar la ubicación de esta farmacia.</p>
+      )}
+
+      {status === 'authenticated' && !securityGate && activePharmacyId && !reservationsMode && !locationMode && (
+        inventoryMode ? (
+          <InventoryView
+            pharmacyId={activePharmacyId}
+            capabilities={pharmacies.find(item => item.pharmacyId === activePharmacyId)?.delegationCodes ?? []}
+          />
+        ) : (
+          <>
+            <MembershipAdmin pharmacyId={activePharmacyId} />
+            <StaffAdmin pharmacyId={activePharmacyId} />
+          </>
+        )
+      )}
+    </main>
+  );
 }

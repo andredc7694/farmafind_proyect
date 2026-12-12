@@ -829,3 +829,88 @@ main.page-stack h1 {
 .pharmacy-explorer-body { display: grid; gap: 1rem; }
 .pharmacy-explorer-map { display: grid; gap: 0.45rem; }
 .pharmacy-explorer-map .map-privacy { display: flex; align-items: center; gap: 0.4rem; margin: 0; }
+
+/* Spec 037 · Fase 3: cuenta, seguridad (contraseña/2FA), perfil, invitaciones y reservas */
+.identity-shell { display: grid; gap: 1.2rem; }
+.session-card { display: grid; gap: 0.75rem; }
+.profile-link {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin: 0;
+  padding: 0.95rem 1.15rem;
+  background: var(--cyan-tint);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  color: var(--ink);
+}
+.profile-link svg { flex: none; color: var(--primary); }
+.profile-link-arrow { margin-left: auto; }
+.auth-forgot { margin: 0.35rem 0 0; }
+.mfa-enroll-body { display: grid; gap: 0.85rem; justify-items: start; margin-top: 0.75rem; }
+.mfa-qr-safe {
+  background: #ffffff !important;
+  border: 2px solid var(--line-strong);
+  box-shadow: var(--shadow);
+}
+.mfa-secret-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem; }
+.mfa-secret-code {
+  padding: 0.5rem 0.85rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+  border: 1px solid var(--line-strong);
+  font-size: 0.98rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ink);
+}
+.profile-verify-box {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+  margin-block: 0.75rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+}
+.profile-toast { margin-top: 0.5rem; }
+.invitation-item {
+  padding: 1rem 1.15rem;
+  border-radius: var(--radius-md);
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  display: grid;
+  gap: 0.45rem;
+}
+.pharmacy-choice { display: inline-flex; align-items: center; gap: 0.45rem; }
+.reservations-shell { display: grid; gap: 1.25rem; }
+.create-reservation-card { display: grid; gap: 0.85rem; }
+.reservation-offer-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-md);
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+}
+.reservation-level-box { display: grid; gap: 0.65rem; }
+.reservation-level-pills { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.bootstrap .reservation-level-pills button[aria-pressed="true"] {
+  color: var(--cyan-ink);
+  background: var(--cyan-tint);
+  border-color: var(--primary);
+}
+.reservation-price-summary {
+  margin: 0;
+  padding: 0.7rem 0.9rem;
+  border-radius: var(--radius-sm);
+  background: var(--jade-tint);
+  color: var(--jade-dark);
+  font-size: var(--text-sm);
+}
+.own-reservations { display: grid; gap: 0.85rem; }
+.reservation-item-card { display: grid; gap: 0.45rem; }
+.reservation-qty { margin: 0; font-weight: 650; }
+.reservation-expiry { display: flex; align-items: center; gap: 0.45rem; margin: 0; font-size: var(--text-sm); color: var(--ink-muted); }
+.reservation-expiry svg { flex: none; color: var(--primary); }

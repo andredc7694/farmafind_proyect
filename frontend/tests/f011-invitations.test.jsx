@@ -125,11 +125,13 @@ describe('F01.1 US2: «Mis invitaciones»', () => {
     expect(onAccepted).toHaveBeenCalledOnce();
   });
 
-  it('rechaza una invitación sin recargar membresías y explica los fallos sin detalles', async () => {
+  it('rechaza una invitación con confirmación sin recargar membresías y explica los fallos sin detalles', async () => {
     const declining = { listMine: vi.fn().mockResolvedValueOnce([mine]).mockResolvedValue([]), accept: vi.fn(), decline: vi.fn().mockResolvedValue(null) };
     const onAccepted = vi.fn();
     const first = render(<MyInvitations api={declining} onAccepted={onAccepted} />);
     fireEvent.click(await screen.findByText('Rechazar'));
+    expect(declining.decline).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole('button', { name: 'Sí, rechazar invitación' }));
     expect((await screen.findByRole('status')).textContent).toContain('Invitación rechazada');
     expect(onAccepted).not.toHaveBeenCalled();
     first.unmount();

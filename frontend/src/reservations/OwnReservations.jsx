@@ -1,22 +1,83 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { Clock } from 'lucide-react';
 import { describePreference } from './preference.js';
 import { formatReservationSummary } from '../shared/fractional-format.js';
+import { ConfirmDialog, EmptyState } from '../design/Primitives.jsx';
+import { StatusBadge } from '../design/StatusBadge.jsx';
 
+/**
+ * F04 / Spec 037 (Fase 3 · T023): listado de reservas propias con chips semánticos (máx. 4 colores),
+ * estado vacío ilustrado y diálogo de confirmación en rojo antes de cancelar.
+ */
 export function OwnReservations({ items, onCancel, busy }) {
-  return <section aria-labelledby="own-reservations-title">
-    <h3 id="own-reservations-title">Mis reservas</h3>
-    {items.length === 0 ? <p role="status">No tienes reservas.</p> : <ul className="reservation-queue">
-      {items.map(item => {
-        const levelSummary = formatReservationSummary(item);
-        return <li className="surface-card" key={item.id}>
-          <strong>{item.state}</strong>
-          {item.medication && <p>{item.medication}</p>}
-          <p>{levelSummary ?? `${item.quantity} unidad(es)`}</p>
-          {item.pickupPreference && <p>{describePreference(item.pickupPreference)}</p>}
-          {item.pickupExpiresAt && <p>Esta reserva vence el <time dateTime={item.pickupExpiresAt}>{new Date(item.pickupExpiresAt).toLocaleString('es-PE')}</time></p>}
-          {['PENDIENTE', 'CONFIRMADA'].includes(item.state) && <button type="button" disabled={busy} onClick={() => onCancel(item.id)}>Cancelar reserva</button>}
-        </li>;
-      })}
-    </ul>}
-  </section>;
+  const [cancelTarget, setCancelTarget] = useState(null);
+
+  return (
+    <section className="own-reservations" aria-labelledby="own-reservations-title">
+      <h3 id="own-reservations-title">Mis reservas</h3>
+      {items.length === 0 ? (
+        <div role="status">
+          <EmptyState title="No tienes reservas." illustration="reservations">
+            Cuando solicites una reserva desde Buscar medicamentos aparecerá aquí con su estado y hora de vencimiento.
+          </EmptyState>
+        </div>
+      ) : (
+        <ul className="reservation-queue">
+          {items.map(item => {
+            const levelSummary = formatReservationSummary(item);
+            return (
+              <li className="surface-card reservation-item-card" key={item.id}>
+                <div className="offer-head-row">
+                  <strong>{item.medication || 'Reserva'}</strong>
+                  <StatusBadge status={item.state}>{item.state}</StatusBadge>
+                </div>
+                <p className="reservation-qty">{levelSummary ?? `${item.quantity} unidad(es)`}</p>
+                {item.pickupPreference && <p className="field-hint">{describePreference(item.pickupPreference)}</p>}
+                {item.pickupExpiresAt && (
+                  <p className="reservation-expiry">
+                    <Clock size={14} strokeWidth={2} aria-hidden="true" />
+                    <span>
+                      Esta reserva vence el{' '}
+                      <time dateTime={item.pickupExpiresAt}>{new Date(item.pickupExpiresAt).toLocaleString('es-PE')}</time>
+                    </span>
+                  </p>
+                )}
+                {['PENDIENTE', 'CONFIRMADA'].includes(item.state) && (
+                  <div className="card-actions">
+                    <button
+                      type="button"
+                      className="ff-btn ff-btn--danger"
+                      disabled={busy}
+                      onClick={() => setCancelTarget(item)}
+                    >
+                      Cancelar reserva
+                    </button>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      <ConfirmDialog
+        open={Boolean(cancelTarget)}
+        title="Cancelar reserva"
+        variant="danger"
+        confirmLabel="Sí, cancelar reserva"
+        cancelLabel="Volver"
+        busy={busy}
+        onCancel={() => setCancelTarget(null)}
+        onConfirm={() => {
+          const target = cancelTarget;
+          setCancelTarget(null);
+          if (target) onCancel(target.id);
+        }}
+      >
+        {cancelTarget
+          ? `¿Seguro que deseas cancelar esta reserva${cancelTarget.medication ? ` de «${cancelTarget.medication}»` : ''}? El stock reservado volverá a liberarse.`
+          : null}
+      </ConfirmDialog>
+    </section>
+  );
 }

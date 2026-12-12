@@ -113,30 +113,30 @@ describe('F01.1 US5: pantalla «Mi perfil»', () => {
     const api = makeApi();
     render(<Profile api={api} />);
     fireEvent.change(await screen.findByLabelText('Correo nuevo'), { target: { value: ' nuevo@example.test ' } });
-    fireEvent.change(screen.getByLabelText('Tu clave actual'), { target: { value: 'clave-actual-123' } });
+    fireEvent.change(screen.getByLabelText('Tu contraseña actual'), { target: { value: 'clave-actual-123' } });
     fireEvent.submit(screen.getByText('Pedir cambio de correo').closest('form'));
     await screen.findByText(/Si el correo está disponible/);
     expect(api.changeEmail).toHaveBeenCalledWith({ newEmail: 'nuevo@example.test', currentPassword: 'clave-actual-123' });
-    expect(screen.getByLabelText('Tu clave actual').value).toBe('');
+    expect(screen.getByLabelText('Tu contraseña actual').value).toBe('');
   });
 
   it('valida la clave nueva antes de llamar, distingue clave actual incorrecta y no deja claves en pantalla', async () => {
     const api = makeApi({ changePassword: vi.fn().mockRejectedValueOnce(Object.assign(new Error('x'), { status: 401 })).mockResolvedValue(null) });
     render(<Profile api={api} />);
     const fill = (current, next, repeat) => {
-      fireEvent.change(screen.getByLabelText('Clave actual'), { target: { value: current } });
-      fireEvent.change(screen.getByLabelText(/Clave nueva/), { target: { value: next } });
-      fireEvent.change(screen.getByLabelText('Repite la clave nueva'), { target: { value: repeat } });
-      fireEvent.submit(screen.getByText('Cambiar clave', { selector: 'button' }).closest('form'));
+      fireEvent.change(screen.getByLabelText('Contraseña actual'), { target: { value: current } });
+      fireEvent.change(screen.getByLabelText(/Contraseña nueva/), { target: { value: next } });
+      fireEvent.change(screen.getByLabelText('Repite la contraseña nueva'), { target: { value: repeat } });
+      fireEvent.submit(screen.getByText('Cambiar contraseña', { selector: 'button' }).closest('form'));
     };
-    await screen.findByLabelText('Clave actual');
+    await screen.findByLabelText('Contraseña actual');
     fill('actual-123456', 'corta', 'corta');
     expect(screen.getByRole('alert').textContent).toContain('al menos 12');
     fill('actual-123456', 'clave-nueva-123456', 'otra-clave-nueva-1');
     expect(screen.getByRole('alert').textContent).toContain('no coinciden');
     expect(api.changePassword).not.toHaveBeenCalled();
     fill('actual-123456', 'clave-nueva-123456', 'clave-nueva-123456');
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('La clave actual no es correcta.'));
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('La contraseña actual no es correcta.'));
     fill('actual-123456', 'clave-nueva-123456', 'clave-nueva-123456');
     await screen.findByText(/Tu contraseña se cambió y se cerraron las demás sesiones\./);
     expect(document.body.textContent).not.toContain('clave-nueva-123456');

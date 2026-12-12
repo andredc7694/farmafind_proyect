@@ -38,3 +38,14 @@
   - Apagar y eliminar copia local aislada de Fase 2.
   - Ejecutar **Fase 3 (`T019`–`T025` — cuenta y reservas del cliente)** con PR + CI verde (sin merge) y nueva copia local aislada para revisión visual. Avisar primero si se detectan pantallas obsoletas o duplicadas antes de retirarlas.
 - **Sin despliegue a producción**.
+
+## Aprobación de Fase 3 (`T025`) y autorización de Fase 4 (con Opción 2 condicionada) · 2026-12-12
+
+- **Aprobado por**: Andre tras revisión visual en copia local aislada (`127.0.0.1:5174`) el `2026-12-12`.
+- **Autorización registrada**:
+  - Marcar `T025` como aprobada.
+  - Hacer merge de PR #58 a `main` mediante merge commit y actualizar carpeta principal por fast-forward.
+  - Apagar y eliminar copia local aislada de Fase 3.
+  - **Opción 2 en Fase 4 (previa verificación por rol)**: verificar en código que `/farmacias/panel` cubre exactamente las mismas acciones y permisos que `/inventory`, `/ubicacion` y la administración de personal en `/identity` para `DUENO`, `ADMINISTRADOR` y `TRABAJADOR` (con sus delegaciones); si algún rol perdiera acceso o acción, detenerse y avisar antes de cambiar nada.
+  - Ejecutar **Fase 4 (`T026`–`T034` — panel de farmacia)** con PR + CI verde (sin merge) y copia local aislada con datos suficientes para ver los gráficos.
+- **Sin despliegue a producción**.
