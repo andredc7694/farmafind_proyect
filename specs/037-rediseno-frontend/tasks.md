@@ -2,7 +2,7 @@
 
 **Input**: Design documents from `specs/037-rediseno-frontend/` (`spec.md`, `plan.md`, `research.md`, `design-system.md`, `quickstart.md`)  
 **Prerequisites**: Aprobación expresa de Andre sobre la Etapa `037a` (`spec.md`, `plan.md`, `research.md`, `design-system.md`, `tasks.md` y decisiones `D-01`–`D-05`) **antes** de iniciar `T001`.  
-**Status**: Fase 1 integrada en `main` (`3d593d6`, PR #56); Fase 2 implementada y verificada (`T011`–`T017` completadas; `T018` en PR con CI y pendiente de revisión visual de Andre).
+**Status**: Fases 1 y 2 aprobadas por Andre (`T001`–`T018` completadas el `2026-12-12`); integrando PR #57 e iniciando Fase 3.
 
 > **REGLAS PERMANENTES**: 0 cambios en `backend/`, `notifications/` ni migraciones SQL; costo US$0; 0 secretos; trabajo exclusivo en worktree `.cache/wt-<rama>` (nunca en la carpeta principal DEMO `5173/3000`); cada fase se integra con su propio PR, CI verde y revisión de Andre en navegador (claro, oscuro y móvil). El despliegue a producción es aparte y con autorización expresa.
 
@@ -43,7 +43,7 @@
 - [x] T015 [P] [US2] Rediseñar `frontend/src/pharmacies/PharmacyApplication.jsx` eliminando etiquetas «ficticio»/«TEST/DEMO», usando `StatusBadge` (máx. 4 colores), confirmación para cancelar solicitud y vista anónima limpia hacia «Mi cuenta»
 - [x] T016 [US2] Rediseñar la burbuja flotante `frontend/src/assistant/ChatBubble.jsx` y `frontend/src/assistant/chat-suggestions.js` (oculta fuera de rutas públicas y en `/admin/*`, `/bootstrap`; parser puro para respuesta ordenada: sello jade «Ficha revisada», opciones de uso habitual, alerta ámbar «Acude al médico», bloque rojo exclusivo `URGENCIA` SAMU 106 y tarjetas de los más baratos cerca con ilustración SVG y venta fraccionada) y actualizar clases base de legados `frontend/src/assistant/AssistantView.jsx` y `frontend/src/assistant/ConversationView.jsx`
 - [x] T017 [US2] Actualizar pruebas afectadas de parte pública (`frontend/tests/f08/navigation.test.jsx`, `frontend/tests/bootstrap.spec.js` si `D-03=A`, `frontend/tests/pharmacies/application-flow.test.jsx`, `frontend/tests/f083/registrar-farmacia.test.jsx`, `frontend/tests/f081/navigation.test.js`, `frontend/tests/f081/chat-bubble.test.jsx`, `frontend/tests/geolocation/*` y retirar `frontend/tests/f081/nearby.test.jsx` obsoleta) y agregar pruebas de renderizado ordenado de FarmaIA, ilustraciones en `OfferCard`, gráfico `G-01`, mapa sin medicamento con radio `5/10/20 km`, horario semanal y redirección de `/search/mapa` en `frontend/tests/search/public-redesign-037.test.jsx`
-- [ ] T018 [US2] Ejecutar `npm run check`, `npm run build` y suites de parte pública/asistente; abrir PR de Fase 2, verificar CI verde y obtener revisión visual de Andre en navegador (claro, oscuro y 375 px)
+- [x] T018 [US2] Ejecutar `npm run check`, `npm run build` y suites de parte pública/asistente; abrir PR de Fase 2, verificar CI verde y obtener revisión visual de Andre en navegador (claro, oscuro y 375 px) — **Aprobado por Andre el `2026-12-12` (con Opción A)**
 
 ---
 

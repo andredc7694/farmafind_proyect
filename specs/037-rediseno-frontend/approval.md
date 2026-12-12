@@ -28,3 +28,13 @@
 - **Aprobado por**: Andre el `2026-12-12` antes de aprobar `T018`.
 - **`D-04` actualizada (3 enlaces públicos)**: `Inicio`, `Buscar medicamentos` y `Registrar mi farmacia` (se quita «Farmacias» de la barra; `/search/mapa` y `/mapa` redirigen a `/search?vista=mapa`).
 - **Unificación en `Buscar medicamentos` (`/search`)**: con el campo medicamento vacío y vista `Mapa`, lista y mapa de farmacias verificadas mediante endpoints F07 ya existentes (`createGeolocationClient`), radio simple `5 / 10 / 20 km` (`10` por defecto), sin latitud/longitud manuales, horario semanal completo (`PublicOpeningHours`) y enlace «Ver destino en OpenStreetMap» (`PharmacyDirections`), retirando `NearbyPharmacies.jsx` y sus pruebas obsoletas. Sin cambios en backend, API, permisos ni SQL.
+
+## Aprobación de Fase 2 (`T018`) y autorización de Fase 3 · 2026-12-12
+
+- **Aprobado por**: Andre tras revisión visual en copia local aislada (`127.0.0.1:5174`, con ajuste de Opción A) el `2026-12-12`.
+- **Autorización registrada**:
+  - Marcar `T018` como aprobada.
+  - Hacer merge de PR #57 a `main` mediante merge commit y actualizar carpeta principal por fast-forward.
+  - Apagar y eliminar copia local aislada de Fase 2.
+  - Ejecutar **Fase 3 (`T019`–`T025` — cuenta y reservas del cliente)** con PR + CI verde (sin merge) y nueva copia local aislada para revisión visual. Avisar primero si se detectan pantallas obsoletas o duplicadas antes de retirarlas.
+- **Sin despliegue a producción**.
