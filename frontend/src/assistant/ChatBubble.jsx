@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
+import { MessageSquare, Minus, RotateCcw, Send } from 'lucide-react';
 import { createConversationClient } from './conversation-client.js';
 import { QUICK_QUESTIONS, bubbleHiddenOn, readMinimized, writeMinimized } from './chat-suggestions.js';
 import { placeForAssistant, readSearchContext, subscribeSearchContext } from '../search/search-context.js';
@@ -13,11 +14,6 @@ export function sendsWithEnter(event, touch = isTouch()) {
   return event.key === 'Enter' && !event.shiftKey && !touch && !event.nativeEvent?.isComposing && event.keyCode !== 229;
 }
 
-const Icon = ({ path }) => <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
-  <path d={path} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
-const chatIcon = 'M4 5h16v11H9l-5 4z';
-const minimizeIcon = 'M5 18h14';
-const restartIcon = 'M4 12a8 8 0 1 0 2.5-5.8M4 4v4h4';
 const soles = cents => `S/ ${(cents / 100).toFixed(2)}`;
 const km = value => `${value.toLocaleString('es-PE', { maximumFractionDigits: 1 })} km`;
 
@@ -69,8 +65,8 @@ export function AssistantCards({ cards }) {
 }
 
 /**
- * F06.2: asistente en panel lateral (computadora) u hoja inferior (celular). La conversación vive solo en la memoria
- * de esta pestaña (D-01): recargar o cerrar la borra. Solo LEE; «Reservar» lleva a la pantalla de reserva existente.
+ * F06.2 / Spec 037 (Fase 1): asistente en burbuja flotante con íconos Lucide y paleta Arctic Cyan.
+ * La conversación vive solo en la memoria de esta pestaña (D-01): recargar o cerrar la borra.
  */
 export function ChatBubble({ client = defaultClient, path = typeof window === 'undefined' ? '/' : window.location.pathname }) {
   const panelId = useId(); const buttonRef = useRef(null); const fieldRef = useRef(null); const logRef = useRef(null);
@@ -137,12 +133,12 @@ export function ChatBubble({ client = defaultClient, path = typeof window === 'u
   return <div className="chat-bubble">
     {open && <section id={panelId} className="chat-panel" role="dialog" aria-modal="false" aria-labelledby={`${panelId}-title`}>
       <header className="chat-header">
-        <span className="chat-avatar"><Icon path={chatIcon} /></span>
+        <span className="chat-avatar" aria-hidden="true"><MessageSquare size={18} strokeWidth={2} /></span>
         <h2 id={`${panelId}-title`}>FarmaFind AI</h2>
         <button type="button" className="chat-icon" onClick={restart} disabled={busy || answers.length === 0}
-          aria-label="Nueva conversación" title="Nueva conversación"><Icon path={restartIcon} /></button>
+          aria-label="Nueva conversación" title="Nueva conversación"><RotateCcw size={18} strokeWidth={2} aria-hidden="true" /></button>
         <button type="button" className="chat-icon chat-minimize" onClick={minimize} aria-label="Minimizar el asistente" title="Minimizar">
-          <Icon path={minimizeIcon} /><span className="chat-minimize-label">Minimizar</span></button>
+          <Minus size={18} strokeWidth={2} aria-hidden="true" /><span className="chat-minimize-label">Minimizar</span></button>
       </header>
       <div className="chat-log" ref={logRef} role="log" aria-live="polite" aria-label="Conversación" tabIndex={0}>
         <div className="chat-message chat-assistant">
@@ -178,13 +174,17 @@ export function ChatBubble({ client = defaultClient, path = typeof window === 'u
         <textarea id={`${panelId}-q`} ref={fieldRef} value={query} maxLength="500" rows="2" required placeholder="Escribe tu consulta"
           onChange={event => setQuery(event.target.value)}
           onKeyDown={event => { if (sendsWithEnter(event)) { event.preventDefault(); void send(); } }} />
-        <button type="submit" className="chat-send" disabled={busy}>Enviar</button>
+        <button type="submit" className="chat-send" disabled={busy} aria-label="Enviar">
+          <Send size={16} strokeWidth={2} aria-hidden="true" />
+          <span>Enviar</span>
+        </button>
       </form>
       <p className="chat-note">No da diagnósticos, tratamientos ni dosis: consulta al químico farmacéutico. Emergencias: SAMU 106. Precios y disponibilidad referenciales. Consultas educativas generales pueden redactarse con IA externa sin guardar historial: no ingreses datos personales ni historia clínica. Al recargar, la conversación se borra.</p>
     </section>}
     {!open && <button ref={buttonRef} type="button" className="chat-toggle" aria-expanded="false" aria-controls={panelId} onClick={expand}
       aria-label={toggleLabel}>
-      <Icon path={chatIcon} /> <span className="chat-toggle-label">{onSearch && !minimizedBefore && answers.length === 0
+      <MessageSquare size={19} strokeWidth={2} aria-hidden="true" />
+      <span className="chat-toggle-label">{onSearch && !minimizedBefore && answers.length === 0
         ? '¿Quieres ver el más barato cerca de ti?' : toggleLabel}</span></button>}
   </div>;
 }

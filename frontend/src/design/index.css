@@ -1,0 +1,6 @@
+/* Spec 037: Punto de entrada único de estilos de FarmaFind. Sin hojas duplicadas. */
+@import './tokens.css';
+@import './base.css';
+@import './layout.css';
+@import './components.css';
+@import './screens.css';

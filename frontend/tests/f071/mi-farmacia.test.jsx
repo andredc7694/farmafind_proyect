@@ -11,7 +11,7 @@ import { LocationAdmin } from '../../src/geolocation/LocationAdmin.jsx';
 import { OpeningHoursEditor, PublicOpeningHours } from '../../src/geolocation/OpeningHours.jsx';
 import { LocationReview } from '../../src/geolocation/LocationReview.jsx';
 import { ProfilePage } from '../../src/identity/ProfilePage.jsx';
-import { accountLinksFor, navigationFor, panelSections } from '../../src/app/navigation.js';
+import { accountLinksFor, adminNavigationFor, navigationFor, panelSections } from '../../src/app/navigation.js';
 import { limaIsoDay } from '../../src/geolocation/my-pharmacy-clients.js';
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
@@ -25,10 +25,11 @@ describe('F07.1 · navegación', () => {
     expect(panelSections(['GEO_LOCATION_PROPOSE']).map(item => item.label)).toEqual(['Mi farmacia']);
     expect(panelSections(['inventory.read']).map(item => item.label)).not.toContain('Mi farmacia');
   });
-  it('«Revisar ubicaciones» solo si el servidor lo permite; «Mi perfil» va a su página', () => {
+  it('«Revisar ubicaciones» solo si el servidor lo permite (en menú lateral admin y Mi cuenta, no en barra pública); «Mi perfil» va a su página', () => {
     const session = { userId: 'u' };
-    expect(navigationFor({ session, canReviewLocations: true }).map(link => link.href)).toContain('/admin/farmacias/ubicaciones');
-    expect(navigationFor({ session }).map(link => link.href)).not.toContain('/admin/farmacias/ubicaciones');
+    expect(adminNavigationFor({ session, canReviewLocations: true }).map(link => link.href)).toContain('/admin/farmacias/ubicaciones');
+    expect(adminNavigationFor({ session }).map(link => link.href)).not.toContain('/admin/farmacias/ubicaciones');
+    expect(navigationFor({ session, canReviewLocations: true }).map(link => link.href)).not.toContain('/admin/farmacias/ubicaciones');
     expect(accountLinksFor({ session })[0]).toEqual({ href: '/mi-perfil', label: 'Mi perfil' });
   });
 });

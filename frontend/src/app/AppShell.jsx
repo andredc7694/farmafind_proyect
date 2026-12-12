@@ -1,14 +1,25 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
+import {
+  ArrowLeft,
+  Building2,
+  ClipboardList,
+  Cross,
+  MapPin,
+  Menu,
+  PackageCheck,
+  X,
+} from 'lucide-react';
 import { createSessionClient } from '../identity/session-client.js';
 import { createPharmacyApplicationClient } from '../pharmacies/application-client.js';
 import { createPharmacySuspensionClient } from '../pharmacies/suspension-client.js';
 import { createPlatformLocationClient } from '../geolocation/my-pharmacy-clients.js';
 import { createCatalogProposalsClient } from '../inventory/catalog-proposals-client.js';
 import { createProfileClient } from '../identity/profile-client.js';
-import { navigationFor, accountLinksFor } from './navigation.js';
+import { accountLinksFor, adminNavigationFor, navigationFor } from './navigation.js';
 import { AccountMenu } from './AccountMenu.jsx';
 import { ThemeSwitcher } from './ThemeSwitcher.jsx';
 import { ChatBubble } from '../assistant/ChatBubble.jsx';
+import { SidebarLayout } from '../design/SidebarLayout.jsx';
 
 const client = createSessionClient();
 const applications = createPharmacyApplicationClient();
@@ -17,7 +28,17 @@ const profile = createProfileClient();
 const platformLocations = createPlatformLocationClient();
 const catalogProposals = createCatalogProposalsClient();
 
+const ADMIN_ICONS = {
+  solicitudes: ClipboardList,
+  farmacias: Building2,
+  ubicaciones: MapPin,
+  catalogo: PackageCheck,
+};
+
 export function AppShell({ children, path = window.location.pathname }) {
+  const navId = useId();
+  const menuBtnRef = useRef(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [session, setSession] = useState(null);
   const [memberships, setMemberships] = useState([]);
   const [canReviewApplications, setCanReviewApplications] = useState(false);
@@ -37,7 +58,11 @@ export function AppShell({ children, path = window.location.pathname }) {
         const value = await client.session();
         if (!active) return;
         setSession(value);
-        if (!value) { setMemberships([]); setCanReviewApplications(false); setCanManagePharmacies(false); setCanReviewLocations(false); setCanReviewCatalog(false); setOwnApplications([]); return; }
+        if (!value) {
+          setMemberships([]); setCanReviewApplications(false); setCanManagePharmacies(false);
+          setCanReviewLocations(false); setCanReviewCatalog(false); setOwnApplications([]);
+          return;
+        }
         const [own, review, requests, locations, catalog, managePharm] = await Promise.allSettled([
           client.memberships(), applications.canReview(), Promise.resolve().then(() => applications.own()),
           platformLocations.canReview(), catalogProposals.reviewAccess(), suspension.canManagePharmacies(),
@@ -50,35 +75,146 @@ export function AppShell({ children, path = window.location.pathname }) {
         setCanReviewCatalog(catalog.status === 'fulfilled'
           && (catalog.value?.estado === 'LISTO' || catalog.value?.estado === 'FALTA_SEGUNDO_FACTOR'));
         setOwnApplications(requests.status === 'fulfilled' && Array.isArray(requests.value) ? requests.value : []);
-      } catch { if (active) { setSession(null); setMemberships([]); setCanReviewApplications(false); setCanManagePharmacies(false); setCanReviewLocations(false); setCanReviewCatalog(false); setOwnApplications([]); } }
+      } catch {
+        if (active) {
+          setSession(null); setMemberships([]); setCanReviewApplications(false); setCanManagePharmacies(false);
+          setCanReviewLocations(false); setCanReviewCatalog(false); setOwnApplications([]);
+        }
+      }
     }
     void refresh();
     window.addEventListener('farmafind:session-changed', refresh);
     return () => { active = false; window.removeEventListener('farmafind:session-changed', refresh); };
   }, [sessionAware]);
 
-  const actor = { session, memberships, canReview: canReviewApplications, canManagePharmacies, canReviewLocations, canReviewCatalog, applications: ownApplications };
-  const links = navigationFor(actor);
-  async function logout() { await client.logout(); window.location.assign('/'); }
+  useEffect(() => {
+    if (!mobileMenuOpen) return undefined;
+    const onKeyDown = event => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setMobileMenuOpen(false);
+        menuBtnRef.current?.focus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [mobileMenuOpen]);
 
-  return <div className="site-frame">
-    <a className="skip-link" href="#contenido">Saltar al contenido</a>
-    <header className="site-header">
-      <div className="site-header-inner">
-        <a className="brand" href="/" title="Ir al inicio de FarmaFind"><span className="brand-mark" aria-hidden="true">✚</span><span>farma<span>find</span><small>Salud cerca de ti</small></span></a>
-        <nav className="site-nav" aria-label="Navegación principal">
-          {links.map(link => <a key={link.href} href={link.href} aria-current={path === link.href ? 'page' : undefined}>{link.label}</a>)}
-          <AccountMenu links={accountLinksFor(actor)} signedIn={Boolean(session)} onLogout={logout} />
-        </nav>
+  const actor = {
+    session,
+    memberships,
+    canReview: canReviewApplications,
+    canManagePharmacies,
+    canReviewLocations,
+    canReviewCatalog,
+    applications: ownApplications,
+  };
+  const links = navigationFor(actor);
+  const adminLinks = adminNavigationFor(actor);
+  const accountLinks = accountLinksFor(actor);
+  const isAdminRoute = /^\/admin(\/|$)/.test(path);
+
+  async function logout() {
+    await client.logout();
+    window.location.assign('/');
+  }
+
+  if (isAdminRoute && adminLinks.length > 0) {
+    const sidebarItems = adminLinks.map(item => ({
+      ...item,
+      icon: ADMIN_ICONS[item.id] ?? ClipboardList,
+      active: path === item.href,
+    }));
+    const tools = (
+      <>
+        <AccountMenu links={accountLinks} signedIn={Boolean(session)} onLogout={logout} />
         <ThemeSwitcher signedIn={Boolean(session)} profile={profile} />
+      </>
+    );
+    return (
+      <div className="site-frame">
+        <a className="skip-link" href="#contenido">Saltar al contenido</a>
+        <SidebarLayout
+          title="Administración"
+          subtitle="Plataforma FarmaFind"
+          navLabel="Secciones de administración"
+          items={sidebarItems}
+          topActions={tools}
+          footerSlot={
+            <a className="ff-sidebar__item" href="/">
+              <ArrowLeft size={18} strokeWidth={2} aria-hidden="true" className="ff-sidebar__icon" />
+              <span className="ff-sidebar__label">Volver al sitio público</span>
+            </a>
+          }
+        >
+          <div id="contenido" className="site-content">{children}</div>
+        </SidebarLayout>
       </div>
-    </header>
-    <div id="contenido" className="site-content">{children}</div>
-    <ChatBubble path={path} />
-    <footer className="site-footer"><div className="site-footer-inner">
-      <div><strong>FarmaFind</strong><p>Información farmacéutica pública y referencial. La disponibilidad se confirma con cada farmacia.</p></div>
-      <div><a href="/search">Buscar</a></div>
-      <p className="footer-caveat">FarmaFind no sustituye una consulta profesional de salud.</p>
-    </div></footer>
-  </div>;
+    );
+  }
+
+  return (
+    <div className="site-frame">
+      <a className="skip-link" href="#contenido">Saltar al contenido</a>
+      <header className="site-header">
+        <div className="site-header-inner">
+          <a className="brand" href="/" title="Ir al inicio de FarmaFind">
+            <span className="brand-mark" aria-hidden="true">
+              <Cross size={20} strokeWidth={2.5} />
+            </span>
+            <span>farma<span>find</span><small>Salud cerca de ti</small></span>
+          </a>
+
+          <button
+            ref={menuBtnRef}
+            type="button"
+            className="site-menu-toggle"
+            aria-expanded={mobileMenuOpen}
+            aria-controls={navId}
+            aria-label={mobileMenuOpen ? 'Cerrar menú de navegación' : 'Abrir menú de navegación'}
+            onClick={() => setMobileMenuOpen(value => !value)}
+          >
+            {mobileMenuOpen
+              ? <X size={20} strokeWidth={2} aria-hidden="true" />
+              : <Menu size={20} strokeWidth={2} aria-hidden="true" />}
+            <span>Menú</span>
+          </button>
+
+          <nav id={navId} className={`site-nav${mobileMenuOpen ? ' is-open' : ''}`} aria-label="Navegación principal">
+            {links.map(link => (
+              <a
+                key={link.href}
+                href={link.href}
+                aria-current={path === link.href ? 'page' : undefined}
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                {link.label}
+              </a>
+            ))}
+            <AccountMenu links={accountLinks} signedIn={Boolean(session)} onLogout={logout} />
+          </nav>
+
+          <div className="site-header-tools">
+            <ThemeSwitcher signedIn={Boolean(session)} profile={profile} />
+          </div>
+        </div>
+      </header>
+      <div id="contenido" className="site-content">{children}</div>
+      <ChatBubble path={path} />
+      <footer className="site-footer">
+        <div className="site-footer-inner">
+          <div>
+            <strong>FarmaFind</strong>
+            <p>Información farmacéutica pública y referencial. La disponibilidad se confirma con cada farmacia.</p>
+          </div>
+          <div className="site-footer-links">
+            <a href="/search">Buscar medicamentos</a>
+            <a href="/search/mapa">Farmacias</a>
+            <a href="/farmacias/solicitar">Registrar mi farmacia</a>
+          </div>
+          <p className="footer-caveat">FarmaFind no sustituye una consulta profesional de salud.</p>
+        </div>
+      </footer>
+    </div>
+  );
 }

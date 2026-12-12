@@ -1,0 +1,24 @@
+# Aprobación humana — Spec 037 (Rediseño integral del frontend)
+
+## Etapa `037a` y autorización de Fase 1 · 2026-12-12
+
+- **Aprobado por**: Andre (aprobación humana expresa el `2026-12-12`).
+- **Revisión aprobada**: rama `feat/037-rediseno-frontend`, commit `95f198c` (`spec.md`, `plan.md`, `research.md`, `design-system.md`, `tasks.md`, `quickstart.md`, `checklists/requirements.md`).
+- **Decisiones aprobadas**:
+  - `D-01 = A`: `chart.js` v4 (MIT, US$0, registro modular tree-shaken) con wrapper propio `<ChartCanvas>` para React 19.
+  - `D-02 = A`: `@fontsource-variable/inter` (fuente Inter autohospedada local, sin CDN).
+  - `D-03 = A`: retirar el bloque técnico «FarmaFind — Bootstrap» de `/` en Fase 2 conservando `/bootstrap` y actualizando las 2 pruebas F00/F08.
+  - `D-04 = A`: barra pública estricta con 4 enlaces (`Inicio`, `Buscar medicamentos`, `Farmacias`, `Registrar mi farmacia`) + acceso al panel desde `Mi cuenta` / menú lateral propio de farmacia y admin (sin rutas admin sueltas en la barra pública).
+  - `D-05 = A`: gráfico comparador de precio unitario en el panel de comparación y como tarjeta plegable opcional en resultados con ≥ 2 ofertas comparables.
+- **Alcance autorizado ahora**: **SOLO Fase 1** (`T001`–`T010`: sistema de diseño y estructura global), sin cambios de lógica, API, permisos ni validaciones; PR a `main` con CI en verde (sin merge todavía) y copia local aislada en puertos aparte para revisión visual de Andre en claro, oscuro, escritorio y celular.
+- **Pendiente de aprobación posterior**: merge de Fase 1, Fases 2–6 y despliegue a producción.
+
+## Aprobación de Fase 1 (`T010`) y autorización de Fase 2 · 2026-12-12
+
+- **Aprobado por**: Andre tras revisión visual en copia local aislada (`127.0.0.1:5174`, claro/oscuro, escritorio/celular) el `2026-12-12`.
+- **Autorización registrada**:
+  - Marcar `T010` como aprobada.
+  - Hacer merge de PR #56 a `main` mediante merge commit y actualizar carpeta principal por fast-forward.
+  - Apagar y eliminar copia local aislada de Fase 1.
+  - Ejecutar **Fase 2 (`T011`–`T018` — parte pública)** con PR + CI verde (sin merge) y nueva copia local aislada para revisión visual.
+- **Sin despliegue a producción** (requiere autorización expresa aparte).

@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { actorKind, navigationFor, accountLinksFor, panelSections } from '../../src/app/navigation.js';
+import { actorKind, adminNavigationFor, navigationFor, accountLinksFor, panelSections } from '../../src/app/navigation.js';
 import { pharmacyNavigation, publicNavigation } from '../../src/app/routes.js';
 
 const owner = [{ pharmacyId: 'a', roleCode: 'DUENO', delegationCodes: ['membership.manage', 'inventory.read', 'inventory.write', 'inventory.import.preview', 'inventory.import.confirm',
   'reservation.read', 'reservation.accept', 'reservation.deliver', 'reservation.settings', 'GEO_LOCATION_PROPOSE'] }];
 const worker = [{ pharmacyId: 'a', roleCode: 'TRABAJADOR', delegationCodes: ['reservation.read', 'reservation.accept'] }];
 
-describe('F08.1 modelo de navegación por actor', () => {
+describe('F08.1 / Spec 037 modelo de navegación por actor', () => {
   it('clasifica al actor', () => {
     expect(actorKind()).toBe('visitante');
     expect(actorKind({ session: { id: 'u' } })).toBe('cliente');
@@ -20,9 +20,10 @@ describe('F08.1 modelo de navegación por actor', () => {
   const hrefs = actor => navigationFor(actor).map(link => link.href);
   const account = actor => accountLinksFor(actor).map(link => link.label);
 
-  it('visitante: menú público sin «Farmacias cercanas» y acceso dentro de Mi cuenta', () => {
-    expect(hrefs()).toEqual(['/', '/search', '/farmacias/solicitar']);
-    expect(navigationFor().map(link => link.label)).not.toContain('Farmacias cercanas');
+  it('visitante: barra pública con los 4 enlaces aprobados y sin opciones de administración', () => {
+    expect(hrefs()).toEqual(['/', '/search', '/search/mapa', '/farmacias/solicitar']);
+    expect(navigationFor().map(link => link.label)).toEqual(['Inicio', 'Buscar medicamentos', 'Farmacias', 'Registrar mi farmacia']);
+    expect(adminNavigationFor()).toEqual([]);
     expect(account()).toEqual(['Entrar o crear cuenta']);
   });
 
@@ -47,11 +48,13 @@ describe('F08.1 modelo de navegación por actor', () => {
     expect(account({ session: u, memberships: worker })).toEqual(['Mi perfil']);
   });
 
-  it('administrador o revisor: ni reservas ni panel de inventario', () => {
-    expect(hrefs({ session: u, canReview: true })).toEqual([...publicNavigation.map(link => link.href), '/admin/farmacias/solicitudes']);
-    expect(account({ session: u, canReview: true })).toEqual(['Mi perfil']);
+  it('administrador o revisor: barra pública sin rutas admin; accesos en menú lateral admin y Mi cuenta (D-04 A)', () => {
+    expect(hrefs({ session: u, canReview: true })).toEqual(publicNavigation.map(link => link.href));
+    expect(adminNavigationFor({ session: u, canReview: true, canManagePharmacies: true }).map(link => link.href))
+      .toEqual(['/admin/farmacias/solicitudes', '/admin/farmacias/estado']);
+    expect(account({ session: u, canReview: true })).toEqual(['Mi perfil', 'Revisar solicitudes']);
     const geo = { session: u, memberships: [{ roleCode: 'TRABAJADOR', delegationCodes: ['GEO_LOCATION_REVIEW'] }] };
-    expect(hrefs(geo)).toEqual([...publicNavigation.map(link => link.href), '/farmacias/panel']); // F07.1: la ubicación vive en «Mi farmacia»
+    expect(hrefs(geo)).toEqual([...publicNavigation.map(link => link.href), '/farmacias/panel']);
   });
 
   it('el propietario recibe las secciones en el orden de la spec', () => {

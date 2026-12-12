@@ -1,5 +1,13 @@
 # Estado del proyecto FarmaFind
 
+## Spec 037 — Rediseño integral del frontend (Fase 1 APROBADA en `T010`, integrándose en `main`; Fase 2 en curso) · 2026-12-12
+
+- **Rama y worktree:** `feat/037-rediseno-frontend` en `.cache/wt-037-rediseno-frontend` desde `main` (`71c9768`).
+- **Aprobación registrada (`specs/037-rediseno-frontend/approval.md`):** Andre aprobó `037a` (`D-01`–`D-05 = A`) y, tras revisar la copia local aislada en claro/oscuro y escritorio/celular el `2026-12-12`, **aprobó Fase 1 (`T010`)**, autorizó el merge de PR #56 a `main` y dio paso a la **Fase 2 (`T011`–`T018`)**.
+- **Implementación Fase 1 (`T001`–`T010`):** paleta Arctic Cyan claro (`#F5F8FC`/`#FFFFFF`) y oscuro (`#0C1420`/`#162334`) con paridad `prefers-color-scheme`, fuente Inter local sin CDN, CSS modular centralizado (`frontend/src/design/`), primitivas actualizadas + `StatusBadge` (máx. 4 colores semánticos), componentes avanzados (`Tabs`, `Stepper`, `ResponsiveTable`, `EmptyState`, `Skeleton`, `Toast`, `SidebarLayout`), wrapper `ChartCanvas` + mappers `G-01`–`G-09`, 11+1 ilustraciones SVG de formas farmacéuticas, barra pública de vidrio por rol, menú lateral colapsable en panel de farmacia y `/admin/*`, selector de tema con Lucide y base visual de burbuja FarmaIA. `0` cambios en backend, API, permisos, validaciones ni SQL.
+- **Verificación real (`specs/037-rediseno-frontend/evidence.md`):** `npm run check` OK (`403` archivos JS + TS estricto), `check:architecture --integrated` `0` violaciones, contratos OpenAPI 4/4 OK, `npm audit --workspace @farmafind/frontend` `0` vulnerabilidades, `0` URLs CDN, build Vite OK (`index.js` `150.34 -> 156.27 kB` gzip, `+5.93 kB`), suite frontend completa **71/71 archivos (362/362 pruebas)** en verde y CI de PR #56 **4/4 en verde**.
+- **Pendiente:** ejecutar Fase 2 (`T011`–`T018`, parte pública) con PR + CI verde (sin merge) y revisión visual en copia local aislada. Sin despliegue a producción.
+
 ## Spec 036 — Venta por envase, fracción y unidad (Etapas 036b y 036c ACEPTADAS en T036; sin despliegue a producción) · 2026-12-09
 
 - **Integración en `main`:** Etapa `036b` (PR #53, `b2daf50`) y Etapa `036c` (PR #54, `a6d2262`, CI 4/4 verde).
@@ -132,6 +140,7 @@
 | 034 Importación directa | ✔ 034a+034b | ✔ D-01..04 | ✔ 034a+034b | 27/29 (prod. pend.) | — | ✔ 034a+034b | — | 034a ACEPTADO · 034b en PR/CI |
 | 035 FarmaIA fichas | ✔ 2026-12-08 | ✔ D-01..04=A, D-05=B | ✔ 2026-12-08 | 23/24 (acept. y prod. pend.) | — | ✔ Etapa 2 (0 SQL) | — | PR/CI en curso (prod. pend.) |
 | 036 Venta fraccionada | ✔ 036a rev.2 | ✔ D-01..05=A | ✔ 036a rev.2 | 38/38 (`036b`+`036c`+`T036` ✔) | — | ✔ `036b` (#53) + `036c` (#54) | — | ✔ ACEPTADO 2026-12-09 (prod. pend.) |
+| 037 Rediseño frontend | ✔ 037a borrador | ⏳ D-01..05 | ✔ 037a borrador | 0/48 (6 fases, pend. aprob.) | — | — | — | Pendiente aprobación `037a` |
 
 ## Estado de las funcionalidades
 | Fase | Estado |

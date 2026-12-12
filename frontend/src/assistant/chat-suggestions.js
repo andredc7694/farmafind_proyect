@@ -14,9 +14,9 @@ export const QUICK_QUESTIONS = [
 /** Compatibilidad: nombre anterior de la lista. */
 export const SUGGESTIONS = QUICK_QUESTIONS;
 
-/** Pantallas donde no se muestra la burbuja (técnicas o de administración). */
+/** Pantallas donde no se muestra la burbuja (técnicas, administración y panel privado de farmacia). */
 export function bubbleHiddenOn(path = '/') {
-  return /^\/(bootstrap|admin)/.test(path);
+  return /^\/(bootstrap|admin|farmacias\/panel)/.test(path);
 }
 
 /** Indicador de panel minimizado durante la visita (D-06): solo '1' o ausente; nunca la conversación. */
