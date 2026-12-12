@@ -2,7 +2,7 @@
 
 **Input**: Design documents from `specs/037-rediseno-frontend/` (`spec.md`, `plan.md`, `research.md`, `design-system.md`, `quickstart.md`)  
 **Prerequisites**: Aprobación expresa de Andre sobre la Etapa `037a` (`spec.md`, `plan.md`, `research.md`, `design-system.md`, `tasks.md` y decisiones `D-01`–`D-05`) **antes** de iniciar `T001`.  
-**Status**: Fases 1 a 4 aprobadas por Andre el `2026-12-12` (`T001`?`T034`).
+**Status**: Fases 1 a 4 aprobadas por Andre el `2026-12-12` (`T001`–`T034`).
 
 > **REGLAS PERMANENTES**: 0 cambios en `backend/`, `notifications/` ni migraciones SQL; costo US$0; 0 secretos; trabajo exclusivo en worktree `.cache/wt-<rama>` (nunca en la carpeta principal DEMO `5173/3000`); cada fase se integra con su propio PR, CI verde y revisión de Andre en navegador (claro, oscuro y móvil). El despliegue a producción es aparte y con autorización expresa.
 
@@ -75,7 +75,7 @@
 - [x] T031 [P] [US4] Rediseñar `frontend/src/reservations/PharmacyReservations.jsx` (cola operativa con chips y temporizadores, `ConfirmDialog` en «Falta física», historial con gráfico `G-07` y nota explícita de registros cargados), `frontend/src/inventory/ImportHistory.jsx` (gráfico `G-06a` de últimas 10 importaciones + `ResponsiveTable`) y `frontend/src/inventory/Movements.jsx` (`ResponsiveTable`)
 - [x] T032 [P] [US4] Rediseñar `frontend/src/identity/StaffAdmin.jsx` y `frontend/src/identity/MembershipAdmin.jsx` (terminología «contraseña temporal», tarjeta de entrega única con copiar, permisos en grilla clara y `ConfirmDialog` rojo para revocar acceso o invitación)
 - [x] T033 [US4] Actualizar pruebas de panel/inventario/importación/personal afectadas y agregar pruebas de gráficos `G-02`–`G-07`, tablas responsivas, redirecciones Opción 2 y menú lateral por capacidades en `frontend/tests/pharmacies/pharmacy-panel-redesign-037.test.jsx`
-- [x] T034 [US4] Ejecutar `npm run check`, `npm run build` y suites de farmacia/inventario/reservas/geolocalización; abrir PR de Fase 4, verificar CI verde y obtener revisión visual de Andre en navegador (claro, oscuro y 375 px) ? **Aprobada por Andre el `2026-12-12`**
+- [x] T034 [US4] Ejecutar `npm run check`, `npm run build` y suites de farmacia/inventario/reservas/geolocalización; abrir PR de Fase 4, verificar CI verde y obtener revisión visual de Andre en navegador (claro, oscuro y 375 px) — **Aprobada por Andre el `2026-12-12`**
 
 ---
 
