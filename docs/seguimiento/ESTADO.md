@@ -1,5 +1,12 @@
 # Estado del proyecto FarmaFind
 
+## Spec 037 — Rediseño integral del frontend (Etapa `037a` documental lista; pendiente aprobación de Andre) · 2026-12-12
+
+- **Rama y worktree:** `feat/037-rediseno-frontend` en `.cache/wt-037-rediseno-frontend` desde `main` (`71c9768`).
+- **Etapa `037a` (solo documentación, 0 código de producción):** generados `specs/037-rediseno-frontend/spec.md`, `research.md`, `design-system.md`, `plan.md`, `tasks.md` (`T001`–`T048` en 6 fases), `quickstart.md` y `checklists/requirements.md`.
+- **Auditoría completa:** inventariadas las **26 pantallas funcionales** (+ `/bootstrap` = 27) y los **97 archivos** de `frontend/src/` (**59 `.jsx`**, **36 `.js`**, **2 `.css`**); 29/29 pares de contraste Arctic Cyan verificados en modo claro (`#F5F8FC`/`#FFFFFF`) y modo oscuro (`#0C1420`/`#162334`); 9 bloques de gráficos (`G-01`–`G-09`) respaldados 100 % por endpoints existentes (0 cambios de backend/BD, costo US$0).
+- **Pendiente (Puerta SDD):** aprobación de Andre sobre `037a` y decisiones `D-01`–`D-05` antes de iniciar Fase 1 (`T001`). Sin PR a `main` ni despliegue.
+
 ## Spec 036 — Venta por envase, fracción y unidad (Etapas 036b y 036c ACEPTADAS en T036; sin despliegue a producción) · 2026-12-09
 
 - **Integración en `main`:** Etapa `036b` (PR #53, `b2daf50`) y Etapa `036c` (PR #54, `a6d2262`, CI 4/4 verde).
@@ -132,6 +139,7 @@
 | 034 Importación directa | ✔ 034a+034b | ✔ D-01..04 | ✔ 034a+034b | 27/29 (prod. pend.) | — | ✔ 034a+034b | — | 034a ACEPTADO · 034b en PR/CI |
 | 035 FarmaIA fichas | ✔ 2026-12-08 | ✔ D-01..04=A, D-05=B | ✔ 2026-12-08 | 23/24 (acept. y prod. pend.) | — | ✔ Etapa 2 (0 SQL) | — | PR/CI en curso (prod. pend.) |
 | 036 Venta fraccionada | ✔ 036a rev.2 | ✔ D-01..05=A | ✔ 036a rev.2 | 38/38 (`036b`+`036c`+`T036` ✔) | — | ✔ `036b` (#53) + `036c` (#54) | — | ✔ ACEPTADO 2026-12-09 (prod. pend.) |
+| 037 Rediseño frontend | ✔ 037a borrador | ⏳ D-01..05 | ✔ 037a borrador | 0/48 (6 fases, pend. aprob.) | — | — | — | Pendiente aprobación `037a` |
 
 ## Estado de las funcionalidades
 | Fase | Estado |
