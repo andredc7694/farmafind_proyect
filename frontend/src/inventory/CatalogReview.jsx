@@ -22,7 +22,7 @@ const PAGE_SIZE = 50;
  */
 export function CatalogReview({ client = defaultClient }) {
   const [access, setAccess] = useState('loading');
-  const [activeTab, setActiveTab] = useState('propuestas');
+  const [activeTab, setActiveTab] = useState('importaciones');
   const [filters, setFilters] = useState({ farmaciaId: '', laboratorio: '', forma: '', aviso: '', q: '', estado: 'PROPUESTA' });
   const [page, setPage] = useState(0);
   const [data, setData] = useState(null);
@@ -207,7 +207,7 @@ export function CatalogReview({ client = defaultClient }) {
     </header>
 
     <Tabs ariaLabel="Secciones de catálogo administrativo" activeId={activeTab} onChange={setActiveTab}
-      tabs={[{ id: 'propuestas', label: 'Propuestas' }, { id: 'importaciones', label: 'Importaciones' }]} />
+      tabs={[{ id: 'importaciones', label: 'Importaciones' }, { id: 'propuestas', label: 'Propuestas históricas' }]} />
 
     {activeTab === 'importaciones' ? <AdminImportsPanel client={client} /> : <>
 

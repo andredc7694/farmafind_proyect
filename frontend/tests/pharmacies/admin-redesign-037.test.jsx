@@ -37,9 +37,19 @@ function reviewClient() {
 const dialog = () => screen.getByRole('dialog');
 const typeReason = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
+const openHistory = async () => fireEvent.click(await screen.findByRole('tab', { name: 'Propuestas históricas' }));
+
 describe('Spec 037 · T040 · gráficos G-09 y confirmaciones destructivas del catálogo', () => {
+  it('abre primero «Importaciones» y conserva «Propuestas históricas»', async () => {
+    render(<CatalogReview client={reviewClient()} />);
+    const tabs = await screen.findAllByRole('tab');
+    expect(tabs.map(tab => [tab.textContent, tab.getAttribute('aria-selected')]))
+      .toEqual([['Importaciones', 'true'], ['Propuestas históricas', 'false']]);
+  });
+
   it('G-09a muestra los pendientes por farmacia con los conteos recibidos', async () => {
     render(<CatalogReview client={reviewClient()} />);
+    await openHistory();
     const chart = await screen.findByRole('figure', { name: 'Pendientes por farmacia' });
     expect(within(chart).getByRole('row', { name: 'Farmacia Alfa 5' })).toBeTruthy();
     expect(within(chart).getByRole('row', { name: 'Botica Beta 2' })).toBeTruthy();
@@ -56,6 +66,7 @@ describe('Spec 037 · T040 · gráficos G-09 y confirmaciones destructivas del c
   it('rechazar una ficha no llama a la API hasta aceptar el diálogo', async () => {
     const client = reviewClient();
     render(<CatalogReview client={client} />);
+    await openHistory();
     fireEvent.click(await screen.findByRole('button', { name: /Ver detalle de Naproxeno/i }));
     fireEvent.click(screen.getByRole('button', { name: 'Rechazar' }));
     typeReason(/Motivo del rechazo/i, 'Falta la concentración correcta');
@@ -73,6 +84,7 @@ describe('Spec 037 · T040 · gráficos G-09 y confirmaciones destructivas del c
   it('rechazar un lote no llama a la API hasta aceptar el diálogo', async () => {
     const client = reviewClient();
     render(<CatalogReview client={client} />);
+    await openHistory();
     fireEvent.click(await screen.findByLabelText(/Seleccionar naproxeno/i));
     fireEvent.click(screen.getByRole('button', { name: 'Rechazar selección' }));
     typeReason(/Motivo del rechazo/i, 'Datos incompletos en el lote');
