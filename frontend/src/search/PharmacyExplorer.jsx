@@ -5,7 +5,7 @@ import { PharmacyMap } from '../geolocation/PharmacyMap.jsx';
 import { PharmacyDirections } from '../geolocation/PharmacyDirections.jsx';
 import { PublicOpeningHours, usePublicOpeningHours } from '../geolocation/OpeningHours.jsx';
 import { F07_MAP_SOURCE } from '../geolocation/map-source.js';
-import { EmptyState } from '../design/Primitives.jsx';
+import { Button, EmptyState } from '../design/Primitives.jsx';
 import { SkeletonCard } from '../design/Skeleton.jsx';
 import { StatusBadge } from '../design/StatusBadge.jsx';
 import { cityLocation } from './search-location.js';
@@ -25,6 +25,8 @@ export function PharmacyExplorer({
   geoClient = defaultGeoClient,
   loadLeaflet,
   now,
+  home = false,
+  onUseLocation,
 }) {
   const [radiusKm, setRadiusKm] = useState(10);
   const [status, setStatus] = useState('idle');
@@ -67,15 +69,16 @@ export function PharmacyExplorer({
     <section className="pharmacy-explorer" aria-label="Farmacias cercanas en el mapa">
       <div className="pharmacy-explorer-head">
         <div>
-          <h2>Farmacias verificadas cercanas</h2>
+          {!home && <h2>Farmacias verificadas cercanas</h2>}
           <p className="field-hint">
             Tu ubicación se usa solo para esta consulta y no se guarda. La distancia es lineal estimada, no una ruta.
           </p>
         </div>
-        <div className="radius-selector" role="group" aria-label="Radio de búsqueda">
+        {(location || !home) && <div className="radius-selector" role="group" aria-label="Radio de búsqueda">
           {RADIUS_OPTIONS.map(km => (
             <button
               type="button"
+              className="ff-btn ff-btn--secondary ff-btn--sm"
               key={km}
               aria-pressed={radiusKm === km}
               onClick={() => setRadiusKm(km)}
@@ -83,14 +86,16 @@ export function PharmacyExplorer({
               {km} km
             </button>
           ))}
-        </div>
+        </div>}
       </div>
 
       {!location && (
         <div className="surface-card pharmacy-explorer-prompt">
-          <p>Elige un distrito o comparte tu ubicación una sola vez en «¿Dónde buscas?» para ver las farmacias cercanas en el mapa.</p>
+          <MapPin className="pharmacy-prompt-art" size={48} aria-hidden="true" />
+          <p>Comparte tu ubicación o elige un distrito para ver farmacias cercanas.</p>
           <div className="card-actions">
-            <button type="button" onClick={onChooseLocation}>Elegir ubicación</button>
+            {home ? <><Button onClick={onUseLocation}>Usar mi ubicación</Button><Button variant="secondary" onClick={onChooseLocation}>Elegir distrito</Button></> : <Button onClick={onChooseLocation}>Elegir ubicación</Button>}
+            {!home && (
             <button
               type="button"
               className="secondary-button"
@@ -100,7 +105,7 @@ export function PharmacyExplorer({
               }}
             >
               Ver farmacias en Ayacucho
-            </button>
+            </button>)}
           </div>
         </div>
       )}
@@ -115,7 +120,7 @@ export function PharmacyExplorer({
       )}
 
       {location && status === 'ready' && result && (
-        <div className="pharmacy-explorer-body" aria-live="polite">
+        <div className={`pharmacy-explorer-body${home ? ' pharmacy-explorer-body--home' : ''}`} aria-live="polite">
           <p className="notice">{result.aviso}</p>
           {verifiedCount > 0 && (
             <div className="pharmacy-explorer-map">

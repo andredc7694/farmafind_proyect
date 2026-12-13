@@ -1,5 +1,10 @@
 # Estado del proyecto FarmaFind
 
+## Inicio: correcciones solicitadas por Andre · 2026-12-13
+
+- Andre no aprobó la presentación de Inicio y solicitó alinear las secciones, corregir cabecera, controles, accesos, pasos, farmacias cercanas y pie. Implementado en la rama del PR #63; revisión visual humana pendiente en claro, oscuro y móvil.
+- Verificación: 25/25 pruebas afectadas, `npm run check` y build correctos. Sin revisión visual automática.
+
 ## Corrección pública, tanda A · 2026-12-13
 
 - Rama `feat/037-publica-tanda-a`: contención de gráficos y ejes enteros para conteos; portada con búsqueda, accesos, pasos, mapa a petición, reservas propias y bloque para farmacias; búsqueda con más buscados, cabecera y resultados adaptables.
