@@ -9,7 +9,11 @@ import { createReservationsClient } from '../reservations/reservations-client.js
 
 const popular = ['Paracetamol', 'Amoxicilina', 'Ibuprofeno'];
 const openChat = () => window.dispatchEvent(new Event(OPEN_CHAT_EVENT));
-const searchHref = text => `/search?auto=1&q=${encodeURIComponent(text)}`;
+const searchHref = (text, location) => {
+  const params = new URLSearchParams({ auto: '1', q: text });
+  if (location) { params.set('lat', String(location.latitude)); params.set('lon', String(location.longitude)); params.set('origen', location.source); if (location.source === 'city') params.set('ciudad', location.label); }
+  return `/search?${params}`;
+};
 
 export function Home() {
   const [query, setQuery] = useState('');
@@ -42,13 +46,14 @@ export function Home() {
         <p className="hero-lead">Consulta precios referenciales y encuentra farmacias cercanas para reservar y recoger.</p>
         <form className="home-search" action="/search" method="get">
           <input type="hidden" name="auto" value="1" />
+          {location && <><input type="hidden" name="lat" value={location.latitude} /><input type="hidden" name="lon" value={location.longitude} /><input type="hidden" name="origen" value={location.source} />{location.source === 'city' && <input type="hidden" name="ciudad" value={location.label} />}</>}
           <label className="visually-hidden" htmlFor="home-query">¿Qué medicamento buscas?</label>
           <Search size={19} aria-hidden="true" /><input id="home-query" name="q" value={query} onChange={event => setQuery(event.target.value)} placeholder="Ej. Paracetamol" required />
           <button type="button" className="home-location" onClick={() => setChoosing(true)}><MapPin size={17} aria-hidden="true" />{location?.label ?? 'Usar mi ubicación'}</button>
           <button className="button button-primary" type="submit">Buscar</button>
         </form>
-        <div className="home-popular"><strong>Más buscados:</strong>{popular.map(item => <a href={searchHref(item)} key={item}>{item}</a>)}</div>
-        <p className="hero-note">Precios y disponibilidad referenciales. Confirma los datos con la farmacia. La ubicación elegida se usa para el mapa de esta página; puedes elegirla nuevamente en la búsqueda.</p>
+        <div className="home-popular"><strong>Más buscados:</strong>{popular.map(item => <a href={searchHref(item, location)} key={item}>{item}</a>)}</div>
+        <p className="hero-note">Precios y disponibilidad referenciales. Confirma los datos con la farmacia.</p>
       </div>
       <div className="hero-art" aria-hidden="true"><HeroIllustration /><span className="hero-chip chip-one">Caja, blíster o unidad</span><span className="hero-chip chip-two">Farmacias verificadas</span></div>
     </section>

@@ -115,18 +115,18 @@ describe('F03.1 · mapa de resultados (T010)', () => {
 });
 
 describe('F03.1 · página completa (T007, T008, T010)', () => {
-  it('el mapa solo se carga al elegir «Mapa»; lista y mapa quedan conectados', async () => {
+  it('el mapa pequeño se carga junto a la lista y ambos quedan conectados', async () => {
     const fake = createFakeLeaflet(); const load = vi.fn(fake.load);
     render(<PublicSearch client={client(page(OFFERS))} loadLeaflet={load} />);
     await search();
-    expect(load).not.toHaveBeenCalled();
+    await waitFor(() => expect(load).toHaveBeenCalled());
     expect(screen.getAllByText('Ubicación no verificada')).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Mapa' }));
     await waitFor(() => expect(fake.log.markers).toHaveLength(3));
     expect(screen.getByText(/no tu posición/)).toBeTruthy();
     fireEvent.click(fake.log.markers[2].element); // Gamma desde el mapa → se resalta en la lista
     await waitFor(() => expect(document.querySelector('li.offer.is-selected h2').textContent).toBe('Gamma'));
-    const betaCard = screen.getByText('Beta').closest('li');
+    const betaCard = screen.getByRole('heading', { name: 'Beta' }).closest('li');
     fireEvent.click(within(betaCard).getByRole('button', { name: 'Ver en el mapa' })); // desde la lista → se resalta en el mapa
     await waitFor(() => expect(fake.log.markers[1].element.classList.contains('is-selected')).toBe(true));
     expect(betaCard.getAttribute('aria-current')).toBe('true');

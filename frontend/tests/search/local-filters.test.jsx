@@ -1,0 +1,43 @@
+﻿// @vitest-environment jsdom
+import React from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { PublicSearch } from '../../src/search/PublicSearch.jsx';
+
+vi.mock('../../src/geolocation/OpeningHours.jsx', () => ({
+  usePublicOpeningHours: () => ({ a: [{dia: 7, cerrado:false, abre:'08:00', cierra:'20:00'}], b: [{dia:7,cerrado:true}] }),
+  PublicOpeningHours: () => null,
+}));
+const makeOffer = (id, form, price) => ({ medicamento:{id, nombreComercial:`Producto ${id}`, principioActivo:'activo', concentracion:'500 mg', presentacion:'caja', formaFarmaceutica:form}, farmacia:{id, nombre:`Farmacia ${id}`, direccion:'Dirección', ubicacion:null}, precioReferencialCentavos:price*10, precioUnitarioRefCentavos:price, ultimaRevision:'2026-12-13T10:00:00Z', distanciaKm:null });
+beforeEach(() => { window.history.replaceState(null,'','/search'); window.localStorage.clear(); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+describe('Filtros locales de resultados', () => {
+  it('filtra la página por forma, precio unitario y horario, sin volver a consultar la API', async () => {
+    const search=vi.fn().mockResolvedValue({ofertas:[makeOffer('a','tableta',20),makeOffer('b','jarabe',80)],paginacion:{pagina:1,total:4,totalPaginas:2},aviso:'Referencial'});
+    render(<PublicSearch client={{search}} now={new Date('2026-12-13T17:00:00Z')} />);
+    fireEvent.change(screen.getByLabelText('Nombre comercial o principio activo'),{target:{value:'medicamento'}});
+    fireEvent.click(screen.getByRole('button',{name:'Buscar'}));
+    await screen.findByText('Farmacia a');
+    const panel=screen.getByText('Filtros de búsqueda').closest('details');
+    expect(within(panel).getByText(/solo a los resultados mostrados/)).toBeTruthy();
+    fireEvent.click(within(panel).getByRole('button',{name:'Jarabe'}));
+    expect(screen.queryByText('Farmacia a')).toBeNull(); expect(screen.getByText('Farmacia b')).toBeTruthy();
+    fireEvent.click(within(panel).getByRole('button',{name:'Todas'}));
+    fireEvent.change(within(panel).getByLabelText(/Máximo/),{target:{value:'30'}});
+    expect(screen.getByText('Farmacia a')).toBeTruthy(); expect(screen.queryByText('Farmacia b')).toBeNull();
+    fireEvent.change(within(panel).getByLabelText(/Máximo/),{target:{value:'80'}});
+    fireEvent.click(within(panel).getByLabelText('Solo farmacias abiertas'));
+    expect(screen.getByText('Farmacia a')).toBeTruthy(); expect(screen.queryByText('Farmacia b')).toBeNull();
+    expect(search).toHaveBeenCalledTimes(1);
+  });
+  it('omite controles sin datos y recupera la ubicación enviada por Inicio', async () => {
+    window.history.replaceState(null,'','/search?auto=1&q=medicamento&lat=-13.159&lon=-74.224&origen=gps');
+    const offer=makeOffer('a',null,20); delete offer.precioUnitarioRefCentavos;
+    const search=vi.fn().mockResolvedValue({ofertas:[offer],aviso:'Referencial'});
+    render(<PublicSearch client={{search}} />);
+    await waitFor(()=>expect(search).toHaveBeenCalledWith(expect.objectContaining({latitud:-13.159,longitud:-74.224})));
+    expect(window.location.search).not.toContain('lat=');
+    expect(await screen.findByText('Farmacia a')).toBeTruthy();
+    expect(screen.queryByText('Presentación')).toBeNull(); expect(screen.queryByText('Rango de precio por unidad')).toBeNull();
+  });
+});

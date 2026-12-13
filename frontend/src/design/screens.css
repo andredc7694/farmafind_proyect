@@ -1345,3 +1345,11 @@ main.page-stack.reservations-page {
 .search-results .offer-actions, .search-results .offer-meta, .search-results .comparables { grid-column: 1 / -1; }
 @media (max-width: 1100px) { .search-results .offer { grid-template-columns: minmax(0,1fr) minmax(0,1fr); } .search-results .offer-header { grid-column: 1 / -1; } }
 @media (max-width: 760px) { .search-intro-art { flex-basis: 85px; max-width: 85px; } .search-results .offer { grid-template-columns: minmax(0,1fr); } .search-results .offer-header, .search-results .offer-actions, .search-results .offer-meta, .search-results .comparables { grid-column: 1; } }
+.search-local-filters { padding: 1rem; margin: .8rem 0; }
+.search-local-filters summary { cursor: pointer; font-weight: 700; }
+.search-local-filters fieldset { border: 0; padding: .5rem 0; margin: 0; }
+.search-local-filters legend { font-weight: 700; }
+.search-local-filters input[type=range] { display: block; width: 100%; }
+.search-local-filters button[aria-pressed=true] { background: var(--cyan-tint); color: var(--cyan-ink); }
+.search-map-footer { display: flex; justify-content: space-between; padding: .75rem; background: var(--surface-elevated); }
+.search-reference-warning { margin-top: 1rem; padding: 1rem; border: 1px solid var(--amber); border-radius: var(--radius-md); background: var(--amber-tint); color: var(--ink); }

@@ -94,6 +94,7 @@ export function ResultsMap({ offers, hours = {}, selectedId = null, onSelect, us
   return <section className="results-map-panel" aria-label="Mapa de farmacias con ubicación verificada">
     <p className="map-privacy">El mapa usa imágenes de {F07_MAP_SOURCE.name}: el proveedor recibe tu IP y la zona visible de farmacias públicas, no tu posición. Solo aparecen farmacias con ubicación verificada.</p>
     <div ref={container} className="pharmacy-map results-map" role="region" aria-label={`Mapa con ${entries.length} farmacia(s). Usa Tab para recorrer los marcadores y Enter para ver la tarjeta.`} />
+    {userPoint && Number.isFinite(userPoint.latitude) && Number.isFinite(userPoint.longitude) && <button type="button" onClick={() => mapRef.current?.panTo([userPoint.latitude, userPoint.longitude])}>Ubicarme en el mapa</button>}
     {status === 'loading' && <p role="status">Cargando el mapa…</p>}
     {status === 'failed' && <p role="alert">No se pudo cargar el mapa. La lista y las direcciones siguen disponibles.</p>}
     <p className="map-attribution"><a href={F07_MAP_SOURCE.copyright} target="_blank" rel="noopener noreferrer">{F07_MAP_SOURCE.attribution}</a></p>

@@ -9,7 +9,9 @@ import { pharmacyNavigation, publicNavigation } from '../../src/app/routes.js';
 describe('navegación pública F08 / Spec 037 (D-03 A)', () => {
   it('presenta rutas públicas limpias sin bloque técnico en / y conserva /bootstrap aparte', () => {
     const html = renderToStaticMarkup(<AppShell path="/"><Home /></AppShell>);
-    expect(html).toContain('Encuentra información para');
+    expect(html).toContain('Encuentra, compara y reserva tus');
+    expect(html).toContain('medicamentos.');
+    expect(html).toContain('aria-label="Accesos rápidos"');
     expect(html).not.toContain('FarmaFind — Bootstrap');
     expect(html).not.toContain('Modo técnico: sin funcionalidades de negocio');
     expect(html).not.toContain('demostración local');
