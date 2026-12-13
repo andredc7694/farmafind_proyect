@@ -37,7 +37,9 @@ describe('Filtros locales de resultados', () => {
       const { container } = render(<PublicSearch client={{search}} />);
       fireEvent.change(screen.getByLabelText('Nombre comercial o principio activo'),{target:{value:'medicamento'}});
       fireEvent.click(screen.getByRole('button',{name:'Buscar'}));
-      await screen.findByText('Farmacia a');
+      // El nombre también sale en la tabla oculta del gráfico (carga diferida): se busca el título de la tarjeta.
+      const card = name => screen.queryByRole('heading', { name });
+      await screen.findByRole('heading', { name: 'Farmacia a' });
       const panels = screen.getAllByText('Filtros de búsqueda');
       expect(panels).toHaveLength(1);
       const panel = panels[0].closest('details');
@@ -45,7 +47,7 @@ describe('Filtros locales de resultados', () => {
       expect(panel.closest('.results-map-column')).toBeNull();
       expect(panel.compareDocumentPosition(container.querySelector('.results-list')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       fireEvent.click(within(panel).getByRole('button',{name:'Jarabe'}));
-      expect(screen.queryByText('Farmacia a')).toBeNull(); expect(screen.getByText('Farmacia b')).toBeTruthy();
+      expect(card('Farmacia a')).toBeNull(); expect(card('Farmacia b')).toBeTruthy();
     } finally { delete window.matchMedia; }
   });
   it('omite controles sin datos y recupera la ubicación enviada por Inicio', async () => {
