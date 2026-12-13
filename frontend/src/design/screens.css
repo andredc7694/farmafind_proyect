@@ -1462,3 +1462,21 @@ main.page-stack.reservations-page {
 .offer-option-item button:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
 @media (min-width: 761px) { .home-step-grid::before { content: ''; position: absolute; top: 49px; left: 16%; right: 16%; border-top: 2px dotted var(--primary); z-index: 1; pointer-events: none; } .home-step-grid article { isolation: isolate; } .home-step-grid article > * { position: relative; z-index: 2; } }
 @media (max-width: 760px) { .home-quick { grid-template-columns: minmax(0,1fr); } .home-quick small { white-space: normal; } .home-pharmacy { align-items: center; } }
+
+/* Alineación de iconos y conectores en Inicio. */
+.home-quick .home-quick-icon > svg { display: block; flex: none; width: 24px; height: 24px; margin: 0; }
+.home-step-icon { display: grid; place-items: center; background: rgba(14, 165, 233, .12); color: #0284c7; }
+.home-step-icon > svg { display: block; width: 24px; height: 24px; margin: 0; }
+.home-step-grid article:nth-child(2) .home-step-icon { background: rgba(16, 185, 129, .12); color: #059669; }
+.home-step-grid article:nth-child(3) .home-step-icon { background: rgba(139, 92, 246, .12); color: #7c3aed; }
+[data-theme=dark] .home-step-icon { background: rgba(56, 189, 248, .15); color: #38bdf8; }
+[data-theme=dark] .home-step-grid article:nth-child(2) .home-step-icon { background: rgba(52, 211, 153, .15); color: #34d399; }
+[data-theme=dark] .home-step-grid article:nth-child(3) .home-step-icon { background: rgba(167, 139, 250, .15); color: #c4b5fd; }
+.home-step-grid { min-width: 0; }
+.home-step-grid article { min-width: 0; }
+@media (min-width: 761px) {
+  .home-step-grid::before, .home-step-grid::after { content: ''; position: absolute; z-index: 1; top: calc(1.25rem + 25px); width: calc((100% - 2rem) / 3 + 1rem - 50px); border-top: 2px dotted var(--primary); pointer-events: none; }
+  .home-step-grid::before { left: calc((100% - 2rem) / 6 + 25px); right: auto; }
+  .home-step-grid::after { left: calc(50% + 25px); }
+  .home-step-grid article:not(:last-child)::after { content: none; }
+}
