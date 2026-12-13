@@ -1303,3 +1303,28 @@ main.page-stack.reservations-page {
   .applications-table .ff-responsive-table tr { border: 1px solid var(--line); border-radius: var(--radius-md); margin-bottom: 0.75rem; padding: 0.75rem; }
   .applications-table .ff-responsive-table td::before { content: attr(data-label); display: block; font-weight: 700; color: var(--ink-muted); }
 }
+
+/* Spec 037 · Fase 5c: catálogo administrativo e importaciones. */
+.catalog-review .ff-chart-card { min-width: 0; overflow: hidden; }
+.catalog-review .admin-imports { display: grid; gap: 1rem; min-width: 0; }
+.catalog-review .review-list { min-width: 0; }
+.catalog-review :is(small, label, .card-hint, .ff-chart-card__subtitle, .data-table, .data-table th, .ff-badge) { font-size: max(var(--text-xs), 14px); }
+.catalog-review .ff-responsive-table td::before { font-size: 14px; }
+.catalog-review .summary-strip > .surface-card { display: grid; gap: 0.2rem; padding: 1rem; }
+.catalog-review .summary-strip strong { font-size: var(--text-xl); }
+.catalog-gate { display: grid; justify-items: center; gap: 0.6rem; width: min(100%, 34rem); margin-inline: auto; padding: 2rem 1.5rem; text-align: center; }
+.catalog-gate__icon { display: grid; place-items: center; width: 4rem; height: 4rem; border-radius: var(--radius-pill); background: var(--cyan-tint); color: var(--cyan-ink); }
+.catalog-cell { display: grid; gap: 0.1rem; min-width: 0; overflow-wrap: anywhere; }
+.catalog-cell small { color: var(--ink-muted); }
+.catalog-check { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; }
+.page-stack .catalog-check > input { width: 1.25rem; height: 1.25rem; min-height: 0; accent-color: var(--primary); }
+.catalog-reject, .catalog-link { display: grid; gap: 0.55rem; }
+.catalog-link { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.catalog-review .sample-review { border: 2px solid var(--primary); background: var(--cyan-tint); }
+.catalog-review .sample-card { padding: 0.9rem 1rem; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); overflow-wrap: anywhere; }
+.page-stack .sample-mark--ok[aria-pressed='true'] { background: var(--jade-tint); color: var(--jade-dark); border-color: var(--jade-dark); }
+.page-stack .sample-mark--bad[aria-pressed='true'] { background: var(--danger-tint); color: var(--danger); border-color: var(--danger); }
+.admin-imports__products { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.7rem; }
+.admin-imports__products li { display: grid; justify-items: start; gap: 0.35rem; padding-bottom: 0.7rem; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+@media (min-width: 1100px) { .catalog-review .review-detail { max-height: calc(100dvh - 6.5rem); overflow-y: auto; } }
+@media (max-width: 1099px) { .catalog-review .review-detail { position: static; } }

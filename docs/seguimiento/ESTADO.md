@@ -1,5 +1,11 @@
 # Estado del proyecto FarmaFind
 
+## Spec 037 · Fase 5c en revisión · 2026-12-13
+
+- Rama `feat/037-fase5c-admin`, T039–T040: catálogo administrativo con puerta 2FA estilizada, pestañas Propuestas/Importaciones, gráficos G-09a y G-09b (solo conteos), tablas con detalle lateral, muestra aleatoria destacada y confirmación roja antes de rechazar ficha o lote y de desactivar un producto. Sin cambios de API, permisos, validaciones, backend ni SQL.
+- `ChartCanvas` recibe las mismas líneas de ejes enteros que el PR #63, para no generar conflicto.
+- Verificación real: **32/32 pruebas** afectadas, `npm run check` OK (411 archivos JS y TypeScript estricto) y build `VITE_APP_MODE=bootstrap` OK. Sin revisión visual ni E2E; revisión de Andre pendiente.
+
 ## Estabilidad RLS F05 aprobada · 2026-12-13
 
 - Andre aprobó el PR #64. La prueba usa la disponibilidad de PostgreSQL redondeada al milisegundo siguiente para evitar que el reloj simulado preceda al evento; se conservan las aserciones de recuperación y concurrencia.

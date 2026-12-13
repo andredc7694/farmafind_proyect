@@ -170,17 +170,19 @@ describe('Spec 034b · frontend importación directa, Por completar y panel admi
     };
 
     render(<CatalogReview client={client} />);
-    const tabBtn = await screen.findByRole('button', { name: 'Importaciones de farmacias' });
+    const tabBtn = await screen.findByRole('tab', { name: 'Importaciones' });
     fireEvent.click(tabBtn);
 
     await screen.findByText('Botica Salud');
     expect(screen.getByText('Ana Dueña')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Ver detalle de Botica Salud/i }));
     expect(screen.getByText('Por completar')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Desactivar producto' }));
     const textarea = screen.getByLabelText(/Motivo de desactivación/i);
     fireEvent.change(textarea, { target: { value: 'Nombre incorrecto en el catálogo' } });
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar desactivación' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, desactivar' }));
 
     await waitFor(() => expect(client.deactivateProduct).toHaveBeenCalledWith(
       'med-err-1',
