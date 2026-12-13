@@ -1,4 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
+import { ConfirmDialog } from '../design/Primitives.jsx';
+import { ResponsiveTable } from '../design/ResponsiveTable.jsx';
+import { LazyChartCanvas } from '../design/charts/LazyChartCanvas.jsx';
 import {createPharmacyApplicationClient} from './application-client.js';
 
 const client=createPharmacyApplicationClient();
@@ -43,6 +46,7 @@ export function PlatformApplications(){
   const [detailStatus,setDetailStatus]=useState('idle');
   const [reason,setReason]=useState('');
   const [filter,setFilter]=useState(null);
+  const [confirmReject,setConfirmReject]=useState(false);
   const detailTitle=useRef(null);
   async function reload(estado=filter){
     setListStatus('loading');
@@ -59,15 +63,16 @@ export function PlatformApplications(){
   function closeDetail(){setDetail(null);setDetailStatus('idle');setReason('');}
   async function action(work){setBusy(true);setMessage(null);try{
     await work();await reload();setDetail(null);setDetailStatus('idle');setReason('');
-    setMessage({kind:'ok',text:'Decisión registrada en TEST.'});
+    setMessage({kind:'ok',text:'Decisión registrada.'});
   }catch(error){setMessage({kind:'error',text:error.message||'No se pudo completar la solicitud.'});}
   finally{setBusy(false);}}
   const allowed=detail?actionsByState[detail.estado]:null;
   const reasonOk=reason.trim().length>=8;
   return <main className="page-stack review-page">
     <header className="page-intro"><h1>Revisar solicitudes de farmacias</h1>
-      <p>Revisa los datos que envió cada dueño y decide. Panel TEST para revisores autorizados; no da acceso a inventarios privados.</p></header>
+      <p>Revisa los datos que envió cada dueño y decide.</p></header>
     {message&&<p className={message.kind==='ok'?'notice-ok':'notice-error'} role={message.kind==='ok'?'status':'alert'}>{message.text}</p>}
+    {listStatus==='ready'&&<LazyChartCanvas type="doughnut" title="Solicitudes por estado" subtitle={filter?'Solicitudes del filtro seleccionado':'Solicitudes visibles'} labels={legendOrder.map(estado=>stateInfo[estado].label)} datasets={[{label:'Solicitudes',data:legendOrder.map(estado=>items.filter(item=>item.estado===estado).length),colors:['amber','cyan','amber','jade','danger','neutral']}]} />}
     <section className="state-legend" aria-labelledby="legend-title">
       <h2 id="legend-title">¿Qué significa cada estado?</h2>
       <dl>{legendOrder.map(estado=><div key={estado}><dt><StateBadge estado={estado}/></dt><dd>{stateInfo[estado].text}</dd></div>)}</dl>
@@ -83,14 +88,12 @@ export function PlatformApplications(){
         {listStatus==='ready'&&!items.length&&<p>No hay solicitudes visibles{filter?' con este estado':''}.</p>}
         {listStatus==='denied'&&<p role="status">Tu cuenta no tiene permiso para revisar solicitudes.</p>}
         {listStatus==='error'&&<p role="status">No se pudo cargar la lista. Comprueba la conexión.</p>}
-        <ul className="application-cards">{items.map(item=><li key={item.id}>
-          <button type="button" className="application-card" aria-current={detail?.id===item.id?'true':undefined}
-            disabled={detailStatus==='loading'} onClick={()=>void openDetail(item.id)}>
-            <span className="application-name">{item.nombreComercial}</span>
-            <StateBadge estado={item.estado}/>
-            <span className="application-open" aria-hidden="true">Ver detalle →</span>
-          </button>
-        </li>)}</ul>
+        <ResponsiveTable className="applications-table" caption="Solicitudes de farmacias" rows={items} columns={[
+          {key:'nombreComercial',label:'Farmacia'},
+          {key:'estado',label:'Estado',render:item=><StateBadge estado={item.estado}/>},
+          {key:'action',label:'Detalle',render:item=><button type="button" className="secondary-button" aria-label={`Ver detalle de ${item.nombreComercial}`} aria-current={detail?.id===item.id?'true':undefined} disabled={detailStatus==='loading'} onClick={()=>void openDetail(item.id)}>Ver detalle</button>},
+        ]}/>
+
       </section>
       {detailStatus==='loading'&&<p className="card review-detail" role="status">Cargando solicitud…</p>}
       {detail&&<aside className="card review-detail" aria-labelledby="review-detail-title">
@@ -102,7 +105,7 @@ export function PlatformApplications(){
         <dl className="detail-grid">
           <div><dt>Representante</dt><dd>{detail.representante||'—'}</dd></div>
           <div><dt>Contacto</dt><dd>{detail.contacto||'—'}</dd></div>
-          {detail.ruc&&<div><dt>RUC (ficticio en TEST)</dt><dd>{detail.ruc}</dd></div>}
+          {detail.ruc&&<div><dt>RUC</dt><dd>{detail.ruc}</dd></div>}
           <div><dt>Dirección</dt><dd>{detail.direccion||'—'}</dd></div>
           <div><dt>Distrito</dt><dd>{detail.distrito||'—'}</dd></div>
           <div><dt>Provincia</dt><dd>{detail.provincia||'—'}</dd></div>
@@ -120,11 +123,12 @@ export function PlatformApplications(){
           <div className="decision-actions">{allowed.map(accion=><div key={accion} className="decision-action">
             <button type="button" className={`action-${actionInfo[accion].tone}`} aria-describedby={`help-${accion}`}
               disabled={busy||!reasonOk}
-              onClick={()=>void action(()=>client.decide(detail.id,accion,detail.version,reason))}>{actionInfo[accion].label}</button>
+              onClick={()=>accion==='RECHAZAR'?setConfirmReject(true):void action(()=>client.decide(detail.id,accion,detail.version,reason))}>{actionInfo[accion].label}</button>
             <span id={`help-${accion}`} className="card-hint">{actionInfo[accion].text}</span>
           </div>)}</div>
         </form>:<p role="status">Esta solicitud no admite nuevas decisiones desde el panel.</p>}
       </aside>}
     </div>
+    <ConfirmDialog open={confirmReject} title="Rechazar solicitud" description="Esta decisión cierra la solicitud y no se puede deshacer." variant="danger" confirmLabel="Rechazar solicitud" busy={busy} onCancel={()=>setConfirmReject(false)} onConfirm={()=>{setConfirmReject(false);if(detail)void action(()=>client.decide(detail.id,'RECHAZAR',detail.version,reason));}} />
   </main>;
 }

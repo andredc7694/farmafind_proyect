@@ -1284,3 +1284,13 @@ main.page-stack.reservations-page {
   .profile-content > .ff-tabs .ff-tab { padding-inline: 0.58rem; }
   .profile-content > .ff-tabs .ff-tab svg { display: none; }
 }
+
+/* Solicitudes: tabla amplia y tarjetas en espacios reducidos. */
+@media (min-width: 1100px) { .review-page .review-layout.has-detail { grid-template-columns: minmax(0, 1fr) minmax(320px, 0.8fr); } }
+@media (max-width: 1099px) {
+  .review-page .review-layout.has-detail { grid-template-columns: minmax(0, 1fr); }
+  .applications-table .ff-responsive-table, .applications-table .ff-responsive-table tbody, .applications-table .ff-responsive-table tr, .applications-table .ff-responsive-table td { display: block; }
+  .applications-table .ff-responsive-table thead { display: none; }
+  .applications-table .ff-responsive-table tr { border: 1px solid var(--line); border-radius: var(--radius-md); margin-bottom: 0.75rem; padding: 0.75rem; }
+  .applications-table .ff-responsive-table td::before { content: attr(data-label); display: block; font-weight: 700; color: var(--ink-muted); }
+}

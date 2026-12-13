@@ -119,7 +119,7 @@ export function AppShell({ children, path = window.location.pathname }) {
     window.location.assign('/');
   }
 
-  if (isAdminRoute && adminLinks.length > 0) {
+  if (isAdminRoute) {
     const sidebarItems = adminLinks.map(item => ({
       ...item,
       icon: ADMIN_ICONS[item.id] ?? ClipboardList,
