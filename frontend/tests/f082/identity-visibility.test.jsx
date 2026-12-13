@@ -2,7 +2,7 @@
 // F08.2 (spec 026): qué ve cada cuenta. La interfaz solo decide qué mostrar; el servidor sigue autorizando todo.
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 
 const api = vi.hoisted(() => ({
   session: vi.fn(), memberships: vi.fn().mockResolvedValue([]), selectPharmacy: vi.fn(), logout: vi.fn(), verifyMfa: vi.fn(), enrollMfa: vi.fn(),
@@ -56,10 +56,12 @@ describe('F082-FR-015 · segundo factor: alta solo para revisores de la platafor
   it('trabajador con GEO_LOCATION_REVIEW delegado (permiso de farmacia, no de plataforma) no ve el segundo factor', async () => {
     // Su membresía trae GEO_LOCATION_REVIEW, pero las rutas /platform/** le responden 403.
     api.memberships.mockResolvedValue([{ pharmacyId: 'f1', pharmacyName: 'Farmacia Ficticia', delegationCodes: ['GEO_LOCATION_REVIEW'] }]);
-    const reviewerCheck = () => isPlatformReviewer({ applications: { canReview: forbidden }, locations: { canReview: async () => false } });
+    const reviewerCheck = vi.fn(() => isPlatformReviewer({ applications: { canReview: forbidden }, locations: { canReview: async () => false } }));
     render(<ProfilePage sessionClient={{ ...api, session: vi.fn().mockResolvedValue(client) }} reviewerCheck={reviewerCheck} />);
     await screen.findByTestId('profile');
-    await new Promise(resolve => setTimeout(resolve, 0));
+    // Sin espera fija: se aguarda la respuesta real de la comprobación antes de afirmar que no aparece nada.
+    await waitFor(() => expect(reviewerCheck).toHaveBeenCalled());
+    await act(async () => { expect(await reviewerCheck.mock.results[0].value).toBe(false); });
     expect(screen.queryByRole('heading', { name: 'Verificación en dos pasos' })).toBeNull();
     expect(screen.queryByText('Activar segundo factor')).toBeNull();
   });
@@ -107,9 +109,12 @@ describe('F082 · /identity', () => {
     api.memberships.mockResolvedValueOnce([]).mockResolvedValue([{ pharmacyId: 'f1', pharmacyName: 'Farmacia Aprobada', delegationCodes: [] }]);
     render(<IdentityApp />);
     await screen.findByRole('link', { name: 'Mi perfil' });
+    // El enlace puede verse antes de que corran los efectos: la primera consulta confirma que ya se escucha «focus».
+    await waitFor(() => expect(api.memberships).toHaveBeenCalledTimes(1));
     expect(screen.queryByText('Selecciona tu farmacia')).toBeNull();
     window.dispatchEvent(new Event('focus'));
     expect(await screen.findByText('Farmacia Aprobada')).toBeTruthy();
+    expect(api.memberships).toHaveBeenCalledTimes(2);
   });
 
   it('mfaRequirement=ENROLL: al entrar lleva siempre a la pantalla de activación con QR y campo de 6 dígitos', async () => {

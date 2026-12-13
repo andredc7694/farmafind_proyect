@@ -125,3 +125,9 @@
 - **Orden secuencial entre fases (1 PR por fase)**: `Fase 1 (T001–T010)` → `Fase 2 (T011–T018)` → `Fase 3 (T019–T025)` → `Fase 4 (T026–T034)` → `Fase 5 (T035–T041)` → `Fase 6 (T042–T048)`.
 - **Paralelismo interno**: Dentro de cada fase, las tareas marcadas `[P]` tocan archivos independientes y pueden desarrollarse en paralelo una vez completado el prerequisito de fase.
 - **Total de tareas**: **54 tareas** (`10` en Fase 1, `8` en Fase 2, `7` en Fase 3, `9` en Fase 4, `7` en Fase 5, `7` en Fase 6 y `6` de corrección).
+
+## Corrección parte pública, tanda A · 2026-12-13
+
+- [x] Corregir contención y ejes de conteo en gráficos G-01 a G-09; precios mantienen decimales.
+- [x] Adaptar Inicio y Búsqueda a las maquetas aprobadas con capacidades existentes; aprobado por Andre el 2026-12-13.
+- [x] Verificar CI y obtener revisión de Andre: aprobado el 2026-12-13.
