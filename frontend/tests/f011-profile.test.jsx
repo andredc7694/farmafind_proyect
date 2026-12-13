@@ -43,11 +43,15 @@ describe('F01.1 US5: cliente HTTP del perfil', () => {
 });
 
 describe('F01.1 US5: pantalla «Mi perfil»', () => {
-  it('Spec 037: cuatro pestañas, sin selector de tema; «Guardar datos» envía solo datos propios y nunca el tema', async () => {
+  it('Spec 037: menú de cuenta, sin selector de tema; «Guardar datos» envía solo datos propios y nunca el tema', async () => {
     const api = makeApi();
     render(<Profile api={api} />);
     expect((await screen.findByLabelText('Nombre')).value).toBe('Ana');
-    expect(screen.getAllByRole('tab').map(item => item.textContent)).toEqual(['Datos', 'Seguridad', 'Sesiones', 'Avisos']);
+    expect(screen.getByRole('navigation', { name: 'Secciones de Mi perfil' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Datos personales' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Sesiones/ }).textContent).toContain('2');
+    expect(screen.getByRole('link', { name: 'Mis reservas' }).getAttribute('href')).toBe('/reservations');
+    expect(screen.queryByRole('button', { name: 'Mis invitaciones' })).toBeNull();
     expect(screen.queryByLabelText('Tema')).toBeNull();
     expect(document.body.textContent).not.toMatch(/rol|permiso|membres/i);
     fireEvent.change(screen.getByLabelText('Teléfono (opcional)'), { target: { value: '+51 999 111 222' } });
@@ -70,7 +74,7 @@ describe('F01.1 US5: pantalla «Mi perfil»', () => {
   it('F08.2: los avisos se guardan en su tarjeta, con la casilla dentro de su etiqueta y sin enviar el tema', async () => {
     const api = makeApi();
     render(<Profile api={api} />);
-    fireEvent.click(await screen.findByRole('tab', { name: 'Avisos' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Avisos' }));
     const box = screen.getByLabelText('Avisos de reservas');
     expect(box.closest('label').className).toContain('check-row');
     expect(box.closest('label').firstElementChild).toBe(box);
@@ -101,7 +105,7 @@ describe('F01.1 US5: pantalla «Mi perfil»', () => {
   it('un correo sin verificar ofrece pedir el código y verificarlo', async () => {
     const api = makeApi({ get: vi.fn().mockResolvedValueOnce(base).mockResolvedValue({ ...base, emailVerified: true }) });
     render(<Profile api={api} />);
-    fireEvent.click(await screen.findByRole('tab', { name: 'Seguridad' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Seguridad' }));
     fireEvent.click(screen.getByText('Enviar código de verificación'));
     await screen.findByText('Te enviamos un código de verificación.');
     fireEvent.change(screen.getByLabelText('Código recibido'), { target: { value: ' ABC123 ' } });
@@ -113,7 +117,7 @@ describe('F01.1 US5: pantalla «Mi perfil»', () => {
   it('el cambio de correo no confirma si existe otra cuenta y limpia los campos sensibles', async () => {
     const api = makeApi();
     render(<Profile api={api} />);
-    fireEvent.click(await screen.findByRole('tab', { name: 'Seguridad' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Seguridad' }));
     fireEvent.change(screen.getByLabelText('Correo nuevo'), { target: { value: ' nuevo@example.test ' } });
     fireEvent.change(screen.getByLabelText('Tu contraseña actual'), { target: { value: 'clave-actual-123' } });
     fireEvent.submit(screen.getByText('Pedir cambio de correo').closest('form'));
@@ -131,7 +135,7 @@ describe('F01.1 US5: pantalla «Mi perfil»', () => {
       fireEvent.change(screen.getByLabelText('Repite la contraseña nueva'), { target: { value: repeat } });
       fireEvent.submit(screen.getByText('Cambiar contraseña', { selector: 'button' }).closest('form'));
     };
-    fireEvent.click(await screen.findByRole('tab', { name: 'Seguridad' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Seguridad' }));
     fill('actual-123456', 'corta', 'corta');
     expect(screen.getByRole('alert').textContent).toContain('al menos 12');
     fill('actual-123456', 'clave-nueva-123456', 'otra-clave-nueva-1');
@@ -147,7 +151,7 @@ describe('F01.1 US5: pantalla «Mi perfil»', () => {
   it('lista las sesiones propias y permite cerrar una o las demás, sin botón para la actual', async () => {
     const api = makeApi({ listSessions: vi.fn().mockResolvedValueOnce(sessions).mockResolvedValue([sessions[0]]) });
     render(<Profile api={api} />);
-    fireEvent.click(await screen.findByRole('tab', { name: 'Sesiones' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Sesiones/ }));
     const items = within(screen.getByRole('table').querySelector('tbody')).getAllByRole('row');
     expect(items).toHaveLength(2);
     expect(within(items[0]).queryByText('Cerrar')).toBeNull();
@@ -161,5 +165,29 @@ describe('F01.1 US5: pantalla «Mi perfil»', () => {
   it('si no carga muestra un mensaje genérico', async () => {
     render(<Profile api={makeApi({ get: vi.fn().mockRejectedValue(new Error('500')) })} />);
     expect((await screen.findByRole('alert')).textContent).toBe('No se pudo cargar tu perfil.');
+  });
+
+  it('usa el correo cuando falta el nombre, conserva el campo vacío y muestra solo datos de cuenta disponibles', async () => {
+    const api = makeApi({ get: vi.fn().mockResolvedValue({ ...base, displayName: '' }) });
+    render(<Profile api={api} mfaRequirement="ACTIVE" memberships={[{ roleCode: 'DUENO' }]} />);
+    expect((await screen.findByLabelText('Nombre')).value).toBe('');
+    expect(screen.getByRole('heading', { name: 'ana@example.test' })).toBeTruthy();
+    expect(screen.getByText('Segundo factor').parentElement.textContent).toContain('Activado');
+    expect(screen.getByText('Último acceso').parentElement.textContent).toContain('2026');
+    expect(screen.queryByText('Cuenta creada')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Panel de farmacia' })).toBeTruthy();
+  });
+
+  it('muestra invitaciones y Administración solo con los datos permitidos', async () => {
+    const pending = [{ id: 'invite-1', pharmacyName: 'Farmacia Alfa', expiresAt: '2026-12-31T00:00:00.000Z' }];
+    const invitationApi = { listMine: vi.fn(), accept: vi.fn(), decline: vi.fn() };
+    render(<Profile api={makeApi()} memberships={[]} adminHref="/admin/farmacias/estado"
+      invitations={pending} invitationApi={invitationApi} onInvitationsChange={vi.fn()} />);
+    expect(await screen.findByRole('button', { name: /Mis invitaciones/ })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Administración' }).getAttribute('href')).toBe('/admin/farmacias/estado');
+    expect(screen.queryByRole('link', { name: 'Panel de farmacia' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Mis invitaciones/ }));
+    expect(await screen.findByText('Farmacia Alfa')).toBeTruthy();
+    expect(invitationApi.listMine).not.toHaveBeenCalled();
   });
 });

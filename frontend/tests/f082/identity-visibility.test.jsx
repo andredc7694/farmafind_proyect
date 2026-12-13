@@ -11,12 +11,14 @@ vi.mock('../../src/identity/session-client.js', () => ({ createSessionClient: ()
 vi.mock('../../src/identity/MyInvitations.jsx', () => ({ MyInvitations: () => null }));
 vi.mock('../../src/identity/MembershipAdmin.jsx', () => ({ MembershipAdmin: () => null }));
 vi.mock('../../src/identity/StaffAdmin.jsx', () => ({ StaffAdmin: () => null }));
-vi.mock('../../src/identity/Profile.jsx', () => ({ Profile: ({ security }) => <div data-testid="profile">{security}</div> }));
+vi.mock('../../src/identity/Profile.jsx', () => ({ Profile: ({ security, roles = [], adminHref, invitations = [], showReservations }) => (
+  <div data-testid="profile" data-roles={roles.join('|')} data-admin-href={adminHref ?? ''} data-invitations={invitations.length} data-show-reservations={showReservations}>{security}</div>
+) }));
 
 import { IdentityApp } from '../../src/identity/IdentityApp.jsx';
 import { ProfilePage, isPlatformReviewer } from '../../src/identity/ProfilePage.jsx';
 
-afterEach(() => { cleanup(); vi.clearAllMocks(); });
+afterEach(() => { cleanup(); vi.clearAllMocks(); window.history.replaceState({}, '', '/'); });
 const client = { userId: 'u-cliente', email: 'cliente@ficticio.test', activePharmacyId: null };
 const forbidden = () => Promise.reject(Object.assign(new Error('No tienes permiso para esta operación.'), { status: 403 }));
 
@@ -65,6 +67,34 @@ describe('F082-FR-015 · segundo factor: alta solo para revisores de la platafor
     expect(screen.queryByRole('heading', { name: 'Verificación en dos pasos' })).toBeNull();
     expect(screen.queryByText('Activar segundo factor')).toBeNull();
   });
+
+  it('Mi perfil recibe roles existentes, invitaciones pendientes y la primera sección admin autorizada', async () => {
+    const sessionClient = { ...api, session: vi.fn().mockResolvedValue(client), memberships: vi.fn().mockResolvedValue([
+      { pharmacyId: 'f1', roleCode: 'DUENO', delegationCodes: [] },
+    ]) };
+    const invitationClient = { listMine: vi.fn().mockResolvedValue([{ id: 'i1', state: 'PENDIENTE' }]) };
+    const platformAccessCheck = vi.fn().mockResolvedValue({
+      canReview: false, canManagePharmacies: false, canReviewLocations: true, canReviewCatalog: true,
+    });
+    render(<ProfilePage sessionClient={sessionClient} invitationClient={invitationClient} platformAccessCheck={platformAccessCheck} />);
+    const profile = await screen.findByTestId('profile');
+    expect(profile.dataset.roles).toBe('Dueño|Administración');
+    expect(profile.dataset.adminHref).toBe('/admin/farmacias/ubicaciones');
+    expect(profile.dataset.invitations).toBe('1');
+    expect(profile.dataset.showReservations).toBe('false');
+    expect(invitationClient.listMine).toHaveBeenCalledTimes(1);
+  });
+
+  it('Mi perfil muestra Mis reservas a clientes y lo omite a administradores', async () => {
+    const sessionClient = { ...api, session: vi.fn().mockResolvedValue(client), memberships: vi.fn().mockResolvedValue([]) };
+    const noAdminAccess = async () => ({ canReview: false, canManagePharmacies: false, canReviewLocations: false, canReviewCatalog: false });
+    render(<ProfilePage sessionClient={sessionClient} platformAccessCheck={noAdminAccess} />);
+    expect((await screen.findByTestId('profile')).dataset.showReservations).toBe('true');
+    cleanup();
+    const adminAccess = async () => ({ canReview: true, canManagePharmacies: false, canReviewLocations: false, canReviewCatalog: false });
+    render(<ProfilePage sessionClient={sessionClient} platformAccessCheck={adminAccess} />);
+    expect((await screen.findByTestId('profile')).dataset.showReservations).toBe('false');
+  });
 });
 
 describe('F082 · /identity', () => {
@@ -79,15 +109,16 @@ describe('F082 · /identity', () => {
     }
   });
 
-  it('sin restricción: no hay alta del segundo factor ni perfil repetido; hay enlace a «Mi perfil»', async () => {
+  it('la ruta antigua de cuenta autenticada redirige a Mi perfil y no muestra la tarjeta repetida', async () => {
     api.session.mockResolvedValue(client);
     api.memberships.mockResolvedValue([]);
-    render(<IdentityApp />);
-    expect(await screen.findByRole('link', { name: 'Mi perfil' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Mi perfil' }).getAttribute('href')).toBe('/mi-perfil');
+    window.history.replaceState({}, '', '/identity');
+    const onLegacyRedirect = vi.fn();
+    render(<IdentityApp onLegacyRedirect={onLegacyRedirect} />);
+    await waitFor(() => expect(onLegacyRedirect).toHaveBeenCalledWith('/mi-perfil'));
+    expect(screen.queryByRole('link', { name: 'Mi perfil' })).toBeNull();
     expect(screen.queryByText('Activar segundo factor')).toBeNull();
     expect(screen.queryByText(/Segundo factor/)).toBeNull();
-    expect(screen.queryByText('Mi perfil y seguridad')).toBeNull();
   });
 
   it('F082-FR-014: «Selecciona tu farmacia» oculto sin farmacias y visible con una', async () => {
@@ -95,7 +126,7 @@ describe('F082 · /identity', () => {
     api.memberships.mockResolvedValue([]);
     render(<IdentityApp />);
     await waitFor(() => expect(api.memberships).toHaveBeenCalled());
-    await screen.findByRole('link', { name: 'Mi perfil' });
+    await screen.findByRole('heading', { name: 'Sesión activa' });
     expect(screen.queryByText('Selecciona tu farmacia')).toBeNull();
     expect(screen.queryByText(/No tienes farmacias/)).toBeNull();
     cleanup();
@@ -108,7 +139,7 @@ describe('F082 · /identity', () => {
     api.session.mockResolvedValue(client);
     api.memberships.mockResolvedValueOnce([]).mockResolvedValue([{ pharmacyId: 'f1', pharmacyName: 'Farmacia Aprobada', delegationCodes: [] }]);
     render(<IdentityApp />);
-    await screen.findByRole('link', { name: 'Mi perfil' });
+    await screen.findByRole('heading', { name: 'Sesión activa' });
     // El enlace puede verse antes de que corran los efectos: la primera consulta confirma que ya se escucha «focus».
     await waitFor(() => expect(api.memberships).toHaveBeenCalledTimes(1));
     expect(screen.queryByText('Selecciona tu farmacia')).toBeNull();

@@ -13,6 +13,7 @@ export function SidebarLayout({
   statusLabel = null,
   navLabel = 'Secciones',
   items = [],
+  loading = false,
   activeId = null,
   onSelect = null,
   headerSlot = null,
@@ -102,9 +103,17 @@ export function SidebarLayout({
 
         {headerSlot && <div className="ff-sidebar__slot">{headerSlot}</div>}
 
-        <nav aria-label={navLabel} className="ff-sidebar__nav">
+        <nav aria-label={navLabel} className="ff-sidebar__nav" aria-busy={loading || undefined}>
+          {loading && <span className="visually-hidden" role="status">Cargando enlaces autorizados.</span>}
           <ul className="ff-sidebar__list">
-            {items.map(item => {
+            {loading ? (
+              <>
+                <li><span className="ff-sidebar__item ff-sidebar__item--skeleton" aria-hidden="true"><span className="ff-skeleton ff-sidebar__skeleton-icon" /><span className="ff-skeleton ff-sidebar__skeleton-label" /></span></li>
+                <li><span className="ff-sidebar__item ff-sidebar__item--skeleton" aria-hidden="true"><span className="ff-skeleton ff-sidebar__skeleton-icon" /><span className="ff-skeleton ff-sidebar__skeleton-label" /></span></li>
+                <li><span className="ff-sidebar__item ff-sidebar__item--skeleton" aria-hidden="true"><span className="ff-skeleton ff-sidebar__skeleton-icon" /><span className="ff-skeleton ff-sidebar__skeleton-label" /></span></li>
+                <li><span className="ff-sidebar__item ff-sidebar__item--skeleton" aria-hidden="true"><span className="ff-skeleton ff-sidebar__skeleton-icon" /><span className="ff-skeleton ff-sidebar__skeleton-label" /></span></li>
+              </>
+            ) : items.map(item => {
               const Icon = item.icon ?? null;
               const isCurrent = item.active ?? (activeId !== null && item.id === activeId);
               if (item.href) {
