@@ -160,3 +160,8 @@ Build de producción ejecutado con `VITE_APP_MODE=bootstrap` y `VITE_PUBLIC_SEAR
 - El editor calcula duraciones en minutos enteros y usa una sola función de formato para la fila, la vista semanal y el total: horas exactas como `13 h`, minutos adicionales como `5 h 5 min`, día cerrado como `0 h`, y semana como `70 h 5 min`. No cambió el guardado ni la validación.
 - Las filas reservan 92 px para la duración, separados de los 36 px del botón de copiar; la columna de horas de la vista semanal reserva 90 px y no permite saltos de línea. La vista semanal se apila bajo 1200 px para mantener el espacio de las filas.
 - Suite frontend completa: **74/74 archivos, 385/385 pruebas**, incluida la prueba de Horario **12/12** con los cuatro casos de duración. E2E Chrome contra `3001/5174`: **1/1**, con comprobación de texto, separación geométrica de duración y botón, centrado vertical y ausencia de salto de línea en la vista semanal. `npm run check`: **OK** (409 archivos JS). Build con `VITE_APP_MODE=bootstrap`: **OK** (CSS 22.46 kB gzip; advertencia informativa de chunk >500 kB). En la copia, sábado 09:00–14:05 guardado con sesión normal del dueño: tras recargar se ven `5 h 5 min` y `70 h 5 min`.
+
+## Fase 5b — 2026-12-12
+
+- T037–T038: pruebas afectadas 17/17; npm run check correcto (410 JS y TypeScript estricto); build VITE_APP_MODE=bootstrap correcto.
+- Copia HTTPS y API responden 200; sin revisión visual automática ni E2E. La segunda farmacia activa y propuesta pendiente quedan para preparación por Andre, según su decisión.

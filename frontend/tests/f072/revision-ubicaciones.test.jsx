@@ -137,6 +137,19 @@ describe('F07.2 · «Revisar ubicaciones» (FR-005, FR-008, FR-009, T009)', () =
     fireEvent.click(within(card).getByRole('button', { name: 'Registrar decisión' }));
     await waitFor(() => expect(decide).toHaveBeenCalledWith('p1', { decision: 'APROBAR', version: 1, evidenciaConfirmada: true, motivo: 'Revisado' }));
   });
+  it('rechazar exige confirmación roja antes de enviar', async () => {
+    const decide = vi.fn().mockResolvedValue({});
+    render(<LocationReview client={{ list: vi.fn().mockResolvedValue([far]), history: vi.fn(), decide }} />);
+    const card = (await screen.findByText('Farmacia Lejana (ficticia)')).closest('li');
+    fireEvent.change(within(card).getByLabelText('Decisión'), { target: { value: 'RECHAZAR' } });
+    fireEvent.change(within(card).getByLabelText('Motivo'), { target: { value: 'Punto incorrecto' } });
+    fireEvent.click(within(card).getByRole('button', { name: 'Registrar decisión' }));
+    expect(decide).not.toHaveBeenCalled();
+    const dialog=screen.getByRole('dialog');
+    expect(dialog.className).toContain('confirm-dialog--danger');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirmar rechazo' }));
+    await waitFor(()=>expect(decide).toHaveBeenCalledWith('p1', { decision:'RECHAZAR',version:1,evidenciaConfirmada:false,motivo:'Punto incorrecto' }));
+  });
   it('filtro «Reemplazadas»: fila con «Reemplazada», fecha de reemplazo y motivo', async () => {
     const history = vi.fn().mockResolvedValue({ pagina: 1, porPagina: 20, total: 1, filas: [{ propuestaId: 'vieja', farmaciaNombre: 'STUART-FAR (ficticia)',
       direccion: 'Jr. Ficticio 123', ciudad: 'ayacucho', latitud: -13.165, longitud: -74.216, decision: 'REEMPLAZADA', motivo: 'Se envió una propuesta más reciente',

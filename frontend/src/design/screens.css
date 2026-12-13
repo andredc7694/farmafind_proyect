@@ -1133,6 +1133,15 @@ main.page-stack h1 {
   .inv-table-wrap table { table-layout: auto; }
   .inv-table-wrap td { font-size: var(--text-sm); }
 }
+
+.platform-state-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(280px, 1.5fr); gap: 1rem; align-items: stretch; }
+.platform-state-summary > .surface-card { padding: 1rem; }
+.platform-state-summary > .surface-card > p { font-size: var(--text-xl); font-weight: 700; margin: 0.4rem 0 0; }
+.platform-audit-timeline { list-style: none; padding: 0 0 0 1rem; border-left: 2px solid var(--line); display: grid; gap: 0.8rem; }
+.platform-audit-timeline li { padding: 0.8rem; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-soft); overflow-wrap: anywhere; }
+.location-review .review-filter { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.location-review .distance-warning { white-space: normal; width: fit-content; }
+@media (max-width: 1099px) { .platform-state-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } .platform-state-summary .ff-chart-card { grid-column: 1 / -1; } }
 .opening-hours-grid {
   display: grid;
   gap: 0;

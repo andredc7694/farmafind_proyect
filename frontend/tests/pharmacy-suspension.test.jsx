@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import React from 'react';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PlatformPharmacies } from '../src/pharmacies/PlatformPharmacies.jsx';
 import { PharmacyPanel } from '../src/pharmacies/PharmacyPanel.jsx';
@@ -10,6 +10,16 @@ afterEach(() => cleanup());
 const PHARMACY_ID = '11111111-2222-4333-8444-555555555555';
 
 describe('F025-RF23 · Pantallas de suspensión y reactivación de farmacias', () => {
+  it('muestra el gráfico y las tarjetas con estados recibidos', async () => {
+    const client = { listPlatformPharmacies: vi.fn(async()=>[
+      { id:'a',nombrePublico:'Alfa',estado:'ACTIVA' },
+      { id:'b',nombrePublico:'Beta',estado:'INACTIVA' },
+    ]), platformHistory:vi.fn(async()=>[]) };
+    render(<PlatformPharmacies client={client}/>);
+    const chart=await screen.findByRole('img',{name:/Farmacias por estado/});
+    expect(chart.getAttribute('aria-label')).toMatch(/Activas 1.*Suspendidas 1/);
+    expect(screen.getByRole('table',{name:'Estado de farmacias'})).toBeTruthy();
+  });
   it('permite al administrador con 2FA suspender y reactivar con motivo obligatorio y ver auditoría', async () => {
     let currentState = 'ACTIVA';
     const history = [];
@@ -60,6 +70,10 @@ describe('F025-RF23 · Pantallas de suspensión y reactivación de farmacias', (
     });
     expect(suspendBtn.hasAttribute('disabled')).toBe(false);
     fireEvent.click(suspendBtn);
+    expect(client.suspendPharmacy).not.toHaveBeenCalled();
+    const suspendDialog = screen.getByRole('dialog');
+    expect(suspendDialog.className).toContain('confirm-dialog--danger');
+    fireEvent.click(within(suspendDialog).getByRole('button', { name: 'Confirmar suspensión' }));
 
     await waitFor(() => expect(screen.getByText(/Reservas abiertas canceladas: 2/i)).toBeTruthy());
     expect(screen.getByText(/Suspensión preventiva por inspección/i)).toBeTruthy();
@@ -68,6 +82,8 @@ describe('F025-RF23 · Pantallas de suspensión y reactivación de farmacias', (
       target: { value: 'Subsanación verificada correctamente' },
     });
     fireEvent.click(screen.getByRole('button', { name: /Reactivar farmacia/i }));
+    expect(client.reactivatePharmacy).not.toHaveBeenCalled();
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Confirmar reactivación' }));
 
     await waitFor(() => expect(screen.getByText(/Farmacia reactivada correctamente/i)).toBeTruthy());
     expect(client.suspendPharmacy).toHaveBeenCalledTimes(1);

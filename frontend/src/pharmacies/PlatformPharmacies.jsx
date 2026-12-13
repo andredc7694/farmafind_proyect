@@ -1,5 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPharmacySuspensionClient } from './suspension-client.js';
+import { ConfirmDialog } from '../design/Primitives.jsx';
+import { ResponsiveTable } from '../design/ResponsiveTable.jsx';
+import { LazyChartCanvas } from '../design/charts/LazyChartCanvas.jsx';
 
 function formatDate(iso) {
   try {
@@ -18,6 +21,7 @@ export function PlatformPharmacies({ client: injectedClient }) {
   const [status, setStatus] = useState('loading');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(null);
+  const [confirmation, setConfirmation] = useState(null);
 
   const reload = useCallback(async () => {
     setStatus('loading');
@@ -102,17 +106,27 @@ export function PlatformPharmacies({ client: injectedClient }) {
         <p role="alert">Acceso restringido: requiere rol de administrador de plataforma, segundo factor (2FA) y capacidad explícita.</p>
       )}
       {status === 'ready' && (
+        <>
+        <div className="platform-state-summary">
+          <div className="surface-card"><strong>Activas</strong><p>{items.filter(item => item.estado === 'ACTIVA').length}</p></div>
+          <div className="surface-card"><strong>Suspendidas</strong><p>{items.filter(item => item.estado === 'INACTIVA').length}</p></div>
+          <LazyChartCanvas type="doughnut" title="Farmacias por estado" labels={['Activas', 'Suspendidas']}
+            datasets={[{label:'Farmacias',data:[items.filter(item => item.estado === 'ACTIVA').length,items.filter(item => item.estado === 'INACTIVA').length],colors:['jade','danger']}]} />
+        </div>
         <div className={`review-layout${selected ? ' has-detail' : ''}`}>
           <section className="card review-list" aria-labelledby="platform-pharmacies-list-title">
             <h2 id="platform-pharmacies-list-title">Farmacias ({items.length})</h2>
             {items.length === 0 ? (
               <p>No hay farmacias disponibles para gestionar.</p>
             ) : (
-              <ul>
-                {items.map(item => (
-                  <li key={item.id}>
+              <ResponsiveTable className="applications-table" caption="Estado de farmacias" rows={items} columns={[
+                {key:'nombrePublico',label:'Farmacia'},
+                {key:'estado',label:'Estado',render:item=><span className={`state-badge state-${item.estado === 'ACTIVA' ? 'approved' : 'rejected'}`}>{item.estado === 'ACTIVA' ? 'Activa' : 'Suspendida'}</span>},
+                {key:'detail',label:'Detalle',render:item=>(
                     <button
                       type="button"
+                      aria-label={`Ver detalle de ${item.nombrePublico}`}
+                      className="secondary-button"
                       aria-pressed={item.id === selectedId}
                       onClick={() => {
                         setSelectedId(item.id);
@@ -120,19 +134,15 @@ export function PlatformPharmacies({ client: injectedClient }) {
                         setMessage(null);
                       }}
                     >
-                      <strong>{item.nombrePublico}</strong>{' '}
-                      <span className={`state-badge state-${item.estado === 'ACTIVA' ? 'approved' : 'rejected'}`}>
-                        {item.estado === 'ACTIVA' ? 'Activa' : 'Suspendida'}
-                      </span>
+                      Ver detalle
                     </button>
-                  </li>
-                ))}
-              </ul>
+                )},
+              ]} />
             )}
           </section>
 
           {selected && (
-            <section className="card" aria-labelledby="platform-pharmacy-detail-title">
+            <section className="card review-detail" aria-labelledby="platform-pharmacy-detail-title">
               <h2 id="platform-pharmacy-detail-title">{selected.nombrePublico}</h2>
               <p>
                 Estado actual:{' '}
@@ -154,8 +164,9 @@ export function PlatformPharmacies({ client: injectedClient }) {
                 {selected.estado === 'ACTIVA' && selected.canSuspend && (
                   <button
                     type="button"
+                    className="action-danger"
                     disabled={busy || !reasonValid}
-                    onClick={() => handleAction('suspend')}
+                    onClick={() => setConfirmation('suspend')}
                   >
                     {busy ? 'Procesando…' : 'Suspender farmacia'}
                   </button>
@@ -164,7 +175,7 @@ export function PlatformPharmacies({ client: injectedClient }) {
                   <button
                     type="button"
                     disabled={busy || !reasonValid}
-                    onClick={() => handleAction('reactivate')}
+                    onClick={() => setConfirmation('reactivate')}
                   >
                     {busy ? 'Procesando…' : 'Reactivar farmacia'}
                   </button>
@@ -175,7 +186,7 @@ export function PlatformPharmacies({ client: injectedClient }) {
               {history.length === 0 ? (
                 <p>Sin cambios de estado registrados.</p>
               ) : (
-                <ul>
+                <ol className="platform-audit-timeline">
                   {history.map(entry => (
                     <li key={entry.id}>
                       <strong>{entry.accion === 'SUSPENDER' ? 'Suspendida' : 'Reactivada'}</strong> — {entry.motivo}
@@ -183,12 +194,18 @@ export function PlatformPharmacies({ client: injectedClient }) {
                       <time dateTime={entry.ocurridoEn}>{formatDate(entry.ocurridoEn)}</time>
                     </li>
                   ))}
-                </ul>
+                </ol>
               )}
             </section>
           )}
         </div>
+        </>
       )}
+      <ConfirmDialog open={Boolean(confirmation)} variant={confirmation === 'suspend' ? 'danger' : 'primary'}
+        title={confirmation === 'suspend' ? 'Suspender farmacia' : 'Reactivar farmacia'}
+        description={confirmation === 'suspend' ? 'Se suspenderá la farmacia y se cancelarán sus reservas abiertas.' : 'La farmacia volverá a estar activa.'}
+        confirmLabel={confirmation === 'suspend' ? 'Confirmar suspensión' : 'Confirmar reactivación'} busy={busy}
+        onCancel={() => setConfirmation(null)} onConfirm={() => { const action=confirmation; setConfirmation(null); void handleAction(action); }} />
     </main>
   );
 }

@@ -1,5 +1,11 @@
 # Estado del proyecto FarmaFind
 
+## Fase 5b implementada, revisión de Andre pendiente · 2026-12-12
+
+- Rama `feat/037-fase5b-admin`, T037–T038: gráfico y tarjetas de estado, tabla adaptable con detalle y línea de tiempo; confirmación roja al suspender, normal al reactivar y roja al rechazar ubicaciones. Filtros e historial de ubicaciones con avisos de distancia en ámbar. Sin cambios de negocio, API, permisos, backend ni SQL.
+- Verificación real: **17/17 pruebas** afectadas, `npm run check` OK (410 archivos JS y TypeScript estricto), build `VITE_APP_MODE=bootstrap` OK. La copia HTTPS sirve la rama 5b y su API responde; sin revisión visual automática ni E2E.
+- Datos para revisión pendientes: la copia contiene una farmacia activa y el dueño no tiene delegación para proponer ubicación. Andre decidió revisar él una solicitud y conceder el permiso del dueño en la copia; no se tomaron decisiones ni modificaron delegaciones.
+
 ## Fase 5a aprobada y Fase 5b autorizada · 2026-12-12
 
 - Andre aprobó T035 y T036 tras revisar el PR #61 en la copia local. Autorizó su integración por merge commit, el fast-forward de main y la Fase 5b limitada a T037 y T038, conservando la base y claves de la copia HTTPS.
