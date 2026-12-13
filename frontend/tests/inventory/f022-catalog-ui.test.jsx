@@ -121,6 +121,7 @@ describe('F02.2 · pantallas de propuestas, revisión por lotes, segundo factor 
     };
 
     render(<CatalogReview client={client} />);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Propuestas históricas' }));
     await waitFor(() => expect(screen.getByText(/Quedan 1/i)).toBeTruthy());
     fireEvent.click(screen.getByLabelText(/Seleccionar naproxeno/i));
     fireEvent.click(screen.getByRole('button', { name: /Revisar selección \(1\)/i }));
