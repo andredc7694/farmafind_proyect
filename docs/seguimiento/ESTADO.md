@@ -5,6 +5,7 @@
 - Rama `feat/037-fase5a-admin`: menú administrativo existente con `SidebarLayout` en todas las rutas administrativas y enlaces filtrados por capacidades; Solicitudes presenta gráfico diferido con datos de la lista, tabla adaptable, detalle y confirmación roja antes de rechazar. Sin cambios de backend, permisos, validaciones ni SQL.
 - Verificación local: Solicitudes **10/10**; navegación **26/26**; `npm run check` OK (410 archivos JS y TypeScript estricto); build `VITE_APP_MODE=bootstrap` OK. Las pruebas de jsdom informan que canvas no está implementado; el gráfico conserva su respaldo accesible. Revisión visual humana pendiente.
 - Copia `3001/5174`, PostgreSQL `55432`: frontend actualizado; contraseña de la cuenta administradora de prueba renovada y guardada en `.cache`. La API existente se inició sin habilitar las rutas de solicitudes y devuelve 404; faltan los datos de prueba de estados y su revisión en navegador. Se conserva la copia sin reiniciar Docker.
+- Nueva verificación solicitada por Andre: navegación y solicitudes **14/14**, incluyendo contraer, expandir y abrir/cerrar el cajón; `npm run check` y build correctos. El modo de producción exige HTTPS y cookies seguras. La copia actual mantiene solo en memoria las claves de acceso a la base y de MFA, por lo que reiniciarla requiere resolver primero su conservación.
 
 ## Correcciones de Fases 2 y 3 aprobadas · 2026-12-12
 
