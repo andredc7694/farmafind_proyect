@@ -39,20 +39,24 @@ describe('F08.1 / Spec 037 modelo de navegación por actor', () => {
 
   it('propietario: su panel, y «Mis reservas» solo dentro de Mi cuenta', () => {
     expect(hrefs({ session: u, memberships: owner })).toEqual([...publicNavigation.map(link => link.href), ...pharmacyNavigation(owner).map(link => link.href)]);
-    expect(account({ session: u, memberships: owner })).toEqual(['Mi perfil', 'Mis reservas']);
+    expect(account({ session: u, memberships: owner })).toEqual(['Mi perfil', 'Mis reservas', 'Panel de farmacia']);
     expect(hrefs({ session: u, memberships: [...owner, ...owner] }).filter(href => href === '/farmacias/panel')).toHaveLength(1);
   });
 
   it('trabajador: solo su panel, aunque no tenga inventario; reservas personales en Mi cuenta', () => {
     expect(hrefs({ session: u, memberships: worker })).toEqual(['/farmacias/panel']);
-    expect(account({ session: u, memberships: worker })).toEqual(['Mi perfil', 'Mis reservas']);
+    expect(account({ session: u, memberships: worker })).toEqual(['Mi perfil', 'Mis reservas', 'Panel de farmacia']);
   });
 
   it('administrador o revisor: barra pública sin rutas admin; accesos en menú lateral admin y Mi cuenta (D-04 A)', () => {
     expect(hrefs({ session: u, canReview: true })).toEqual(publicNavigation.map(link => link.href));
     expect(adminNavigationFor({ session: u, canReview: true, canManagePharmacies: true }).map(link => link.href))
       .toEqual(['/admin/farmacias/solicitudes', '/admin/farmacias/estado']);
-    expect(account({ session: u, canReview: true })).toEqual(['Mi perfil', 'Mis reservas', 'Revisar solicitudes']);
+    expect(account({ session: u, canReview: true })).toEqual(['Mi perfil', 'Mis reservas', 'Administración']);
+    expect(account({ session: u, memberships: owner, canReview: true, canManagePharmacies: true })).toEqual([
+      'Mi perfil', 'Mis reservas', 'Panel de farmacia', 'Administración',
+    ]);
+    expect(account({ session: u, canManagePharmacies: true })).toEqual(['Mi perfil', 'Mis reservas', 'Administración']);
     const geo = { session: u, memberships: [{ roleCode: 'TRABAJADOR', delegationCodes: ['GEO_LOCATION_REVIEW'] }] };
     expect(hrefs(geo)).toEqual([...publicNavigation.map(link => link.href), '/farmacias/panel']);
   });

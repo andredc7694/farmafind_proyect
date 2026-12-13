@@ -1,19 +1,20 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Bell, CheckCircle2, Lock, Mail, MonitorSmartphone, User } from 'lucide-react';
+import { Bell, CalendarDays, CheckCircle2, Lock, Mail, MailPlus, MonitorSmartphone, ShieldCheck, Store, User } from 'lucide-react';
 import { createProfileClient } from './profile-client.js';
 import { SkeletonCard } from '../design/Skeleton.jsx';
 import { StatusBadge } from '../design/StatusBadge.jsx';
 import { ConfirmDialog } from '../design/Primitives.jsx';
 import { ResponsiveTable } from '../design/ResponsiveTable.jsx';
-import { Tabs } from '../design/Tabs.jsx';
+import { MyInvitations } from './MyInvitations.jsx';
+import { hasPharmacyAccount } from '../app/navigation.js';
 
 const defaultClient = createProfileClient();
 const minimum = 12;
-const tabs = [
-  { id: 'datos', label: 'Datos', icon: User, panelId: 'profile-data' },
-  { id: 'seguridad', label: 'Seguridad', icon: Lock, panelId: 'profile-security' },
-  { id: 'sesiones', label: 'Sesiones', icon: MonitorSmartphone, panelId: 'profile-sessions' },
-  { id: 'avisos', label: 'Avisos', icon: Bell, panelId: 'profile-notices' },
+const profileSections = [
+  { id: 'datos', label: 'Datos personales', icon: User },
+  { id: 'seguridad', label: 'Seguridad', icon: Lock },
+  { id: 'sesiones', label: 'Sesiones', icon: MonitorSmartphone },
+  { id: 'avisos', label: 'Avisos', icon: Bell },
 ];
 /** F08.3 (D-04 A): el aviso de éxito se oculta solo tras 6 segundos; los errores no se ocultan. */
 export const NOTICE_AUTO_HIDE_MS = 6000;
@@ -43,8 +44,19 @@ function describeNoticesChange(previous, next) {
   return 'Tus preferencias de avisos están al día.';
 }
 
-export function Profile({ api = defaultClient, onSessionClosed, roles = [], security }) {
-  const [tab, setTab] = useState('datos');
+export function Profile({
+  api = defaultClient,
+  roles = [],
+  security,
+  memberships = [],
+  adminHref = null,
+  invitations = [],
+  invitationApi,
+  onInvitationsChange,
+  onInvitationAccepted,
+  mfaRequirement = null,
+}) {
+  const [section, setSection] = useState('datos');
   const [closing, setClosing] = useState(null);
   const [state, setState] = useState('loading');
   const [profile, setProfile] = useState(null);
@@ -190,8 +202,24 @@ export function Profile({ api = defaultClient, onSessionClosed, roles = [], secu
   const noticesDirty = Boolean(form.notifyReservations) !== Boolean(profile?.notifyReservations)
     || Boolean(form.notifySecurity) !== Boolean(profile?.notifySecurity);
 
-  const initials = (profile.displayName?.trim() || profile.email || 'Cuenta')
-    .split(/\s+/).slice(0, 2).map(part => part[0]).join('').toLocaleUpperCase('es-PE');
+  const identityName = profile.displayName?.trim() || profile.email || 'Cuenta';
+  const initials = profile.displayName?.trim()
+    ? profile.displayName.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toLocaleUpperCase('es-PE')
+    : identityName.slice(0, 1).toLocaleUpperCase('es-PE');
+  const lastAccess = sessions.find(item => item.current)?.lastUsedAt;
+  const hasPharmacy = hasPharmacyAccount(memberships);
+  const activeSection = section === 'invitations' && invitations.length === 0 ? 'datos' : section;
+  const groups = [
+    { title: 'Mi cuenta', items: profileSections.map(item => ({ ...item, count: item.id === 'sesiones' ? sessions.length : null })) },
+    { title: 'Actividad', items: [
+      { id: 'reservations', label: 'Mis reservas', icon: CalendarDays, href: '/reservations' },
+      ...(invitations.length ? [{ id: 'invitations', label: 'Mis invitaciones', icon: MailPlus, count: invitations.length }] : []),
+    ] },
+    { title: 'Accesos', items: [
+      ...(hasPharmacy ? [{ id: 'pharmacy', label: 'Panel de farmacia', icon: Store, href: '/farmacias/panel' }] : []),
+      ...(adminHref ? [{ id: 'administration', label: 'Administración', icon: ShieldCheck, href: adminHref }] : []),
+    ] },
+  ];
   const sessionColumns = [
     { key: 'session', label: 'Sesión', render: item => (
       <StatusBadge tone={item.current ? 'info' : 'neutral'}>
@@ -224,9 +252,10 @@ export function Profile({ api = defaultClient, onSessionClosed, roles = [], secu
 
   return (
     <div className="profile-layout">
-      <aside className="surface-card profile-summary" aria-label="Identidad de tu cuenta">
+      <aside className="profile-navigation">
+        <section className="surface-card profile-summary" aria-label="Identidad de tu cuenta">
         <span className="profile-initials" aria-hidden="true">{initials}</span>
-        <h2>{profile.displayName?.trim() || 'Tu cuenta'}</h2>
+        <h2>{identityName}</h2>
         {profile.email && (
           <>
             <p>{profile.email}</p>
@@ -238,10 +267,36 @@ export function Profile({ api = defaultClient, onSessionClosed, roles = [], secu
         <div className="profile-roles">
           {(roles.length ? roles : ['Cuenta personal']).map(role => <StatusBadge key={role}>{role}</StatusBadge>)}
         </div>
+        </section>
+        <nav className="profile-menu" aria-label="Secciones de Mi perfil">
+          {groups.map(group => group.items.length > 0 && (
+            <section className="profile-menu-group" key={group.title} aria-label={group.title}>
+              <h2>{group.title}</h2>
+              <ul>
+                {group.items.map(item => {
+                  const Icon = item.icon;
+                  const active = item.id === activeSection;
+                  const content = <>
+                    <Icon size={17} strokeWidth={1.9} aria-hidden="true" />
+                    <span>{item.label}</span>
+                    {item.count > 0 && <span className="profile-menu-count" aria-label={`${item.count} ${item.label.toLocaleLowerCase('es-PE')}`}>{item.count}</span>}
+                  </>;
+                  return (
+                    <li key={item.id}>
+                      {item.href
+                        ? <a className="profile-menu-item" href={item.href}>{content}</a>
+                        : <button type="button" className="profile-menu-item" aria-current={active ? 'page' : undefined}
+                          onClick={() => setSection(item.id)}>{content}</button>}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+        </nav>
       </aside>
       <div className="profile-content">
-        <Tabs tabs={tabs} activeId={tab} onChange={setTab} ariaLabel="Secciones de Mi perfil" variant="underline" />
-        <div id="profile-data" role="tabpanel" aria-label="Datos" hidden={tab !== 'datos'}>
+        <div id="profile-data" role="region" aria-label="Datos personales" hidden={activeSection !== 'datos'}>
           <section className="card" aria-labelledby="pf-data-title">
             <div className="section-title-row">
               <User size={20} strokeWidth={2} aria-hidden="true" />
@@ -278,10 +333,17 @@ export function Profile({ api = defaultClient, onSessionClosed, roles = [], secu
               </div>
               {note('profile')}
             </form>
+            {(mfaRequirement || profile.createdAt || lastAccess) && (
+              <dl className="profile-readonly-data" aria-label="Datos de la cuenta">
+                {mfaRequirement && <div><dt>Segundo factor</dt><dd>{mfaRequirement === 'ACTIVE' ? 'Activado' : 'No activado'}</dd></div>}
+                {profile.createdAt && <div><dt>Cuenta creada</dt><dd>{new Date(profile.createdAt).toLocaleDateString('es-PE')}</dd></div>}
+                {lastAccess && <div><dt>Último acceso</dt><dd>{new Date(lastAccess).toLocaleString('es-PE')}</dd></div>}
+              </dl>
+            )}
           </section>
 
         </div>
-        <div id="profile-security" className="profile-tab-stack" role="tabpanel" aria-label="Seguridad" hidden={tab !== 'seguridad'}>
+        <div id="profile-security" className="profile-tab-stack" role="region" aria-label="Seguridad" hidden={activeSection !== 'seguridad'}>
           <section className="card" aria-labelledby="pf-email-title">
             <div className="offer-head-row">
               <div className="section-title-row">
@@ -396,7 +458,7 @@ export function Profile({ api = defaultClient, onSessionClosed, roles = [], secu
 
           {security}
         </div>
-        <div id="profile-sessions" role="tabpanel" aria-label="Sesiones" hidden={tab !== 'sesiones'}>
+        <div id="profile-sessions" role="region" aria-label="Sesiones" hidden={activeSection !== 'sesiones'}>
           <section className="card" aria-labelledby="pf-sessions-title">
             <div className="section-title-row">
               <MonitorSmartphone size={20} strokeWidth={2} aria-hidden="true" />
@@ -409,17 +471,13 @@ export function Profile({ api = defaultClient, onSessionClosed, roles = [], secu
                   Cerrar las demás sesiones
                 </button>
               )}
-              {onSessionClosed && (
-                <button type="button" className="secondary-button" onClick={onSessionClosed}>
-                  Ir a Mi cuenta para cerrar esta sesión
-                </button>
-              )}
+              {sessions.some(item => item.current) && <p className="field-hint">Para cerrar esta sesión, usa «Cerrar sesión» en el menú Mi cuenta.</p>}
             </div>
             {note('sessions')}
           </section>
 
         </div>
-        <div id="profile-notices" role="tabpanel" aria-label="Avisos" hidden={tab !== 'avisos'}>
+        <div id="profile-notices" role="region" aria-label="Avisos" hidden={activeSection !== 'avisos'}>
           <section className="card" aria-labelledby="pf-notices-title">
             <div className="section-title-row">
               <Bell size={20} strokeWidth={2} aria-hidden="true" />
@@ -456,6 +514,14 @@ export function Profile({ api = defaultClient, onSessionClosed, roles = [], secu
               {note('notices')}
             </form>
           </section>
+        </div>
+        <div id="profile-invitations" role="region" aria-label="Mis invitaciones" hidden={activeSection !== 'invitations'}>
+          <MyInvitations
+            api={invitationApi}
+            initialInvitations={invitations}
+            onInvitationsChange={onInvitationsChange}
+            onAccepted={onInvitationAccepted}
+          />
         </div>
       </div>
       <ConfirmDialog

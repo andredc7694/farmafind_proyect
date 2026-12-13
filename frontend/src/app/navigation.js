@@ -62,6 +62,11 @@ export function adminNavigationFor(actor = {}) {
   return adminNavigation(actor);
 }
 
+/** Una membresía por farmacia habilita el acceso visual al panel; el backend sigue autorizando cada acción. */
+export function hasPharmacyAccount(memberships = []) {
+  return memberships.some(item => ['DUENO', 'ADMINISTRADOR', 'TRABAJADOR'].includes(item.roleCode));
+}
+
 /**
  * Enlaces dentro de «Mi cuenta» (D-04 A).
  * - Visitante: entrar o crear cuenta.
@@ -69,20 +74,14 @@ export function adminNavigationFor(actor = {}) {
  * - Revisor/admin: Mi perfil + accesos autorizados a su panel lateral de administración.
  */
 export function accountLinksFor(actor = {}) {
-  const {
-    session = null,
-    canReview = false,
-    canManagePharmacies = false,
-    canReviewLocations = false,
-    canReviewCatalog = false,
-  } = actor;
+  const { session = null, memberships = [] } = actor;
   if (!session) return [{ href: '/identity', label: 'Entrar o crear cuenta' }];
-  const adminLinks = adminNavigation({ session, canReview, canManagePharmacies, canReviewLocations, canReviewCatalog })
-    .map(({ href, label }) => ({ href, label }));
+  const adminLinks = adminNavigationFor(actor);
   return [
     { href: '/mi-perfil', label: 'Mi perfil' },
     reservationsLink,
-    ...adminLinks,
+    ...(hasPharmacyAccount(memberships) ? [{ href: '/farmacias/panel', label: 'Panel de farmacia' }] : []),
+    ...(adminLinks.length ? [{ href: adminLinks[0].href, label: 'Administración' }] : []),
   ];
 }
 

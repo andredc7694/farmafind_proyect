@@ -120,6 +120,13 @@ export function AppShell({ children, path = window.location.pathname }) {
   }
 
   if (isAdminRoute) {
+    if (adminLinks.length === 0) {
+      return (
+        <div className="site-frame">
+          <main id="contenido" className="site-content">{children}</main>
+        </div>
+      );
+    }
     const sidebarItems = adminLinks.map(item => ({
       ...item,
       icon: ADMIN_ICONS[item.id] ?? ClipboardList,

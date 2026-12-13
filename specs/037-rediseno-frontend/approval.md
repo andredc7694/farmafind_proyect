@@ -73,3 +73,9 @@
 ## Aprobación de la tanda pública A · 2026-12-13
 
 - Andre aprobó la tanda A tras revisar el PR #63 en la copia y autorizó su integración mediante merge commit.
+
+## Autorización del hub «Mi cuenta» · 2026-12-13
+
+- Andre autorizó implementar la mejora descrita en su mensaje del 2026-12-13: Mi perfil como centro de cuenta, navegación agrupada, visibilidad por datos y capacidades existentes, menú desplegable simplificado, corrección del panel administrativo vacío y pruebas/documentación/PR abierto.
+- Rama autorizada: `feat/037-mi-cuenta-hub`, basada en `main` después de los merges de PR #65 y #66. Solo frontend y documentación de Spec 037; sin cambios API, backend, datos, permisos, lógica de guardado, producción, DEMO ni despliegue.
+- La revisión visual y aceptación siguen pendientes de Andre; esta autorización no las sustituye y no autoriza fusionar el PR nuevo.

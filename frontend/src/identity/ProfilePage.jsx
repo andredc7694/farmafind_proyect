@@ -6,60 +6,114 @@ import { SkeletonCard } from '../design/Skeleton.jsx';
 import { createPharmacyApplicationClient } from '../pharmacies/application-client.js';
 import { createPlatformLocationClient } from '../geolocation/my-pharmacy-clients.js';
 import { createCatalogProposalsClient } from '../inventory/catalog-proposals-client.js';
+import { createPharmacySuspensionClient } from '../pharmacies/suspension-client.js';
+import { createStaffClient } from './staff-client.js';
+import { adminNavigationFor } from '../app/navigation.js';
 
 const defaultSession = createSessionClient();
-const roleLabels = { DUENO: 'Dueño de farmacia', ADMINISTRADOR: 'Administrador de farmacia', TRABAJADOR: 'Trabajador de farmacia' };
+const defaultSuspension = createPharmacySuspensionClient();
+const defaultStaff = createStaffClient();
 
 /**
  * ¿Es revisor DE LA PLATAFORMA? Mismas comprobaciones que «Revisar solicitudes», «Revisar ubicaciones»
  * y «Revisar catálogo» (F02.2 D-15 A: catalog_review_access() = LISTO o FALTA_SEGUNDO_FACTOR).
  * Un permiso delegado de farmacia no cuenta. El servidor sigue autorizando el alta del segundo factor.
  */
-export async function isPlatformReviewer({
+export async function platformAccessFor({
   applications = createPharmacyApplicationClient(),
   locations = createPlatformLocationClient(),
   catalog = createCatalogProposalsClient(),
+  suspension = defaultSuspension,
 } = {}) {
-  const [review, location, catalogAccess] = await Promise.allSettled([
+  const [review, manage, location, catalogAccess] = await Promise.allSettled([
     Promise.resolve().then(() => applications.canReview()),
+    Promise.resolve().then(() => suspension.canManagePharmacies()),
     Promise.resolve().then(() => locations.canReview()),
     Promise.resolve().then(() => catalog.reviewAccess()),
   ]);
-  const hasCatalog = catalogAccess.status === 'fulfilled'
-    && (catalogAccess.value?.estado === 'LISTO' || catalogAccess.value?.estado === 'FALTA_SEGUNDO_FACTOR');
-  return review.status === 'fulfilled' || (location.status === 'fulfilled' && location.value === true) || hasCatalog;
+  return {
+    canReview: review.status === 'fulfilled',
+    canManagePharmacies: manage.status === 'fulfilled' && manage.value === true,
+    canReviewLocations: location.status === 'fulfilled' && location.value === true,
+    canReviewCatalog: catalogAccess.status === 'fulfilled'
+      && (catalogAccess.value?.estado === 'LISTO' || catalogAccess.value?.estado === 'FALTA_SEGUNDO_FACTOR'),
+  };
+}
+
+export async function isPlatformReviewer(options) {
+  const access = await platformAccessFor(options);
+  return Object.values(access).some(Boolean);
+}
+
+function rolesFor(memberships, adminAccess, mfaRequirement) {
+  const roles = new Set();
+  if (memberships.some(item => item.roleCode === 'DUENO')) roles.add('Dueño');
+  if (memberships.some(item => ['ADMINISTRADOR', 'TRABAJADOR'].includes(item.roleCode))) roles.add('Personal de farmacia');
+  if (mfaRequirement || Object.values(adminAccess).some(Boolean)) roles.add('Administración');
+  if (roles.size === 0) roles.add('Cliente');
+  return [...roles];
 }
 
 /**
  * F071-FR-009 / F08.2 / Spec 037 (Fase 3 · T021): «Mi perfil» único con esqueletos y tarjeta 2FA para revisores.
  */
-export function ProfilePage({ sessionClient = defaultSession, reviewerCheck = isPlatformReviewer }) {
-  const [pharmacyRoles, setPharmacyRoles] = useState([]);
+export function ProfilePage({
+  sessionClient = defaultSession,
+  reviewerCheck,
+  platformAccessCheck = platformAccessFor,
+  invitationClient = defaultStaff,
+}) {
+  const [memberships, setMemberships] = useState([]);
+  const [invitations, setInvitations] = useState([]);
+  const [adminAccess, setAdminAccess] = useState({ canReview: false, canManagePharmacies: false, canReviewLocations: false, canReviewCatalog: false });
   const [state, setState] = useState('loading');
   const [reviewer, setReviewer] = useState(false);
   const [mfaRequirement, setMfaRequirement] = useState(null);
 
   useEffect(() => {
     let current = true;
-    sessionClient.session().then(value => {
-      if (!current) return;
-      const ready = Boolean(value && !value.restriction);
-      setState(ready ? 'ready' : 'anonymous');
-      setMfaRequirement(value?.mfaRequirement ?? null);
-      if (ready && sessionClient.memberships) {
-        sessionClient.memberships().then(memberships => {
-          if (current) setPharmacyRoles([...new Set(memberships.map(item => roleLabels[item.roleCode]).filter(Boolean))]);
-        }).catch(() => {});
+    async function loadAccount() {
+      try {
+        const value = await sessionClient.session();
+        if (!current) return;
+        const ready = Boolean(value && !value.restriction);
+        setMfaRequirement(value?.mfaRequirement ?? null);
+        if (!ready) { setState('anonymous'); return; }
+
+        const [membershipResult, invitationResult, accessResult, reviewerResult] = await Promise.allSettled([
+          sessionClient.memberships ? sessionClient.memberships() : Promise.resolve([]),
+          invitationClient.listMine ? invitationClient.listMine() : Promise.resolve([]),
+          platformAccessCheck(),
+          reviewerCheck ? reviewerCheck() : Promise.resolve(null),
+        ]);
+        if (!current) return;
+        const ownMemberships = membershipResult.status === 'fulfilled' && Array.isArray(membershipResult.value)
+          ? membershipResult.value : [];
+        const ownInvitations = invitationResult.status === 'fulfilled' && Array.isArray(invitationResult.value)
+          ? invitationResult.value : [];
+        const access = accessResult.status === 'fulfilled' && accessResult.value && typeof accessResult.value === 'object'
+          ? accessResult.value : {};
+        const isReviewer = reviewerResult.status === 'fulfilled' && reviewerResult.value === true;
+        setMemberships(ownMemberships);
+        setInvitations(ownInvitations);
+        setAdminAccess(access);
+        setReviewer(Boolean(value.mfaRequirement) || isReviewer || Object.values(access).some(Boolean));
+        setState('ready');
+      } catch {
+        if (current) setState('anonymous');
       }
-      if (ready && value?.mfaRequirement) {
-        setReviewer(true);
-      } else if (ready) {
-        Promise.resolve().then(() => reviewerCheck()).then(result => { if (current) setReviewer(result === true); })
-          .catch(() => { if (current) setReviewer(false); });
-      }
-    }).catch(() => { if (current) setState('anonymous'); });
+    }
+    void loadAccount();
     return () => { current = false; };
-  }, [sessionClient, reviewerCheck]);
+  }, [sessionClient, reviewerCheck, platformAccessCheck, invitationClient]);
+
+  async function refreshMemberships() {
+    if (!sessionClient.memberships) return;
+    try { setMemberships(await sessionClient.memberships()); } catch { /* Los accesos visuales conservan la última carga. */ }
+  }
+
+  const session = state === 'ready' ? { mfaRequirement } : null;
+  const adminHref = adminNavigationFor({ session, ...adminAccess })[0]?.href ?? null;
 
   return (
     <main className="page-stack profile-page">
@@ -83,8 +137,14 @@ export function ProfilePage({ sessionClient = defaultSession, reviewerCheck = is
       )}
       {state === 'ready' && (
         <Profile
-          roles={reviewer ? [...pharmacyRoles, 'Rol de plataforma'] : pharmacyRoles}
-          onSessionClosed={() => window.location.assign('/identity')}
+          roles={rolesFor(memberships, adminAccess, mfaRequirement)}
+          memberships={memberships}
+          adminHref={adminHref}
+          invitations={invitations}
+          invitationApi={invitationClient}
+          onInvitationsChange={setInvitations}
+          onInvitationAccepted={refreshMemberships}
+          mfaRequirement={mfaRequirement}
           security={reviewer && (
             <MfaEnroll
               mode="enroll"

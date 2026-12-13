@@ -1,9 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, Store, UserCheck } from 'lucide-react';
 import { AuthView } from './AuthView.jsx';
 import { AccessLayout } from './AccessLayout.jsx';
 import { PharmacySelector } from './PharmacySelector.jsx';
-import { MyInvitations } from './MyInvitations.jsx';
 import { PasswordReset } from './PasswordReset.jsx';
 import { ForcedPasswordChange } from './ForcedPasswordChange.jsx';
 import { MfaEnroll } from './MfaEnroll.jsx';
@@ -11,7 +9,6 @@ import { createSessionClient } from './session-client.js';
 import { InventoryView } from '../inventory/InventoryView.jsx';
 import { ReservationsView } from '../reservations/ReservationsView.jsx';
 import { LocationAdmin } from '../geolocation/LocationAdmin.jsx';
-import { panelSections } from '../app/navigation.js';
 
 const identity = createSessionClient();
 
@@ -19,7 +16,12 @@ const identity = createSessionClient();
  * F01.1 / F08.2 / Spec 037 (Fase 3 · T019): punto de acceso unificado «Mi cuenta» con títulos
  * en español sencillo, puerta de seguridad intacta y estilos Arctic Cyan.
  */
-export function IdentityApp({ inventoryMode = false, reservationsMode = false, locationMode = false }) {
+export function IdentityApp({
+  inventoryMode = false,
+  reservationsMode = false,
+  locationMode = false,
+  onLegacyRedirect = destination => window.location.replace(destination),
+}) {
   const returnTo = typeof window !== 'undefined'
     && new URLSearchParams(window.location.search).get('return') === '/farmacias/solicitar'
     ? '/farmacias/solicitar' : null;
@@ -55,6 +57,13 @@ export function IdentityApp({ inventoryMode = false, reservationsMode = false, l
     });
     return () => { current = false; };
   }, []);
+
+  useEffect(() => {
+    if (status === 'authenticated' && !securityGate && !inventoryMode && !reservationsMode && !locationMode
+      && !returnTo && window.location.pathname === '/identity') {
+      onLegacyRedirect('/mi-perfil');
+    }
+  }, [status, securityGate, inventoryMode, reservationsMode, locationMode, returnTo, onLegacyRedirect]);
 
   useEffect(() => {
     if (status !== 'authenticated' || securityGate) {
@@ -230,20 +239,6 @@ export function IdentityApp({ inventoryMode = false, reservationsMode = false, l
         />
       )}
 
-      {status === 'authenticated' && !securityGate && !inventoryMode && !reservationsMode && !locationMode && (
-        <p className="profile-link">
-          <UserCheck size={18} strokeWidth={2} aria-hidden="true" />
-          <span>
-            <a href="/mi-perfil">Mi perfil</a> — datos, correo, contraseña, sesiones y avisos.
-          </span>
-          <ArrowRight size={16} strokeWidth={2} aria-hidden="true" className="profile-link-arrow" />
-        </p>
-      )}
-
-      {status === 'authenticated' && !securityGate && !inventoryMode && !reservationsMode && !locationMode && (
-        <MyInvitations onAccepted={() => setMembershipsVersion(value => value + 1)} />
-      )}
-
       {status === 'authenticated' && !securityGate && (
         <PharmacySelector
           pharmacies={pharmacies}
@@ -272,25 +267,6 @@ export function IdentityApp({ inventoryMode = false, reservationsMode = false, l
         && !(pharmacies.find(item => item.pharmacyId === activePharmacyId)?.delegationCodes ?? [])
           .some(code => code === 'GEO_LOCATION_PROPOSE' || code === 'GEO_LOCATION_REVIEW') && (
         <p role="status">No tienes permiso para administrar la ubicación de esta farmacia.</p>
-      )}
-
-      {status === 'authenticated' && !securityGate && !inventoryMode && !reservationsMode && !locationMode
-        && (pharmacies.some(item => panelSections(item.delegationCodes ?? []).length > 0) || Boolean(activePharmacyId)) && (
-        <section className="surface-card identity-panel-shortcut" aria-labelledby="identity-panel-link-title">
-          <div className="section-title-row">
-            <Store size={20} strokeWidth={2} aria-hidden="true" />
-            <h2 id="identity-panel-link-title">Gestión de tu farmacia</h2>
-          </div>
-          <p className="card-hint">
-            Administra inventario, importaciones, reservas, ubicación y personal desde un solo lugar.
-          </p>
-          <div className="card-actions">
-            <a className="button-link" href="/farmacias/panel">
-              Ir a mi panel de farmacia
-              <ArrowRight size={16} strokeWidth={2} aria-hidden="true" />
-            </a>
-          </div>
-        </section>
       )}
 
       {status === 'authenticated' && !securityGate && activePharmacyId && !reservationsMode && !locationMode && inventoryMode && (

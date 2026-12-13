@@ -22,7 +22,7 @@ describe('F02.5 navegación de plataforma',()=>{
     state.memberships.mockResolvedValue([]);
     state.canReview.mockResolvedValue([]);
     render(<AppShell path="/admin/farmacias/solicitudes"><p>Contenido administrativo</p></AppShell>);
-    const sidebar=screen.getByRole('complementary',{name:'Menú lateral de Administración'});
+    const sidebar=await screen.findByRole('complementary',{name:'Menú lateral de Administración'});
     expect((await within(sidebar).findByRole('link',{name:'Revisar solicitudes'})).getAttribute('aria-current')).toBe('page');
     expect(within(sidebar).getByRole('link',{name:'Volver al sitio público'}).getAttribute('href')).toBe('/');
     fireEvent.click(within(sidebar).getByRole('button',{name:'Colapsar menú lateral'}));
@@ -39,7 +39,7 @@ describe('F02.5 navegación de plataforma',()=>{
     state.memberships.mockResolvedValue([]);
     state.canReview.mockResolvedValue([]);
     render(<AppShell path="/identity"><p>Cuenta</p></AppShell>);
-    expect((await screen.findByRole('link',{name:'Revisar solicitudes'})).getAttribute('href'))
+    expect((await screen.findByRole('link',{name:'Administración'})).getAttribute('href'))
       .toBe('/admin/farmacias/solicitudes');
   });
   it('no muestra el acceso a una cuenta normal denegada por la API',async()=>{
@@ -49,6 +49,15 @@ describe('F02.5 navegación de plataforma',()=>{
     render(<AppShell path="/identity"><p>Cuenta</p></AppShell>);
     await waitFor(()=>expect(state.canReview).toHaveBeenCalledTimes(1));
     expect(screen.queryByRole('link',{name:'Revisar solicitudes'})).toBeNull();
+  });
+  it('no muestra un menú lateral administrativo vacío si no hay enlaces autorizados',async()=>{
+    state.session.mockResolvedValue({id:'ordinary'});
+    state.memberships.mockResolvedValue([]);
+    state.canReview.mockRejectedValue(new Error('No tienes permiso'));
+    render(<AppShell path="/admin/catalogo/propuestas"><p>Sin acceso autorizado</p></AppShell>);
+    await waitFor(()=>expect(state.canReview).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole('complementary',{name:'Menú lateral de Administración'})).toBeNull();
+    expect(screen.getByText('Sin acceso autorizado')).toBeTruthy();
   });
   it('no consulta el panel si no existe sesión',async()=>{
     state.session.mockResolvedValue(null);

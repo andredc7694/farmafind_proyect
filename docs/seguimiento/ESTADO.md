@@ -1,5 +1,12 @@
 # Estado del proyecto FarmaFind
 
+## Spec 037 · Hub de Mi cuenta en preparación de PR · 2026-12-13
+
+- Rama `feat/037-mi-cuenta-hub`, clon temporal aislado desde `main` `e51ed817`. Perfil convertido en centro de cuenta con menú agrupado, datos disponibles, invitaciones existentes y accesos según membresías/capacidades. Menú desplegable simplificado; el Panel solo aparece para membresías de farmacia y Administración abre su primer enlace autorizado. Sin cambios API, backend, datos, permisos, lógica de guardado ni SQL.
+- Verificación local: pruebas afectadas **4 archivos, 38/38**; `npm run check` **OK** (415 archivos JS); build frontend **OK** (aviso informativo de chunk principal >500 kB). Sin Playwright, E2E o revisión visual automática; aceptación de Andre pendiente.
+- Fecha de creación de cuenta no disponible en el DTO de perfil y omitida; contador de reservas omitido. La causa del Nombre vacío en reviewer.037 no se puede atribuir a precarga frontend: el formulario toma `displayName` de `/api/v1/me/profile`, pero no se consultó la fila de la copia.
+- Siguiente paso: commit, push, PR abierto y CI; luego comprobar que `.cache/wt-review-037-fase5c-tanda-b` esté limpio antes de cambiarlo a esta rama, sin reiniciar backend ni tocar PostgreSQL/Redis.
+
 ## Spec 037 · Corrección pública, tanda B en revisión · 2026-12-13
 
 - Rama `feat/037-publica-tanda-b`: burbuja FarmaIA según la maqueta aprobada (cabecera, respuesta de ficha ordenada, sugerencias en fila, aviso legal completo en «Más información», hoja inferior en celular) y página de presentación de «Registrar mi farmacia» sin sesión. Solo frontend.

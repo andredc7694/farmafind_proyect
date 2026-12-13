@@ -1,5 +1,18 @@
 # Evidence: Spec 037 — Rediseño integral del frontend (Fase 1)
 
+## Mejora «Mi cuenta» · 2026-12-13
+
+- Rama `feat/037-mi-cuenta-hub`, clon aislado fuera del repositorio principal, desde `main` en `e51ed817`. Se reemplazaron las pestañas de perfil por un hub con identidad y menú agrupado. `Mis reservas` enlaza a `/reservations`; `Mis invitaciones` usa la lista ya existente y solo aparece cuando devuelve invitaciones; el Panel se muestra para membresías de farmacia y Administración enlaza a la primera sección autorizada por `adminNavigationFor`. El menú desplegable queda limitado a esos accesos, perfil, reservas y cierre de sesión. Rutas admin sin enlaces autorizados no muestran una barra lateral vacía.
+- Visibilidad: admin de plataforma sin membresía de farmacia no ve el Panel; admin con membresía sí. La regla usa las membresías existentes. No se creó API ni se alteraron permisos.
+- Datos del perfil: el formulario precarga `displayName` y `phone` del perfil propio existente. La tarjeta usa el correo cuando falta el nombre. `OwnProfile`/`GET /api/v1/me/profile` no entrega fecha de creación de cuenta; se omite. No se consultó la base de la copia para leer la fila de reviewer.037: el frontend no sintetiza ni reemplaza `displayName`, por lo que un valor vacío en el formulario corresponde al valor vacío devuelto por ese endpoint; el valor almacenado de esa cuenta queda sin verificación directa.
+- Contadores: sesiones muestra el total ya cargado por la vista; invitaciones muestra el total de la respuesta existente usada para determinar visibilidad; reservas omite contador porque esta pantalla no carga sus datos. «Último acceso» usa `lastUsedAt` de la sesión actual si existe. «Segundo factor» solo aparece cuando la sesión expone `mfaRequirement` (Activado para `ACTIVE`, No activado para los otros estados presentes). No hay campo de creación de cuenta disponible.
+- Pruebas afectadas: `npm exec -- vitest run frontend/tests/f011-profile.test.jsx frontend/tests/f081/navigation.test.js frontend/tests/f082/identity-visibility.test.jsx frontend/tests/pharmacies/platform-navigation.test.jsx` — **4 archivos, 38/38 pruebas en verde** (un primer intento tuvo 2 fallos en aserciones que esperaban el menú anterior; se actualizaron y la siguiente ejecución pasó).
+- `npm run check` — **OK**, 415 archivos JS, TypeScript estricto y límites modulares correctos.
+- Build (`VITE_APP_MODE=bootstrap npm run build --workspace @farmafind/frontend`) — **OK**; JavaScript principal 621.86 kB (183.92 kB gzip), CSS 130.76 kB (27.79 kB gzip). Vite reporta el aviso informativo de chunk JS principal mayor a 500 kB.
+- `npm ci`: instaló 342 paquetes; npm informó una vulnerabilidad crítica en el árbol auditado. No se ejecutó `npm audit fix` ni se cambió el lockfile.
+- Sin Playwright, E2E ni inspección visual automatizada. Revisión humana de Andre en claro, oscuro y 375 px pendiente. CI/PR y copia de revisión pendientes.
+- Sin cambios en API, backend, `notifications/`, SQL, permisos, lógica de guardado, producción, DEMO o configuración local protegida. No se leyó `cuentas.local.json` ni se accedió a PostgreSQL/Redis de la copia.
+
 **Fecha**: `2026-12-12`  
 **Rama / Worktree**: `feat/037-rediseno-frontend` en `.cache/wt-037-rediseno-frontend` (desde `main` `71c9768`)  
 **Alcance ejecutado**: **Fase 1 (`T001`–`T009`, `T010` en PR pendiente de revisión visual de Andre)** — Sistema de diseño Arctic Cyan, arquitectura CSS única, componentes base y avanzados, wrapper `chart.js` v4, 11+1 ilustraciones SVG de formas farmacéuticas, navegación por rol (`D-04 = A`), menú lateral colapsable, tema claro/oscuro/sistema y estilo base de la burbuja FarmaIA.  
