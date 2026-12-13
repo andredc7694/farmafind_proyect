@@ -10,7 +10,7 @@ afterEach(cleanup);
 describe('semántica y controles accesibles F08', () => {
   it('conserva etiquetas en la solicitud de reserva y bloquea envío sin farmacia', () => {
     const { rerender } = render(<CreateReservation pharmacyId={null} onCreate={() => {}} busy={false} />);
-    expect(screen.getByLabelText('Identificador del medicamento')).toBeTruthy();
+    expect(screen.queryByLabelText('Identificador del medicamento')).toBeNull();
     expect(screen.getByLabelText('Cantidad')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Solicitar reserva' }).disabled).toBe(true);
     rerender(<CreateReservation pharmacyId="alfa" onCreate={() => {}} busy />);

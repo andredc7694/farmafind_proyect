@@ -476,9 +476,6 @@ main.page-stack h1 {
 .where-dialog .place-no-match + ul[role='listbox'] { top: calc(100% + 2.3rem); margin-top: 0; border-radius: 0 0 8px 8px; }
 
 /* Formularios, cuenta, reservas, panel farmacia y admin */
-.auth-forms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1rem; }
-.auth-forms form { align-content: start; padding: 1.4rem; border: 1px solid var(--line); background: var(--surface-soft); border-radius: var(--radius-md); }
-.auth-forms h3 { margin: 0 0 0.35rem; font-size: 1.18rem; }
 .pharmacy-choices { list-style: none; padding: 0 !important; display: flex; flex-wrap: wrap; gap: 0.65rem; }
 .reservation-queue { list-style: none; padding: 0 !important; display: grid; gap: 0.75rem; }
 .reservation-actions, .card-actions, .action-row, .proposal-bulk-bar, .filter-bar, .review-filter { display: flex; flex-wrap: wrap; gap: 0.55rem; align-items: center; }
@@ -510,8 +507,7 @@ main.page-stack h1 {
   border-color: var(--primary);
   font-weight: 700;
 }
-.profile-cards, .application-list, .session-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.9rem; }
-.session-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.7rem 0.9rem; background: var(--surface-soft); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.application-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.9rem; }
 .profile-link { padding: 0.85rem 1rem; background: var(--cyan-tint); border-radius: var(--radius-sm); }
 .page-stack button.saved-button:disabled { color: var(--jade-dark); background: var(--jade-tint); border-color: var(--jade-dark); opacity: 1; cursor: default; }
 .review-layout { display: grid; gap: 1.2rem; align-items: start; }
@@ -704,7 +700,7 @@ main.page-stack h1 {
   .hero { padding: 3.2rem 20px; }
   .section-heading { display: block; }
   .section-heading > p { margin-top: 0.75rem; }
-  .pathway-grid, .auth-forms, .decision-action, .state-legend dl { grid-template-columns: 1fr; }
+  .pathway-grid, .decision-action, .state-legend dl { grid-template-columns: 1fr; }
   .pathway-card { min-height: 0; }
   .trust-band { flex-direction: column; align-items: flex-start; }
   .trust-band .button { margin-left: 0; }
@@ -934,7 +930,6 @@ main.page-stack h1 {
 }
 .profile-link svg { flex: none; color: var(--primary); }
 .profile-link-arrow { margin-left: auto; }
-.auth-forgot { margin: 0.35rem 0 0; }
 .mfa-enroll-body { display: grid; gap: 0.85rem; justify-items: start; margin-top: 0.75rem; }
 .mfa-qr-safe {
   background: #ffffff !important;
@@ -984,7 +979,7 @@ main.page-stack h1 {
 }
 .reservation-level-box { display: grid; gap: 0.65rem; }
 .reservation-level-pills { display: flex; flex-wrap: wrap; gap: 0.45rem; }
-.bootstrap .reservation-level-pills button[aria-pressed="true"] {
+.reservation-level-pills button[aria-pressed="true"] {
   color: var(--cyan-ink);
   background: var(--cyan-tint);
   border-color: var(--primary);
@@ -1190,4 +1185,102 @@ main.page-stack h1 {
 }
 @media (max-width: 700px) {
   .panel-charts-grid { grid-template-columns: 1fr; }
+}
+
+/* Acceso, perfil y reservas de la cuenta. */
+main.page-stack.access-page,
+main.page-stack.profile-page,
+main.page-stack.reservations-page {
+  width: min(1240px, calc(100% - 40px));
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.access-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: stretch;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+}
+.access-brand, .access-panel { min-width: 0; padding: clamp(1.25rem, 4vw, 3.5rem); }
+.access-brand {
+  align-content: center;
+  background: var(--gradient-hero);
+  color: var(--on-hero);
+}
+.access-brand-name, .access-benefits li { display: flex; align-items: center; gap: 0.75rem; }
+.access-brand-name { font-weight: 750; font-size: var(--text-lg); }
+.access-brand h2 { margin: 1.35rem 0; max-width: 15ch; color: inherit; font-size: var(--text-2xl); line-height: 1.12; }
+.access-benefits { list-style: none; padding: 0; margin: 1.6rem 0 0; display: grid; gap: 1.05rem; }
+.access-benefits svg { flex: none; }
+.access-panel { align-content: center; }
+.access-panel .account-panel { padding: 0; border: 0; box-shadow: none; }
+.access-panel .stacked-form { margin: 1.4rem 0 0; }
+.access-panel form > button[type="submit"] { justify-self: stretch; }
+.access-panel .ff-tabs .ff-tab { color: var(--ink-muted); background: transparent; }
+.access-panel .ff-tabs .ff-tab[aria-selected="true"] { color: var(--primary); border-bottom-color: var(--primary); }
+.access-password-label { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem 0.8rem; flex-wrap: wrap; }
+.access-page .link-button { min-height: 44px; padding: 0; background: transparent; color: var(--primary); text-align: left; }
+.access-page .link-button:hover:not(:disabled) { background: transparent; color: var(--primary-hover); }
+.access-register-link { font-size: var(--text-sm); }
+.mfa-code-entry { position: relative; width: min(100%, 21rem); }
+.mfa-code-entry > input { position: absolute; inset: 0; height: 100%; opacity: 0; z-index: 1; }
+.mfa-code-cells { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(0.25rem, 1vw, 0.55rem); }
+.mfa-code-cells span {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+.mfa-code-entry:focus-within span[data-active="true"] { outline: 2px solid var(--focus); outline-offset: 1px; }
+.mfa-code-entry input[aria-invalid="true"] + .mfa-code-cells span { border-color: var(--danger); }
+.profile-layout { display: grid; grid-template-columns: minmax(12rem, 1fr) minmax(0, 3fr); align-items: start; gap: 1.25rem; }
+.profile-summary { display: grid; gap: 0.75rem; justify-items: start; overflow-wrap: anywhere; }
+.profile-summary h2, .profile-summary p { margin: 0; }
+.profile-initials {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--cyan-tint);
+  color: var(--cyan-ink);
+  font-size: var(--text-xl);
+  font-weight: 750;
+}
+.profile-roles { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.profile-content { min-width: 0; }
+.profile-content > .ff-tabs { margin-bottom: 1rem; }
+.profile-tab-stack { display: grid; gap: 1rem; }
+.profile-tab-stack[hidden] { display: none; }
+.profile-content form.profile-form { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.profile-form .form-field { min-width: 0; }
+.profile-form .profile-save-bar, .profile-form .profile-live-region, .profile-form > .notice-error { grid-column: 1 / -1; }
+.profile-save-bar { margin-block-start: 0.5rem; }
+.reservations-shell > .page-intro { margin: 0; }
+.reservations-page .create-reservation-card { padding: clamp(1rem, 3vw, 1.75rem); margin: 0; }
+.reservation-offer-banner p { margin: 0.3rem 0 0; }
+.identity-shell, .profile-page, .reservations-page, .pharmacy-application-page { font-size: var(--text-base); }
+:where(.identity-shell, .profile-page, .reservations-page, .pharmacy-application-page) :is(label, button, .field-hint, .card-hint, .notice-error) { font-size: max(var(--text-xs), 14px); }
+:where(.identity-shell, .profile-page, .reservations-page, .pharmacy-application-page) :is(input, textarea, select)[aria-invalid="true"] { border-color: var(--danger); }
+@media (max-width: 767px) {
+  main.page-stack.access-page, main.page-stack.profile-page, main.page-stack.reservations-page { width: calc(100% - 24px); }
+  .access-layout, .profile-layout, .profile-content form.profile-form { grid-template-columns: minmax(0, 1fr); }
+  .access-brand h2 { margin: 0.65rem 0 0; max-width: 24ch; font-size: var(--text-xl); }
+  .access-benefits { display: none; }
+  .profile-summary { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+  .profile-initials { grid-row: span 3; }
+  .profile-summary > .ff-badge, .profile-summary > .profile-roles { grid-column: 2; }
+  .profile-content > .ff-tabs { gap: 0.15rem; }
+  .profile-content > .ff-tabs .ff-tab { padding-inline: 0.58rem; }
+  .profile-content > .ff-tabs .ff-tab svg { display: none; }
 }

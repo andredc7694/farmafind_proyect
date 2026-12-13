@@ -79,6 +79,16 @@
 
 ---
 
+## Corrección de Fases 2 y 3 · indicada por Andre el 2026-12-12
+
+- [x] T049 [US4] Filtrar los últimos movimientos del detalle lateral por identificador de medicamento o inventario y probar dos presentaciones homónimas.
+- [x] T050 [US3] Ajustar Acceso a la maqueta aprobada y adaptar la verificación en dos pasos con seis casillas.
+- [x] T051 [US3] Reorganizar Mi perfil con identidad, roles disponibles, pestañas, barra de guardado y tabla de sesiones con confirmaciones.
+- [x] T052 [US3] Mostrar Mis reservas para todas las cuentas, crear solo desde una oferta y enlazar la operación al panel cuando corresponda.
+- [x] T053 [US2] Homogeneizar formularios públicos y de cuenta con la base visual de la Fase 4.
+- [x] T054 [US2] Revisar las correcciones con Andre en claro, oscuro y celular tras las pruebas afectadas y el CI del PR, en la copia local aislada. Aprobado por Andre el 2026-12-12.
+
+---
 ## FASE 5 — Panel de administración (PR #5 · `US5`)
 
 **Goal**: Aislar las 5 vistas administrativas bajo su propio menú lateral colapsable, integrar los gráficos `G-08` y `G-09` (con aislamiento estricto sin precios ni stock), eliminar textos «TEST/ficticio» y proteger todas las acciones destructivas en rojo con confirmación modal.  
@@ -114,4 +124,4 @@
 - **Bloqueo inicial**: `T001` requiere aprobación expresa de Andre sobre la Etapa `037a` y decisiones `D-01`–`D-05`.
 - **Orden secuencial entre fases (1 PR por fase)**: `Fase 1 (T001–T010)` → `Fase 2 (T011–T018)` → `Fase 3 (T019–T025)` → `Fase 4 (T026–T034)` → `Fase 5 (T035–T041)` → `Fase 6 (T042–T048)`.
 - **Paralelismo interno**: Dentro de cada fase, las tareas marcadas `[P]` tocan archivos independientes y pueden desarrollarse en paralelo una vez completado el prerequisito de fase.
-- **Total de tareas**: **48 tareas** (`10` en Fase 1, `8` en Fase 2, `7` en Fase 3, `9` en Fase 4, `7` en Fase 5, `7` en Fase 6).
+- **Total de tareas**: **54 tareas** (`10` en Fase 1, `8` en Fase 2, `7` en Fase 3, `9` en Fase 4, `7` en Fase 5, `7` en Fase 6 y `6` de corrección).

@@ -63,6 +63,7 @@
   --gradient-primary: linear-gradient(135deg, #0369a1 0%, #0284c7 100%);
   --gradient-primary-hover: linear-gradient(135deg, #02527e 0%, #0369a1 100%);
   --gradient-brand: linear-gradient(135deg, #0369a1 0%, #1f8c75 100%);
+  --on-hero: #ffffff;
   --gradient-hero: radial-gradient(60% 55% at 86% 16%, rgba(56, 189, 248, 0.24), transparent 70%),
     radial-gradient(45% 50% at 12% 90%, rgba(31, 140, 117, 0.22), transparent 68%),
     linear-gradient(132deg, #0b3556 0%, #0369a1 56%, #146e5b 100%);
@@ -156,6 +157,7 @@
   --gradient-primary: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 100%);
   --gradient-primary-hover: linear-gradient(135deg, #7dd3fc 0%, #38bdf8 100%);
   --gradient-brand: linear-gradient(135deg, #38bdf8 0%, #34d399 100%);
+  --on-hero: #ffffff;
   --gradient-hero: radial-gradient(60% 55% at 86% 16%, rgba(56, 189, 248, 0.16), transparent 70%),
     radial-gradient(45% 50% at 12% 90%, rgba(52, 211, 153, 0.14), transparent 68%),
     linear-gradient(135deg, #0b1829 0%, #102a45 58%, #113537 100%);
@@ -225,6 +227,7 @@
     --gradient-primary: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 100%);
     --gradient-primary-hover: linear-gradient(135deg, #7dd3fc 0%, #38bdf8 100%);
     --gradient-brand: linear-gradient(135deg, #38bdf8 0%, #34d399 100%);
+    --on-hero: #ffffff;
     --gradient-hero: radial-gradient(60% 55% at 86% 16%, rgba(56, 189, 248, 0.16), transparent 70%),
       radial-gradient(45% 50% at 12% 90%, rgba(52, 211, 153, 0.14), transparent 68%),
       linear-gradient(135deg, #0b1829 0%, #102a45 58%, #113537 100%);

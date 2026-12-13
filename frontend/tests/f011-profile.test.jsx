@@ -43,12 +43,11 @@ describe('F01.1 US5: cliente HTTP del perfil', () => {
 });
 
 describe('F01.1 US5: pantalla «Mi perfil»', () => {
-  it('F08.2: cinco tarjetas, sin selector de tema; «Guardar datos» envía solo datos propios y nunca el tema', async () => {
+  it('Spec 037: cuatro pestañas, sin selector de tema; «Guardar datos» envía solo datos propios y nunca el tema', async () => {
     const api = makeApi();
     render(<Profile api={api} />);
     expect((await screen.findByLabelText('Nombre')).value).toBe('Ana');
-    expect(screen.getAllByRole('heading', { level: 2 }).map(item => item.textContent))
-      .toEqual(['Datos personales', 'Correo', 'Contraseña', 'Mis sesiones', 'Avisos']);
+    expect(screen.getAllByRole('tab').map(item => item.textContent)).toEqual(['Datos', 'Seguridad', 'Sesiones', 'Avisos']);
     expect(screen.queryByLabelText('Tema')).toBeNull();
     expect(document.body.textContent).not.toMatch(/rol|permiso|membres/i);
     fireEvent.change(screen.getByLabelText('Teléfono (opcional)'), { target: { value: '+51 999 111 222' } });
@@ -71,7 +70,8 @@ describe('F01.1 US5: pantalla «Mi perfil»', () => {
   it('F08.2: los avisos se guardan en su tarjeta, con la casilla dentro de su etiqueta y sin enviar el tema', async () => {
     const api = makeApi();
     render(<Profile api={api} />);
-    const box = await screen.findByLabelText('Avisos de reservas');
+    fireEvent.click(await screen.findByRole('tab', { name: 'Avisos' }));
+    const box = screen.getByLabelText('Avisos de reservas');
     expect(box.closest('label').className).toContain('check-row');
     expect(box.closest('label').firstElementChild).toBe(box);
     fireEvent.click(box);
@@ -101,7 +101,8 @@ describe('F01.1 US5: pantalla «Mi perfil»', () => {
   it('un correo sin verificar ofrece pedir el código y verificarlo', async () => {
     const api = makeApi({ get: vi.fn().mockResolvedValueOnce(base).mockResolvedValue({ ...base, emailVerified: true }) });
     render(<Profile api={api} />);
-    fireEvent.click(await screen.findByText('Enviar código de verificación'));
+    fireEvent.click(await screen.findByRole('tab', { name: 'Seguridad' }));
+    fireEvent.click(screen.getByText('Enviar código de verificación'));
     await screen.findByText('Te enviamos un código de verificación.');
     fireEvent.change(screen.getByLabelText('Código recibido'), { target: { value: ' ABC123 ' } });
     fireEvent.submit(screen.getByText('Verificar').closest('form'));
@@ -112,7 +113,8 @@ describe('F01.1 US5: pantalla «Mi perfil»', () => {
   it('el cambio de correo no confirma si existe otra cuenta y limpia los campos sensibles', async () => {
     const api = makeApi();
     render(<Profile api={api} />);
-    fireEvent.change(await screen.findByLabelText('Correo nuevo'), { target: { value: ' nuevo@example.test ' } });
+    fireEvent.click(await screen.findByRole('tab', { name: 'Seguridad' }));
+    fireEvent.change(screen.getByLabelText('Correo nuevo'), { target: { value: ' nuevo@example.test ' } });
     fireEvent.change(screen.getByLabelText('Tu contraseña actual'), { target: { value: 'clave-actual-123' } });
     fireEvent.submit(screen.getByText('Pedir cambio de correo').closest('form'));
     await screen.findByText(/Si el correo está disponible/);
@@ -129,7 +131,7 @@ describe('F01.1 US5: pantalla «Mi perfil»', () => {
       fireEvent.change(screen.getByLabelText('Repite la contraseña nueva'), { target: { value: repeat } });
       fireEvent.submit(screen.getByText('Cambiar contraseña', { selector: 'button' }).closest('form'));
     };
-    await screen.findByLabelText('Contraseña actual');
+    fireEvent.click(await screen.findByRole('tab', { name: 'Seguridad' }));
     fill('actual-123456', 'corta', 'corta');
     expect(screen.getByRole('alert').textContent).toContain('al menos 12');
     fill('actual-123456', 'clave-nueva-123456', 'otra-clave-nueva-1');
@@ -145,11 +147,13 @@ describe('F01.1 US5: pantalla «Mi perfil»', () => {
   it('lista las sesiones propias y permite cerrar una o las demás, sin botón para la actual', async () => {
     const api = makeApi({ listSessions: vi.fn().mockResolvedValueOnce(sessions).mockResolvedValue([sessions[0]]) });
     render(<Profile api={api} />);
-    await screen.findByText('Mis sesiones');
-    const items = within(screen.getByText('Mis sesiones').closest('section')).getAllByRole('listitem');
+    fireEvent.click(await screen.findByRole('tab', { name: 'Sesiones' }));
+    const items = within(screen.getByRole('table').querySelector('tbody')).getAllByRole('row');
     expect(items).toHaveLength(2);
     expect(within(items[0]).queryByText('Cerrar')).toBeNull();
-    fireEvent.click(within(items[1]).getByText('Cerrar'));
+    fireEvent.click(within(items[1]).getByRole('button', { name: 'Cerrar' }));
+    expect(api.revokeSession).not.toHaveBeenCalled();
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Sí, cerrar' }));
     await waitFor(() => expect(api.revokeSession).toHaveBeenCalledWith('s2'));
     await waitFor(() => expect(screen.queryByText('Cerrar las demás sesiones')).toBeNull());
   });

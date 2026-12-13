@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Check, Copy, ExternalLink, ShieldCheck } from 'lucide-react';
 import QRCode from 'qrcode';
 import { StatusBadge } from '../design/StatusBadge.jsx';
@@ -22,6 +22,7 @@ export function buildQrSvgData(value) {
 }
 
 function CodeForm({ label, button, busy, onSubmit }) {
+  const inputId = useId();
   const [code, setCode] = useState('');
   const [problem, setProblem] = useState(null);
   function submit(event) {
@@ -33,18 +34,26 @@ function CodeForm({ label, button, busy, onSubmit }) {
   }
   return (
     <form onSubmit={submit}>
-      <label htmlFor="mfa-code">{label}</label>
-      <input
-        id="mfa-code"
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        value={code}
-        maxLength={6}
-        placeholder="000000"
-        onChange={event => setCode(event.target.value)}
-        required
-      />
-      {problem && <p className="notice-error" role="alert">{problem}</p>}
+      <label htmlFor={inputId}>{label}</label>
+      <div className="mfa-code-entry">
+        <input
+          id={inputId}
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          value={code}
+          maxLength={6}
+          aria-invalid={Boolean(problem)}
+          aria-describedby={problem ? inputId + "-error" : undefined}
+          onChange={event => setCode(event.target.value)}
+          required
+        />
+        <div className="mfa-code-cells" aria-hidden="true">
+          {Array.from({ length: 6 }, (_, index) => (
+            <span key={index} data-active={index === Math.min(code.length, 5)}>{code[index]}</span>
+          ))}
+        </div>
+      </div>
+      {problem && <p id={inputId + "-error"} className="notice-error" role="alert">{problem}</p>}
       <button type="submit" disabled={busy}>{button}</button>
     </form>
   );

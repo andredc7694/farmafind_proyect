@@ -8,6 +8,7 @@ import { createPlatformLocationClient } from '../geolocation/my-pharmacy-clients
 import { createCatalogProposalsClient } from '../inventory/catalog-proposals-client.js';
 
 const defaultSession = createSessionClient();
+const roleLabels = { DUENO: 'Dueño de farmacia', ADMINISTRADOR: 'Administrador de farmacia', TRABAJADOR: 'Trabajador de farmacia' };
 
 /**
  * ¿Es revisor DE LA PLATAFORMA? Mismas comprobaciones que «Revisar solicitudes», «Revisar ubicaciones»
@@ -33,6 +34,7 @@ export async function isPlatformReviewer({
  * F071-FR-009 / F08.2 / Spec 037 (Fase 3 · T021): «Mi perfil» único con esqueletos y tarjeta 2FA para revisores.
  */
 export function ProfilePage({ sessionClient = defaultSession, reviewerCheck = isPlatformReviewer }) {
+  const [pharmacyRoles, setPharmacyRoles] = useState([]);
   const [state, setState] = useState('loading');
   const [reviewer, setReviewer] = useState(false);
   const [mfaRequirement, setMfaRequirement] = useState(null);
@@ -44,6 +46,11 @@ export function ProfilePage({ sessionClient = defaultSession, reviewerCheck = is
       const ready = Boolean(value && !value.restriction);
       setState(ready ? 'ready' : 'anonymous');
       setMfaRequirement(value?.mfaRequirement ?? null);
+      if (ready && sessionClient.memberships) {
+        sessionClient.memberships().then(memberships => {
+          if (current) setPharmacyRoles([...new Set(memberships.map(item => roleLabels[item.roleCode]).filter(Boolean))]);
+        }).catch(() => {});
+      }
       if (ready && value?.mfaRequirement) {
         setReviewer(true);
       } else if (ready) {
@@ -74,16 +81,21 @@ export function ProfilePage({ sessionClient = defaultSession, reviewerCheck = is
           </div>
         </section>
       )}
-      {state === 'ready' && <Profile onSessionClosed={() => window.location.assign('/identity')} />}
-      {state === 'ready' && reviewer && (
-        <MfaEnroll
-          mode="enroll"
-          api={sessionClient}
-          alreadyActive={mfaRequirement === 'ACTIVE'}
-          onDone={() => {
-            setMfaRequirement('ACTIVE');
-            window.dispatchEvent(new Event('farmafind:session-changed'));
-          }}
+      {state === 'ready' && (
+        <Profile
+          roles={reviewer ? [...pharmacyRoles, 'Rol de plataforma'] : pharmacyRoles}
+          onSessionClosed={() => window.location.assign('/identity')}
+          security={reviewer && (
+            <MfaEnroll
+              mode="enroll"
+              api={sessionClient}
+              alreadyActive={mfaRequirement === 'ACTIVE'}
+              onDone={() => {
+                setMfaRequirement('ACTIVE');
+                window.dispatchEvent(new Event('farmafind:session-changed'));
+              }}
+            />
+          )}
         />
       )}
     </main>

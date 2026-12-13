@@ -5,13 +5,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 
 const api = vi.hoisted(() => ({
-  session: vi.fn(), memberships: vi.fn(), selectPharmacy: vi.fn(), logout: vi.fn(), verifyMfa: vi.fn(), enrollMfa: vi.fn(),
+  session: vi.fn(), memberships: vi.fn().mockResolvedValue([]), selectPharmacy: vi.fn(), logout: vi.fn(), verifyMfa: vi.fn(), enrollMfa: vi.fn(),
 }));
 vi.mock('../../src/identity/session-client.js', () => ({ createSessionClient: () => api }));
 vi.mock('../../src/identity/MyInvitations.jsx', () => ({ MyInvitations: () => null }));
 vi.mock('../../src/identity/MembershipAdmin.jsx', () => ({ MembershipAdmin: () => null }));
 vi.mock('../../src/identity/StaffAdmin.jsx', () => ({ StaffAdmin: () => null }));
-vi.mock('../../src/identity/Profile.jsx', () => ({ Profile: () => <div data-testid="profile" /> }));
+vi.mock('../../src/identity/Profile.jsx', () => ({ Profile: ({ security }) => <div data-testid="profile">{security}</div> }));
 
 import { IdentityApp } from '../../src/identity/IdentityApp.jsx';
 import { ProfilePage, isPlatformReviewer } from '../../src/identity/ProfilePage.jsx';

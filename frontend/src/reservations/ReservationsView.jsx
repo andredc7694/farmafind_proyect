@@ -1,55 +1,63 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { ShoppingBag } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { createSessionClient } from '../identity/session-client.js';
+import { SkeletonCard } from '../design/Skeleton.jsx';
 import { createReservationsClient } from './reservations-client.js';
-import { CreateReservation } from './CreateReservation.jsx';
+import { CreateReservation, RESERVATION_OFFER_ID } from './CreateReservation.jsx';
 import { OwnReservations } from './OwnReservations.jsx';
-import { PharmacyReservations } from './PharmacyReservations.jsx';
 
-/**
- * F04 / Spec 037 (Fase 3 · T023): vista unificada de reservas del cliente con creación fraccionada
- * y listado propio con confirmación destructiva al cancelar.
- */
-export function ReservationsView({ pharmacyId, capabilities = null }) {
+const identity = createSessionClient();
+
+export function ReservationsView({ capabilities = null }) {
   const client = useMemo(() => createReservationsClient(), []);
-  const [items, setItems] = useState([]);
+  const [items, setItems] = useState(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [hasPharmacyReservations, setHasPharmacyReservations] = useState(false);
   const params = new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search);
-  const offerPharmacyId = params.get('pharmacyId') || '';
-  const offerMedicationId = params.get('medicationId') || '';
-  const targetPharmacyId = offerPharmacyId || pharmacyId;
+  const pharmacyId = params.get('pharmacyId');
+  const medicationId = params.get('medicationId');
+  const hasOffer = RESERVATION_OFFER_ID.test(pharmacyId) && RESERVATION_OFFER_ID.test(medicationId);
+  const loadOfferOptions = useCallback((pharmacy, medication) => client.offerOptions(pharmacy, medication), [client]);
 
-  async function reload() { setItems(await client.own()); }
-  useEffect(() => { void reload().catch(() => setMessage('No se pudieron consultar las reservas.')); }, []);
+  useEffect(() => {
+    let active = true;
+    client.own().then(result => { if (active) setItems(result); })
+      .catch(() => { if (active) setMessage('No se pudieron consultar las reservas.'); });
+    identity.memberships().then(memberships => {
+      if (active) setHasPharmacyReservations(memberships.some(item => item.delegationCodes?.includes('reservation.read')));
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [client]);
 
   async function action(work) {
     setBusy(true); setMessage('');
-    try { await work(); await reload(); }
+    try { await work(); setItems(await client.own()); }
     catch { setMessage('No se pudo completar la operación. Comprueba tu sesión y el estado de la reserva.'); }
     finally { setBusy(false); }
   }
 
   return (
     <section className="reservations-shell" aria-labelledby="reservations-title">
-      <div className="section-title-row">
-        <ShoppingBag size={22} strokeWidth={2} aria-hidden="true" />
-        <h2 id="reservations-title">Reservas</h2>
-      </div>
+      <header className="page-intro">
+        <h1 id="reservations-title">{hasOffer ? 'Solicitar reserva' : 'Mis reservas'}</h1>
+      </header>
       {message && <p className="notice-error" role="alert">{message}</p>}
-      {!pharmacyId && (
-        <p className="notice">
-          Para solicitar una reserva, elige una oferta en <a href="/search">la búsqueda pública</a>. Tus reservas propias se muestran aquí aunque no pertenezcas a una farmacia.
-        </p>
+      {hasOffer && (
+        <CreateReservation
+          pharmacyId={pharmacyId}
+          medicationId={medicationId}
+          busy={busy}
+          loadOfferOptions={loadOfferOptions}
+          onCreate={(productId, quantity, preference, saleLevel) => action(() => client.create(pharmacyId, productId, quantity, preference, saleLevel))}
+        />
       )}
-      <CreateReservation
-        pharmacyId={targetPharmacyId}
-        medicationId={offerMedicationId}
-        busy={busy}
-        loadOfferOptions={(pId, mId) => client.offerOptions(pId, mId)}
-        onCreate={(medicationId, quantity, preference, saleLevel) => action(() => client.create(targetPharmacyId, medicationId, quantity, preference, saleLevel))}
-      />
-      <OwnReservations items={items} busy={busy} onCancel={id => action(() => client.cancel(id))} />
-      {pharmacyId && <PharmacyReservations client={client} pharmacyId={pharmacyId} capabilities={capabilities} />}
+      {items ? <OwnReservations items={items} busy={busy} showHeading={hasOffer} onCancel={id => action(() => client.cancel(id))} />
+        : !message && <><SkeletonCard lines={3} /><p role="status" className="visually-hidden">Cargando reservas…</p></>}
+      {(hasPharmacyReservations || capabilities?.includes('reservation.read')) && (
+        <div className="card-actions">
+          <a className="button-link secondary-button" href="/farmacias/panel?seccion=reservas">Gestionar reservas de mi farmacia</a>
+        </div>
+      )}
     </section>
   );
 }

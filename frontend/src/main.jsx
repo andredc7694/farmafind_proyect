@@ -32,7 +32,7 @@ const view = window.location.pathname === '/bootstrap' ? <Bootstrap />
   : window.location.pathname === '/identity' ? <IdentityApp />
   : window.location.pathname === '/mi-perfil' ? <ProfilePage />
   : window.location.pathname === '/search' ? <PublicSearch />
-  : window.location.pathname === '/reservations' ? <ReservationsView />
+  : window.location.pathname === '/reservations' ? <main className="page-stack reservations-page"><ReservationsView /></main>
   : window.location.pathname === '/assistant' ? <AssistantView />
   : window.location.pathname === '/assistant/conversation' ? <ConversationView />
   : window.location.pathname === '/farmacias/solicitar' ? <PharmacyApplication />
