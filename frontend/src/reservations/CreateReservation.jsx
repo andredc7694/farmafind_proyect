@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { PackageCheck } from 'lucide-react';
 import { buildPreference, preferenceChoices } from './preference.js';
-import { capitalizeLabel, formatSaleOption, formatSoles, formatUnitRefPrice } from '../shared/fractional-format.js';
+import { capitalizeLabel, formatSoles, formatUnitRefPrice } from '../shared/fractional-format.js';
 import { DosageFormIllustration } from '../design/illustrations/DosageFormIllustration.jsx';
 
 export const RESERVATION_OFFER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -16,9 +16,10 @@ export function CreateReservation({
   onCreate,
   loadOfferOptions,
   busy,
+  initialSaleLevel = null,
 }) {
   const [quantity, setQuantity] = useState('1');
-  const [saleLevel, setSaleLevel] = useState('ENVASE');
+  const [saleLevel, setSaleLevel] = useState(['ENVASE', 'FRACCION', 'UNIDAD'].includes(initialSaleLevel) ? initialSaleLevel : 'ENVASE');
   const [offerInfo, setOfferInfo] = useState(null);
   const [optionsError, setOptionsError] = useState('');
   const [kind, setKind] = useState('none');
@@ -99,13 +100,8 @@ export function CreateReservation({
 
       {saleOptions && (
         <div className="reservation-level-box">
-          <label htmlFor="reservation-sale-level">Presentación o nivel de venta</label>
-          <select id="reservation-sale-level" value={selectedOption?.nivel ?? saleLevel} onChange={e => setSaleLevel(e.target.value)}>
-            {saleOptions.map(opt => (
-              <option key={opt.nivel} value={opt.nivel}>{formatSaleOption(opt)}</option>
-            ))}
-          </select>
-          <div className="reservation-level-pills" role="group" aria-label="Elegir presentación rápida">
+          <span id="reservation-sale-label">Presentación o nivel de venta</span>
+          <div className="reservation-level-pills" role="group" aria-labelledby="reservation-sale-label">
             {saleOptions.map(opt => (
               <button
                 type="button"

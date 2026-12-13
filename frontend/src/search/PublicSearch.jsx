@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
-import { BarChart3, List, Map, MapPin, SlidersHorizontal } from 'lucide-react';
+import { ArrowRight, BarChart3, ChevronDown, Filter, List, Map, MapPin, SlidersHorizontal, Store } from 'lucide-react';
 import { createPublicSearchClient } from './search-client.js';
 import { EmptyState } from '../design/Primitives.jsx';
 import { SkeletonCard } from '../design/Skeleton.jsx';
@@ -378,7 +378,7 @@ export function PublicSearch({ client = createPublicSearchClient(), geoClient, l
                 {visibleOffers.length === 0 && <li>No hay resultados de esta página que coincidan con los filtros.</li>}
               </ul>
               <div className="results-map-column">
-                  <div className="surface-card search-map-intro"><h2>Explorar farmacias</h2><p>Consulta las farmacias de estos resultados en el mapa.</p><button type="button" onClick={() => setView('mapa')}>Explorar mapa</button></div>
+                  <div className="surface-card search-map-intro search-map-compact"><Store aria-hidden="true" /><div><h2>Explorar farmacias</h2><p>Horarios y cómo llegar.</p></div><button type="button" aria-label="Explorar mapa" onClick={() => setView('mapa')}><ArrowRight aria-hidden="true" /></button></div>
                   <ResultsMap
                     offers={visibleOffers.map(item => item.offer)}
                     hours={hours}
@@ -388,8 +388,8 @@ export function PublicSearch({ client = createPublicSearchClient(), geoClient, l
                     userPoint={location}
                     {...(loadLeaflet ? { loadLeaflet } : {})}
                   />
-                  <p className="search-map-footer">{mappablePharmacies(visibleOffers.map(item => item.offer)).length} farmacias en los resultados · <button type="button" className="link-button" onClick={() => setView('mapa')}>Ver mapa</button></p>
-                  {(availableForms.length > 0 || unitPrices.length > 0 || hasHours) && <details className="surface-card search-local-filters" open><summary>Filtros de búsqueda</summary>
+                  {mappablePharmacies(visibleOffers.map(item => item.offer)).length > 0 && <p className="search-map-footer">{mappablePharmacies(visibleOffers.map(item => item.offer)).length} farmacias en los resultados · <button type="button" className="link-button" onClick={() => setView('mapa')}>Ver mapa</button></p>}
+                  {(availableForms.length > 0 || unitPrices.length > 0 || hasHours) && <details className="surface-card search-local-filters" open><summary><Filter size={18} aria-hidden="true" />Filtros de búsqueda<ChevronDown size={18} aria-hidden="true" /></summary>
                     <p>Aplican solo a los resultados mostrados de esta página.</p>
                     {availableForms.length > 0 && <fieldset><legend>Presentación</legend><div className="home-popular"><button type="button" aria-pressed={!formFilter} onClick={() => setFormFilter('')}>Todas</button>{availableForms.map(form => <button type="button" key={form} aria-pressed={formFilter === form} onClick={() => setFormFilter(form)}>{form[0].toUpperCase() + form.slice(1)}</button>)}</div></fieldset>}
                     {unitPrices.length > 0 && minPrice < maxPrice && <fieldset><legend>Rango de precio por unidad</legend>

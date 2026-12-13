@@ -31,6 +31,7 @@ describe('Spec 036c · T032 Búsqueda pública y FarmaIA con opciones reales y r
 
     expect(screen.getByText('Caja x100: S/ 20.00')).toBeTruthy();
     expect(screen.getByText('Blíster x10: S/ 2.00')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Blíster x10: S/ 2.00' }).getAttribute('href')).toContain('saleLevel=FRACCION');
     expect(screen.getByText('Equivale a S/ 0.20 c/u (referencia)')).toBeTruthy();
     expect(screen.queryByText(/Tableta:/i)).toBeNull();
   });

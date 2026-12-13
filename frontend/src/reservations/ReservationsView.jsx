@@ -46,6 +46,7 @@ export function ReservationsView({ capabilities = null }) {
         <CreateReservation
           pharmacyId={pharmacyId}
           medicationId={medicationId}
+          initialSaleLevel={params.get('saleLevel')}
           busy={busy}
           loadOfferOptions={loadOfferOptions}
           onCreate={(productId, quantity, preference, saleLevel) => action(() => client.create(pharmacyId, productId, quantity, preference, saleLevel))}

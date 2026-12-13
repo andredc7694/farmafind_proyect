@@ -102,10 +102,10 @@ describe('Spec 037 Fase 3 · Cuenta, seguridad y reservas (T019–T024)', () => 
     const { container } = render(
       <CreateReservation pharmacyId={PH_ID} medicationId={MED_ID} loadOfferOptions={loadOfferOptions} onCreate={() => {}} busy={false} />,
     );
-    await screen.findByLabelText(/Presentación o nivel de venta/i);
+    await screen.findByRole('group', { name: /Presentación o nivel de venta/i });
     expect(container.querySelector('[data-dosage-kind="tablet"]')).toBeTruthy();
-    const pills = screen.getByRole('group', { name: 'Elegir presentación rápida' });
+    const pills = screen.getByRole('group', { name: /Presentación o nivel de venta/i });
     fireEvent.click(within(pills).getByRole('button', { name: /Blíster/ }));
-    expect(screen.getByLabelText(/Presentación o nivel de venta/i).value).toBe('FRACCION');
+    expect(within(pills).getByRole('button', { name: /Blíster/ }).getAttribute('aria-pressed')).toBe('true');
   });
 });

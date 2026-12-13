@@ -1,5 +1,5 @@
 ﻿import React, { useEffect, useState } from 'react';
-import { ArrowRight, MapPin, MessageSquare, Search, Store, CalendarDays } from 'lucide-react';
+import { ArrowRight, MapPin, MessageSquare, Search, Store, CalendarDays, Scale, ShoppingBag } from 'lucide-react';
 import { OPEN_CHAT_EVENT } from '../assistant/ChatBubble.jsx';
 import { HeroIllustration } from '../design/illustrations/BrandIllustrations.jsx';
 import { WhereDialog } from '../search/WhereDialog.jsx';
@@ -66,18 +66,18 @@ export function Home() {
     </div></section>
     {choosing && <WhereDialog onCancel={() => setChoosing(false)} onChoose={next => { setLocation(next); setChoosing(false); }} />}
     <nav className="section-width home-quick" aria-label="Accesos rápidos">
-      <a href="/search"><span className="home-quick-icon"><Search aria-hidden="true" /></span>Buscar medicamentos<ArrowRight aria-hidden="true" /></a>
-      <a href="/search?vista=mapa"><span className="home-quick-icon"><MapPin aria-hidden="true" /></span>Explorar farmacias<ArrowRight aria-hidden="true" /></a>
-      <button type="button" onClick={openChat}><span className="home-quick-icon"><MessageSquare aria-hidden="true" /></span>FarmaIA<ArrowRight aria-hidden="true" /></button>
-      <a href="/farmacias/solicitar"><span className="home-quick-icon"><Store aria-hidden="true" /></span>Registrar mi farmacia<ArrowRight aria-hidden="true" /></a>
+      <a href="/search"><span className="home-quick-icon"><Search aria-hidden="true" /></span><span>Buscar medicamentos<small>Compara precios por unidad</small></span><ArrowRight aria-hidden="true" /></a>
+      <a href="/search?vista=mapa"><span className="home-quick-icon"><MapPin aria-hidden="true" /></span><span>Explorar farmacias<small>Horarios y cómo llegar</small></span><ArrowRight aria-hidden="true" /></a>
+      <button type="button" onClick={openChat}><span className="home-quick-icon"><MessageSquare aria-hidden="true" /></span><span>FarmaIA<small>Orientación con fichas revisadas</small></span><ArrowRight aria-hidden="true" /></button>
+      <a href="/farmacias/solicitar"><span className="home-quick-icon"><Store aria-hidden="true" /></span><span>Registrar mi farmacia<small>Publica tu inventario</small></span><ArrowRight aria-hidden="true" /></a>
       {session && <a href="/reservations"><span className="home-quick-icon"><CalendarDays aria-hidden="true" /></span>Mis reservas<ArrowRight aria-hidden="true" /></a>}
     </nav>
-    <section className="section-width home-steps"><h2>Cómo funciona</h2><div className="home-step-grid">
-      <article><span className="home-step-number">1</span><div><strong>Busca</strong><p>Encuentra el medicamento que necesitas.</p></div></article>
-      <article><span className="home-step-number">2</span><div><strong>Compara</strong><p>Revisa precios referenciales y farmacias cercanas.</p></div></article>
-      <article><span className="home-step-number">3</span><div><strong>Reserva y recoge</strong><p>Solicita tu reserva y coordina el recojo con la farmacia.</p></div></article>
+    <section className="section-width home-steps"><p className="eyebrow">En tres pasos</p><h2>Cómo funciona</h2><p>Encuentra y reserva de manera sencilla.</p><div className="home-step-grid">
+      <article><span className="home-step-icon"><Search aria-hidden="true" /><b className="home-step-number">1</b></span><div><strong>Busca</strong><p>Encuentra el medicamento que necesitas.</p></div></article>
+      <article><span className="home-step-icon"><Scale aria-hidden="true" /><b className="home-step-number">2</b></span><div><strong>Compara</strong><p>Revisa precios referenciales y farmacias cercanas.</p></div></article>
+      <article><span className="home-step-icon"><ShoppingBag aria-hidden="true" /><b className="home-step-number">3</b></span><div><strong>Reserva y recoge</strong><p>Solicita tu reserva y coordina el recojo con la farmacia.</p></div></article>
     </div></section>
-    <section className="section-width home-nearby"><div className="section-heading"><h2>Farmacias cercanas</h2><a href="/search?vista=mapa">Explorar farmacias</a></div>
+    <section className="section-width home-nearby"><div className="section-heading"><h2>Farmacias cercanas</h2><a href="/search?vista=mapa">Explorar farmacias <ArrowRight size={16} aria-hidden="true" /></a></div>
       {locationError && <p role="alert">{locationError}</p>}
       <PharmacyExplorer location={location} onChooseLocation={() => setChoosing(true)} onQuickCity={setLocation} onUseLocation={useLocation} home />
     </section>

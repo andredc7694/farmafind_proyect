@@ -71,11 +71,11 @@ describe('F03.1 · tarjeta (T009)', () => {
     for (const text of ['Alfa', 'S/ 12.50', 'A 1.2 km aprox.', 'Abierto hasta 20:00', 'Jr. Alfa 1']) expect(screen.getByText(text)).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Reservar' }).getAttribute('href')).toBe('/reservations?pharmacyId=a&medicationId=m1');
     expect(screen.queryByText('Ubicación no verificada')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Ver en el mapa' })); expect(props.onSelect).toHaveBeenCalledWith('a');
+    fireEvent.click(screen.getByRole('button', { name: 'Ver farmacia' })); expect(props.onSelect).toHaveBeenCalledWith('a');
     cleanup();
     render(<ul><OfferCard offer={offer('d', 'Delta', 800, null)} {...props} days={undefined} /></ul>);
     expect(screen.getByText('Ubicación no verificada')).toBeTruthy(); expect(screen.getByText('Horario no publicado')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Ver en el mapa' })).toBeNull(); expect(screen.getByText('Jr. Delta 1')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Ver farmacia' })).toBeNull(); expect(screen.getByText('Jr. Delta 1')).toBeTruthy();
   });
 });
 
@@ -127,7 +127,7 @@ describe('F03.1 · página completa (T007, T008, T010)', () => {
     fireEvent.click(fake.log.markers[2].element); // Gamma desde el mapa → se resalta en la lista
     await waitFor(() => expect(document.querySelector('li.offer.is-selected h2').textContent).toBe('Gamma'));
     const betaCard = screen.getByRole('heading', { name: 'Beta' }).closest('li');
-    fireEvent.click(within(betaCard).getByRole('button', { name: 'Ver en el mapa' })); // desde la lista → se resalta en el mapa
+    fireEvent.click(within(betaCard).getByRole('button', { name: 'Ver farmacia' })); // desde la lista → se resalta en el mapa
     await waitFor(() => expect(fake.log.markers[1].element.classList.contains('is-selected')).toBe(true));
     expect(betaCard.getAttribute('aria-current')).toBe('true');
   });

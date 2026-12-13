@@ -9,8 +9,15 @@ import { PublicOpeningHours } from '../geolocation/OpeningHours.jsx';
 import { PharmacyDirections } from '../geolocation/PharmacyDirections.jsx';
 
 export const money = cents => `S/ ${(cents / 100).toFixed(2)}`;
-export const reservationHref = offer =>
-  `/reservations?pharmacyId=${encodeURIComponent(offer.farmacia.id)}&medicationId=${encodeURIComponent(offer.medicamento.id)}`;
+export const reservationHref = (offer, level) =>
+  `/reservations?pharmacyId=${encodeURIComponent(offer.farmacia.id)}&medicationId=${encodeURIComponent(offer.medicamento.id)}${level ? `&saleLevel=${encodeURIComponent(level)}` : ''}`;
+
+function updatedLabel(value, now = new Date()) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return 'Fecha de actualización no disponible';
+  const fmt = new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima', day: '2-digit', month: '2-digit' });
+  return fmt.format(date) === fmt.format(now) && date.getFullYear() === now.getFullYear() ? 'Actualizado hoy' : `Actualizado el ${fmt.format(date)}`;
+}
 
 /**
  * F03.1/F02.2/Spec 036c/Spec 037 (Fase 2 · T012): tarjeta de resultado con ilustración SVG
@@ -61,7 +68,7 @@ export function OfferCard({
           <ul className="offer-options-list" aria-label="Opciones de venta disponibles">
             {saleOptions.map(opt => (
               <li key={opt.nivel} className={`offer-option-item offer-option-item--${String(opt.nivel ?? '').toLowerCase()}`}>
-                {formatSaleOption(opt)}
+                <a href={reservationHref(offer, opt.nivel)}>{formatSaleOption(opt)}</a>
               </li>
             ))}
           </ul>
@@ -120,15 +127,15 @@ export function OfferCard({
         </p>
       )}
 
-      <p className="offer-meta">Disponible · revisado {new Date(offer.ultimaRevision).toLocaleString('es-PE')}</p>
+      <p className="offer-meta">{updatedLabel(offer.ultimaRevision, now)}</p>
 
       <div className="offer-actions">
-        <a className="button-link" href={reservationHref(offer)}>Reservar</a>
         {showMapButton && located && (
-          <button type="button" onClick={() => onSelect(offer.farmacia.id)} aria-pressed={selected}>
-            Ver en el mapa
+          <button type="button" className="ff-btn ff-btn--secondary" onClick={() => onSelect(offer.farmacia.id)} aria-pressed={selected}>
+            Ver farmacia
           </button>
         )}
+        <a className="ff-btn ff-btn--primary" href={reservationHref(offer)}>Reservar</a>
         <label className="compare-select">
           <input type="checkbox" checked={compared} disabled={compareDisabled} onChange={onCompare} />
           {' '}Comparar
