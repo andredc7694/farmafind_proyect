@@ -1,5 +1,30 @@
 # Estado del proyecto FarmaFind
 
+## Tanda pública A aprobada · 2026-12-13
+
+- Andre aprobó el PR #63 tras revisar la copia y autorizó su integración por merge commit.
+
+
+## Ajustes de niveles e Inicio · 2026-12-13
+
+- Andre revisó la copia y pidió selección local de niveles con mejor precio por unidad y reserva preseleccionada, además de centrar secciones y pasos de Inicio. Implementado en la rama del PR #63; pendiente de revisión humana en claro, oscuro y móvil.
+- Verificación real: 30/30 pruebas afectadas, prueba específica de selección de precio 2/2, `npm run check` y build correctos; sin revisión visual automática.
+
+## Ajustes de Inicio, búsqueda y reserva · 2026-12-13
+
+- Andre revisó Inicio y Búsqueda sin aprobarlos y solicitó ajustes de estilo, mapa, tarjetas y selección de niveles. Se actualizó la interfaz y el enlace con nivel de venta; revisión humana pendiente.
+- Verificación real: 36/36 pruebas afectadas, `npm run check` y build correctos; sin revisión visual automática. La Botica Fraccionada E2E carece de GEO_LOCATION_PROPOSE para su dueño; no se cambió su permiso ni se decidió la otra propuesta.
+
+## Inicio: correcciones solicitadas por Andre · 2026-12-13
+
+- Andre no aprobó la presentación de Inicio y solicitó alinear las secciones, corregir cabecera, controles, accesos, pasos, farmacias cercanas y pie. Implementado en la rama del PR #63; revisión visual humana pendiente en claro, oscuro y móvil.
+- Verificación: 25/25 pruebas afectadas, `npm run check` y build correctos. Sin revisión visual automática.
+
+## Corrección pública, tanda A · 2026-12-13
+
+- Rama `feat/037-publica-tanda-a`: contención de gráficos y ejes enteros para conteos; portada con búsqueda, accesos, pasos, mapa a petición, reservas propias y bloque para farmacias; búsqueda con más buscados, cabecera y resultados adaptables.
+- Verificación real: 59/59 pruebas afectadas, `npm run check` y build correctos. Sin revisión visual automática; pendiente CI y revisión de Andre.
+- El selector de ubicación de Inicio alimenta el mapa de portada; para la búsqueda se elige otra vez. Los filtros no existentes y las pestañas de modos independientes no se agregaron.
 ## Estabilidad RLS F05 aprobada · 2026-12-13
 
 - Andre aprobó el PR #64. La prueba usa la disponibilidad de PostgreSQL redondeada al milisegundo siguiente para evitar que el reloj simulado preceda al evento; se conservan las aserciones de recuperación y concurrencia.
