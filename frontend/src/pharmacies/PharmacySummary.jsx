@@ -159,6 +159,7 @@ export function PharmacySummary({ pharmacyId, capabilities = [], client = defaul
               type="bar"
               horizontal
               title="Reservas activas por estado"
+              integerAxis
               subtitle="Cola operativa actual de la farmacia"
               labels={reservationChart.labels}
               datasets={reservationChart.datasets}

@@ -1,10 +1,11 @@
-import React, { Suspense, lazy, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { BarChart3, List, Map, MapPin, SlidersHorizontal } from 'lucide-react';
 import { createPublicSearchClient } from './search-client.js';
 import { EmptyState } from '../design/Primitives.jsx';
 import { SkeletonCard } from '../design/Skeleton.jsx';
 import { mapOfferPriceComparison } from '../design/charts/chart-mappers.js';
 import { DosageFormIllustration } from '../design/illustrations/DosageFormIllustration.jsx';
+import { HeroIllustration } from '../design/illustrations/BrandIllustrations.jsx';
 
 const LazyChartCanvas = lazy(() => import('../design/charts/ChartCanvas.jsx').then(mod => ({ default: mod.ChartCanvas })));
 import { SuggestBox } from './SuggestBox.jsx';
@@ -73,6 +74,14 @@ export function PublicSearch({ client = createPublicSearchClient(), geoClient, l
   const [selectedOffers, setSelectedOffers] = useState([]);
   const hours = usePublicOpeningHours(result?.ofertas?.map(offer => offer.farmacia.id) ?? []);
   const opener = useRef(null);
+  const initialSearch = useRef(false);
+
+  useEffect(() => {
+    if (!initialSearch.current && start.query.trim() && new URLSearchParams(window.location.search).get('auto') === '1') {
+      initialSearch.current = true;
+      void runSearch(1, { query: start.query });
+    }
+  }, []); // La consulta inicial proviene de la URL compartida.
 
   async function runSearch(page = 1, overrides = {}) {
     const current = { query, minimum, maximum, order, location, ...overrides };
@@ -136,9 +145,10 @@ export function PublicSearch({ client = createPublicSearchClient(), geoClient, l
 
   return (
     <main className="bootstrap search search-simple" aria-labelledby="search-title">
-      <p className="eyebrow">FarmaFind</p>
+      <div className="search-intro"><div><p className="eyebrow">FarmaFind</p>
       <h1 id="search-title">Buscar medicamentos</h1>
       <p className="search-subtitle">Compara información referencial por caja, blíster o unidad publicada por farmacias activas.</p>
+      </div><div className="search-intro-art" aria-hidden="true"><HeroIllustration /></div></div>
 
       <form onSubmit={event => { event.preventDefault(); void runSearch(1); }} className="search-form search-hero">
         <div className="search-hero-row">
@@ -225,6 +235,11 @@ export function PublicSearch({ client = createPublicSearchClient(), geoClient, l
         </div>
       </form>
 
+      {!result && status !== 'loading' && view === 'lista' && <section className="search-welcome" aria-label="Antes de buscar">
+        <div className="surface-card"><h2>Más buscados</h2><div className="home-popular">{['Paracetamol', 'Amoxicilina', 'Ibuprofeno'].map(item => <button type="button" key={item} onClick={() => { setQuery(item); void runSearch(1, { query: item }); }}>{item}</button>)}</div></div>
+        <aside className="surface-card"><h2>Explorar farmacias</h2><p>Encuentra farmacias publicadas cerca de ti.</p><button type="button" onClick={() => setView('mapa')}>Ver mapa</button><h3>Consejos de búsqueda</h3><p>Busca por nombre comercial o principio activo y compara las presentaciones. Los precios son referenciales.</p></aside>
+      </section>}
+
       {message && <p role="alert">{message}</p>}
       {dialog && (
         <WhereDialog
@@ -293,6 +308,7 @@ export function PublicSearch({ client = createPublicSearchClient(), geoClient, l
                 <LazyChartCanvas
                   type="bar"
                   horizontal
+                  integerAxis={false}
                   title="Precio de referencia por farmacia (S/)"
                   subtitle="Comparación con los resultados visibles de esta página; la opción más económica se resalta en verde jade."
                   labels={resultsChart.labels}
@@ -333,9 +349,9 @@ export function PublicSearch({ client = createPublicSearchClient(), geoClient, l
                   />
                 ))}
               </ul>
-              {view === 'mapa' && (
-                <div className="results-map-column">
-                  <ResultsMap
+              <div className="results-map-column">
+                  <div className="surface-card search-map-intro"><h2>Explorar farmacias</h2><p>Consulta las farmacias de estos resultados en el mapa.</p><button type="button" onClick={() => setView('mapa')}>Explorar mapa</button></div>
+                  {view === 'mapa' && <ResultsMap
                     offers={result.ofertas}
                     hours={hours}
                     selectedId={selectedId}
@@ -343,9 +359,9 @@ export function PublicSearch({ client = createPublicSearchClient(), geoClient, l
                     now={now}
                     userPoint={location}
                     {...(loadLeaflet ? { loadLeaflet } : {})}
-                  />
+                  />}
+                  <aside className="surface-card search-map-intro"><h3>Consejos de búsqueda</h3><p>Compara presentación y precio por unidad. La disponibilidad es referencial.</p></aside>
                 </div>
-              )}
             </div>
           )}
 
@@ -358,6 +374,7 @@ export function PublicSearch({ client = createPublicSearchClient(), geoClient, l
                   <LazyChartCanvas
                     type="bar"
                     horizontal
+                    integerAxis={false}
                     title="Comparador de precio por unidad (referencia)"
                     labels={comparedChart.labels}
                     datasets={comparedChart.datasets}

@@ -1,5 +1,11 @@
 # Estado del proyecto FarmaFind
 
+## Corrección pública, tanda A · 2026-12-13
+
+- Rama `feat/037-publica-tanda-a`: contención de gráficos y ejes enteros para conteos; portada con búsqueda, accesos, pasos, mapa a petición, reservas propias y bloque para farmacias; búsqueda con más buscados, cabecera y resultados adaptables.
+- Verificación real: 59/59 pruebas afectadas, `npm run check` y build correctos. Sin revisión visual automática; pendiente CI y revisión de Andre.
+- El selector de ubicación de Inicio alimenta el mapa de portada; para la búsqueda se elige otra vez. Los filtros no existentes y las pestañas de modos independientes no se agregaron.
+
 ## Fase 5b aprobada por Andre · 2026-12-13
 
 - Rama `feat/037-fase5b-admin`, T037–T038: gráfico y tarjetas de estado, tabla adaptable con detalle y línea de tiempo; confirmación roja al suspender, normal al reactivar y roja al rechazar ubicaciones. Filtros e historial de ubicaciones con avisos de distancia en ámbar. Sin cambios de negocio, API, permisos, backend ni SQL.
