@@ -15,7 +15,8 @@ import { createPharmacySuspensionClient } from '../pharmacies/suspension-client.
 import { createPlatformLocationClient } from '../geolocation/my-pharmacy-clients.js';
 import { createCatalogProposalsClient } from '../inventory/catalog-proposals-client.js';
 import { createProfileClient } from '../identity/profile-client.js';
-import { accountLinksFor, adminNavigationFor, navigationFor } from './navigation.js';
+import { accountLinksFor, adminNavigationFor } from './navigation.js';
+import { publicNavigation } from './routes.js';
 import { AccountMenu } from './AccountMenu.jsx';
 import { ThemeSwitcher } from './ThemeSwitcher.jsx';
 import { ChatBubble } from '../assistant/ChatBubble.jsx';
@@ -119,7 +120,7 @@ export function AppShell({ children, path = window.location.pathname }) {
     canReviewCatalog,
     applications: ownApplications,
   };
-  const links = navigationFor(actor);
+  const links = publicNavigation;
   const adminLinks = adminNavigationFor(actor);
   const accountLinks = accountLinksFor(actor);
   const isAdminRoute = /^\/admin(\/|$)/.test(path);
@@ -201,19 +202,11 @@ export function AppShell({ children, path = window.location.pathname }) {
           </button>
 
           <nav id={navId} className={`site-nav${mobileMenuOpen ? ' is-open' : ''}`} aria-label="Navegación principal">
-            {actorLoading && <span className="visually-hidden" role="status">Cargando accesos de tu cuenta.</span>}
-            {links.map(link => actorLoading
-              ? <span key={link.href} className="site-nav__placeholder ff-skeleton" aria-hidden="true">{link.label}</span>
-              : (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  aria-current={path === link.href ? 'page' : undefined}
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  {link.label}
-                </a>
-              ))}
+            {links.map(link => (
+              <a key={link.href} href={link.href} aria-current={path === link.href ? 'page' : undefined} onClick={() => setMobileMenuOpen(false)}>
+                {link.label}
+              </a>
+            ))}
             <AccountMenu links={accountLinks} signedIn={Boolean(session)} loading={actorLoading} onLogout={logout} />
           </nav>
 

@@ -68,7 +68,7 @@ describe('F02.5 navegación de plataforma', () => {
     render(<AppShell path="/identity"><p>Cuenta</p></AppShell>);
     const nav = screen.getByRole('navigation', { name: 'Navegación principal' });
     expect(within(nav).queryByRole('link', { name: 'Mis reservas' })).toBeNull();
-    expect(nav.querySelectorAll('.site-nav__placeholder').length).toBeGreaterThan(0);
+    expect([...nav.querySelectorAll(':scope > a')].map(link => link.textContent)).toEqual(['Inicio', 'Buscar medicamentos', 'Registrar mi farmacia']);
 
     fireEvent.click(screen.getByText('Mi cuenta'));
     const accountMenu = screen.getByText('Mi cuenta').closest('details');
@@ -90,15 +90,15 @@ describe('F02.5 navegación de plataforma', () => {
     expect(within(accountMenu).queryByRole('link', { name: 'Mis reservas' })).toBeNull();
   });
 
-  it('cuenta cliente cargada muestra Mis reservas en la barra y en Mi cuenta', async () => {
+  it('cuenta cliente cargada muestra Mis reservas solo en Mi cuenta', async () => {
     state.session.mockResolvedValue({ id: 'client' });
     state.memberships.mockResolvedValue([]);
     state.canReview.mockRejectedValue(new Error('No tienes permiso'));
     denyUnspecifiedPermissions();
     render(<AppShell path="/"><p>Inicio</p></AppShell>);
     const nav = screen.getByRole('navigation', { name: 'Navegación principal' });
-    await waitFor(() => expect([...nav.querySelectorAll(':scope > a')].some(link => link.textContent === 'Mis reservas')).toBe(true));
-    expect([...nav.querySelectorAll(':scope > a')].some(link => link.textContent === 'Mis reservas')).toBe(true);
+    await waitFor(() => expect(within(nav).getByRole('link', { name: 'Inicio' })).toBeTruthy());
+    expect([...nav.querySelectorAll(':scope > a')].some(link => link.textContent === 'Mis reservas')).toBe(false);
     fireEvent.click(screen.getByText('Mi cuenta'));
     const accountMenu = screen.getByText('Mi cuenta').closest('details');
     expect(within(accountMenu).getByRole('link', { name: 'Mis reservas' })).toBeTruthy();
