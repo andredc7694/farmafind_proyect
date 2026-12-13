@@ -5,12 +5,13 @@ import { ConfirmDialog } from '../design/Primitives.jsx';
 import { StatusBadge } from '../design/StatusBadge.jsx';
 
 const client = createStaffClient();
+const noop = () => {};
 
 /**
  * Invitaciones recibidas: la vinculación solo ocurre si la persona acepta (F011-FR-004).
  * Spec 037 (Fase 3 · T022): tarjeta limpia con confirmación destructiva en rojo al rechazar.
  */
-export function MyInvitations({ api = client, onAccepted = () => {}, initialInvitations, onInvitationsChange = () => {} }) {
+export function MyInvitations({ api = client, onAccepted = noop, initialInvitations, onInvitationsChange = noop }) {
   const [invitations, setInvitations] = useState(() => Array.isArray(initialInvitations) ? initialInvitations : []);
   const [busyId, setBusyId] = useState(null);
   const [declineTarget, setDeclineTarget] = useState(null);

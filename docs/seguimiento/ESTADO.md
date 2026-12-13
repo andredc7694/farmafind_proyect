@@ -1,11 +1,11 @@
 # Estado del proyecto FarmaFind
 
-## Spec 037 · Hub de Mi cuenta en preparación de PR · 2026-12-13
+## Spec 037 · Hub de Mi cuenta · PR #69 abierto, correcciones previas al CI · 2026-12-13
 
 - Rama `feat/037-mi-cuenta-hub`, clon temporal aislado desde `main` `e51ed817`. Perfil convertido en centro de cuenta con menú agrupado, datos disponibles, invitaciones existentes y accesos según membresías/capacidades. Menú desplegable simplificado; el Panel solo aparece para membresías de farmacia y Administración abre su primer enlace autorizado. Sin cambios API, backend, datos, permisos, lógica de guardado ni SQL.
-- Verificación local: pruebas afectadas **4 archivos, 38/38**; `npm run check` **OK** (415 archivos JS); build frontend **OK** (aviso informativo de chunk principal >500 kB). Sin Playwright, E2E o revisión visual automática; aceptación de Andre pendiente.
+- Corrección posterior al primer CI: dos fallos de invitaciones eran una regresión por callback por defecto inestable, corregida con un callback estable; las expectativas antiguas de pestañas y acceso desde `/identity` se actualizaron al menú vertical y al enlace condicionado por membresía. Pruebas afectadas **3 archivos, 23/23**. `npm run test:coverage`: **181/181 archivos, 1.069 aprobadas y 1 omitida**, incluido frontend **79/79, 413/413**. `npm run check` **OK** (415 archivos JS); build frontend **OK** (aviso informativo de chunk principal >500 kB). CI remoto de las correcciones pendiente; sin Playwright, E2E o revisión visual automática.
 - Fecha de creación de cuenta no disponible en el DTO de perfil y omitida; contador de reservas omitido. La causa del Nombre vacío en reviewer.037 no se puede atribuir a precarga frontend: el formulario toma `displayName` de `/api/v1/me/profile`, pero no se consultó la fila de la copia.
-- Siguiente paso: commit, push, PR abierto y CI; luego comprobar que `.cache/wt-review-037-fase5c-tanda-b` esté limpio antes de cambiarlo a esta rama, sin reiniciar backend ni tocar PostgreSQL/Redis.
+- PR #69 ya abierto. La carpeta de revisión `.cache/wt-review-037-fase5c-tanda-b` estaba limpia y se cambió a esta rama, conservando la rama anterior; tras el primer cambio HTTPS `127.0.0.1:5443` devolvió «conexión inesperada de recepción». No se reinició el backend ni se tocó PostgreSQL/Redis. Tras cada push se hará `git pull` allí y se verificará HTTPS de nuevo.
 
 ## Spec 037 · Corrección pública, tanda B en revisión · 2026-12-13
 
