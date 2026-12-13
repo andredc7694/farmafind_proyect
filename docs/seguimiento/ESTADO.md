@@ -1,5 +1,9 @@
 # Estado del proyecto FarmaFind
 
+## Fase 5a aprobada y Fase 5b autorizada · 2026-12-12
+
+- Andre aprobó T035 y T036 tras revisar el PR #61 en la copia local. Autorizó su integración por merge commit, el fast-forward de main y la Fase 5b limitada a T037 y T038, conservando la base y claves de la copia HTTPS.
+
 ## Spec 037 · Fase 5a en revisión · 2026-12-12
 
 - Rama `feat/037-fase5a-admin`: menú administrativo existente con `SidebarLayout` en todas las rutas administrativas y enlaces filtrados por capacidades; Solicitudes presenta gráfico diferido con datos de la lista, tabla adaptable, detalle y confirmación roja antes de rechazar. Sin cambios de backend, permisos, validaciones ni SQL.
