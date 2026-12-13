@@ -129,5 +129,5 @@
 ## Corrección parte pública, tanda A · 2026-12-13
 
 - [x] Corregir contención y ejes de conteo en gráficos G-01 a G-09; precios mantienen decimales.
-- [x] Adaptar Inicio y Búsqueda a las maquetas aprobadas con capacidades existentes; revisión visual pendiente.
-- [ ] Verificar CI y obtener revisión de Andre. Pruebas afectadas 59/59, check y build correctos.
+- [x] Adaptar Inicio y Búsqueda a las maquetas aprobadas con capacidades existentes; aprobado por Andre el 2026-12-13.
+- [x] Verificar CI y obtener revisión de Andre: aprobado el 2026-12-13.

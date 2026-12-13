@@ -1,5 +1,10 @@
 # Estado del proyecto FarmaFind
 
+## Tanda pública A aprobada · 2026-12-13
+
+- Andre aprobó el PR #63 tras revisar la copia y autorizó su integración por merge commit.
+
+
 ## Ajustes de niveles e Inicio · 2026-12-13
 
 - Andre revisó la copia y pidió selección local de niveles con mejor precio por unidad y reserva preseleccionada, además de centrar secciones y pasos de Inicio. Implementado en la rama del PR #63; pendiente de revisión humana en claro, oscuro y móvil.
