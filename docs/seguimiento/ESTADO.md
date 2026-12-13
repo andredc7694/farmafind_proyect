@@ -1,11 +1,12 @@
 # Estado del proyecto FarmaFind
 
-## Spec 037 · Hub de Mi cuenta · PR #69 abierto, correcciones previas al CI · 2026-12-13
+## Spec 037 · Hub de Mi cuenta · ajuste visual admin en curso · 2026-12-13
 
 - Rama `feat/037-mi-cuenta-hub`, clon temporal aislado desde `main` `e51ed817`. Perfil convertido en centro de cuenta con menú agrupado, datos disponibles, invitaciones existentes y accesos según membresías/capacidades. Menú desplegable simplificado; el Panel solo aparece para membresías de farmacia y Administración abre su primer enlace autorizado. Sin cambios API, backend, datos, permisos, lógica de guardado ni SQL.
 - Corrección posterior al primer CI: dos fallos de invitaciones eran una regresión por callback por defecto inestable, corregida con un callback estable; las expectativas antiguas de pestañas y acceso desde `/identity` se actualizaron al menú vertical y al enlace condicionado por membresía. Pruebas afectadas **3 archivos, 23/23**. `npm run test:coverage`: **181/181 archivos, 1.069 aprobadas y 1 omitida**, incluido frontend **79/79, 413/413**. `npm run check` **OK** (415 archivos JS); build frontend **OK** (aviso informativo de chunk principal >500 kB). CI remoto de las correcciones pendiente; sin Playwright, E2E o revisión visual automática.
 - Fecha de creación de cuenta no disponible en el DTO de perfil y omitida; contador de reservas omitido. La causa del Nombre vacío en reviewer.037 no se puede atribuir a precarga frontend: el formulario toma `displayName` de `/api/v1/me/profile`, pero no se consultó la fila de la copia.
 - PR #69 ya abierto. La carpeta de revisión `.cache/wt-review-037-fase5c-tanda-b` estaba limpia y se cambió a esta rama, conservando la rama anterior; tras el primer cambio HTTPS `127.0.0.1:5443` devolvió «conexión inesperada de recepción». No se reinició el backend ni se tocó PostgreSQL/Redis. Tras cada push se hará `git pull` allí y se verificará HTTPS de nuevo.
+- Revisión de Andre: hipótesis confirmada; durante la carga, AppShell confundía permisos pendientes con una lista autorizada vacía. Ahora mantiene el shell lateral con skeleton hasta terminar las consultas; solo lo oculta al completar la carga sin accesos. Los enlaces laterales son `<a href>` y hacen recarga completa; no hay router cliente en el proyecto, por lo que no se amplía el enrutamiento. Pruebas: caso específico **6/6**; `test:coverage` **181 archivos, 1.070 aprobadas y 1 omitida** (frontend 79/79, 414/414), `check` **OK** (415 JS) y build frontend **OK** (aviso informativo de chunk >500 kB). CI del nuevo commit pendiente.
 
 ## Spec 037 · Corrección pública, tanda B en revisión · 2026-12-13
 

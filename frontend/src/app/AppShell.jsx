@@ -40,6 +40,8 @@ export function AppShell({ children, path = window.location.pathname }) {
   const menuBtnRef = useRef(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [session, setSession] = useState(null);
+  const [sessionLoaded, setSessionLoaded] = useState(false);
+  const [adminAccessLoaded, setAdminAccessLoaded] = useState(false);
   const [memberships, setMemberships] = useState([]);
   const [canReviewApplications, setCanReviewApplications] = useState(false);
   const [canManagePharmacies, setCanManagePharmacies] = useState(false);
@@ -54,6 +56,8 @@ export function AppShell({ children, path = window.location.pathname }) {
     if (!sessionAware) return undefined;
     let active = true;
     async function refresh() {
+      setSessionLoaded(false);
+      setAdminAccessLoaded(false);
       try {
         const value = await client.session();
         if (!active) return;
@@ -61,6 +65,8 @@ export function AppShell({ children, path = window.location.pathname }) {
         if (!value) {
           setMemberships([]); setCanReviewApplications(false); setCanManagePharmacies(false);
           setCanReviewLocations(false); setCanReviewCatalog(false); setOwnApplications([]);
+          setAdminAccessLoaded(true);
+          setSessionLoaded(true);
           return;
         }
         const [own, review, requests, locations, catalog, managePharm] = await Promise.allSettled([
@@ -75,10 +81,14 @@ export function AppShell({ children, path = window.location.pathname }) {
         setCanReviewCatalog(catalog.status === 'fulfilled'
           && (catalog.value?.estado === 'LISTO' || catalog.value?.estado === 'FALTA_SEGUNDO_FACTOR'));
         setOwnApplications(requests.status === 'fulfilled' && Array.isArray(requests.value) ? requests.value : []);
+        setAdminAccessLoaded(true);
+        setSessionLoaded(true);
       } catch {
         if (active) {
           setSession(null); setMemberships([]); setCanReviewApplications(false); setCanManagePharmacies(false);
           setCanReviewLocations(false); setCanReviewCatalog(false); setOwnApplications([]);
+          setAdminAccessLoaded(true);
+          setSessionLoaded(true);
         }
       }
     }
@@ -113,6 +123,7 @@ export function AppShell({ children, path = window.location.pathname }) {
   const adminLinks = adminNavigationFor(actor);
   const accountLinks = accountLinksFor(actor);
   const isAdminRoute = /^\/admin(\/|$)/.test(path);
+  const adminLoading = !sessionLoaded || (Boolean(session) && !adminAccessLoaded);
 
   async function logout() {
     await client.logout();
@@ -120,7 +131,7 @@ export function AppShell({ children, path = window.location.pathname }) {
   }
 
   if (isAdminRoute) {
-    if (adminLinks.length === 0) {
+    if (adminLinks.length === 0 && !adminLoading) {
       return (
         <div className="site-frame">
           <main id="contenido" className="site-content">{children}</main>
@@ -146,6 +157,7 @@ export function AppShell({ children, path = window.location.pathname }) {
           subtitle="Plataforma FarmaFind"
           navLabel="Secciones de administración"
           items={sidebarItems}
+          loading={adminLoading}
           topActions={tools}
           footerSlot={
             <a className="ff-sidebar__item" href="/">

@@ -330,6 +330,13 @@
   border-color: var(--line);
   font-weight: 700;
 }
+.ff-sidebar__item--skeleton { pointer-events: none; }
+.ff-sidebar__item--skeleton:hover { background: transparent; }
+.ff-sidebar__skeleton-icon { width: 18px; height: 18px; flex: none; border-radius: 50%; }
+.ff-sidebar__skeleton-label { width: 68%; height: 0.68rem; border-radius: var(--radius-pill); }
+.ff-sidebar__list li:nth-child(2) .ff-sidebar__skeleton-label { width: 82%; }
+.ff-sidebar__list li:nth-child(3) .ff-sidebar__skeleton-label { width: 58%; }
+.ff-sidebar__list li:nth-child(4) .ff-sidebar__skeleton-label { width: 74%; }
 .ff-sidebar__icon { flex: none; }
 .ff-sidebar__footer {
   flex: none;
