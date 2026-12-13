@@ -191,7 +191,7 @@ Build de producción ejecutado con `VITE_APP_MODE=bootstrap` y `VITE_PUBLIC_SEAR
 
 - Hallazgo de Andre: al resolverse la sesión antes que los permisos, el actor intermedio caía en cliente; eso mostraba temporalmente Mis reservas en la barra superior. La barra y el menú desplegable reemplazan los enlaces provisionales por placeholders del mismo tamaño hasta completar sesión y permisos.
 - accountLinksFor y Mi perfil solo muestran Mis reservas a clientes y solicitantes; administradores, propietarios y trabajadores no reciben ese enlace. ProfilePage carga sus capacidades antes de montar el perfil y pasa la visibilidad de reservas según el actor final. No se guarda sesión en almacenamiento del navegador.
-- Pruebas afectadas: 4 archivos, 43/43. `npm run test:coverage`: **181 archivos, 1.074 aprobadas y 1 omitida**, incluyendo frontend **79/79, 418/418**. `npm run check`: **OK**, 415 archivos JS, TypeScript estricto y límites modulares. Build con `VITE_APP_MODE=bootstrap npm run build --workspace @farmafind/frontend`: **OK**, bundle JS principal 624,19 kB (184,27 kB gzip), CSS 131,76 kB (27,95 kB gzip); aviso informativo de chunk principal >500 kB. CI remoto pendiente.
+- Pruebas afectadas: 4 archivos, 43/43. `npm run test:coverage`: **181 archivos, 1.074 aprobadas y 1 omitida**, incluyendo frontend **79/79, 418/418**. `npm run check`: **OK**, 415 archivos JS, TypeScript estricto y límites modulares. Build con `VITE_APP_MODE=bootstrap npm run build --workspace @farmafind/frontend`: **OK**, bundle JS principal 624,19 kB (184,27 kB gzip), CSS 131,76 kB (27,95 kB gzip); aviso informativo de chunk principal >500 kB. CI remoto de `f8c9283`: **4/4 checks en verde**.
 
 ## Hallazgo de revisión visual de administración (2026-12-13)
 
