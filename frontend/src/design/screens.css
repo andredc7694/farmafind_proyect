@@ -1506,6 +1506,42 @@ main.page-stack.reservations-page {
 @media (min-width: 1100px) { .catalog-review .review-detail { max-height: calc(100dvh - 6.5rem); overflow-y: auto; } }
 @media (max-width: 1099px) { .catalog-review .review-detail { position: static; } }
 
+/* Mi cuenta: centro de perfil con menú agrupado y adaptable. */
+.profile-layout { grid-template-columns: minmax(15rem, 0.82fr) minmax(0, 2.18fr); gap: 1.25rem; }
+.profile-navigation { display: grid; align-content: start; gap: 1rem; min-width: 0; }
+.profile-summary { padding: 1.1rem; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface-elevated); }
+.profile-summary h2 { font-size: clamp(1.05rem, 2vw, 1.3rem); overflow-wrap: anywhere; }
+.profile-summary > p { color: var(--ink-muted); font-size: 14px; }
+.profile-menu { display: grid; gap: 1rem; }
+.profile-menu-group { min-width: 0; }
+.profile-menu-group h2 { margin: 0 0 .45rem; color: var(--ink-muted); font-size: 14px; font-weight: 700; letter-spacing: .04em; }
+.profile-menu-group ul { display: grid; gap: .25rem; margin: 0; padding: 0; list-style: none; }
+.profile-menu-item { display: flex; align-items: center; gap: .65rem; width: 100%; min-height: 44px; padding: .6rem .75rem; border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent; color: var(--ink); font: inherit; font-size: 14px; line-height: 1.3; text-align: left; text-decoration: none; cursor: pointer; }
+.profile-menu-item:hover { border-color: var(--line); background: var(--surface-soft); color: var(--ink); }
+.profile-menu-item[aria-current='page'] { border-color: var(--primary); background: var(--cyan-tint); color: var(--cyan-ink); font-weight: 700; }
+.profile-menu-item > svg { flex: none; color: var(--primary); }
+.profile-menu-item > span:nth-of-type(1) { min-width: 0; }
+.profile-menu-count { display: inline-grid; place-items: center; flex: none; min-width: 1.5rem; height: 1.5rem; margin-left: auto; padding-inline: .35rem; border-radius: var(--radius-pill); background: var(--cyan-tint); color: var(--cyan-ink); font-size: 14px; font-weight: 700; }
+.profile-content { min-height: 18rem; }
+.profile-readonly-data { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .65rem; margin: 1rem 0 0; }
+.profile-readonly-data > div { min-width: 0; padding: .75rem; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-soft); }
+.profile-readonly-data dt { color: var(--ink-muted); font-size: 14px; }
+.profile-readonly-data dd { margin: .2rem 0 0; color: var(--ink); font-size: 14px; font-weight: 650; overflow-wrap: anywhere; }
+.profile-invitations[hidden], .profile-content [hidden] { display: none; }
+@media (max-width: 767px) {
+  .profile-layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .profile-navigation { gap: .75rem; }
+  .profile-summary { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+  .profile-summary .profile-initials { grid-row: span 3; }
+  .profile-summary > .profile-roles { grid-column: 2; }
+  .profile-menu { display: flex; gap: .5rem; overflow-x: auto; padding: .15rem .1rem .4rem; scroll-snap-type: x proximity; }
+  .profile-menu-group { display: contents; }
+  .profile-menu-group h2 { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+  .profile-menu-group ul { display: flex; flex: none; gap: .4rem; }
+  .profile-menu-item { width: auto; min-height: 44px; gap: .45rem; padding-inline: .7rem; white-space: nowrap; scroll-snap-align: start; }
+  .profile-content { min-height: 0; }
+}
+
 /* Spec 037 · Fase 6a (área Público). */
 
 /* El mapa crea su propio contexto de apilado: sus capas (z-index hasta 1000) no tapan la barra ni FarmaIA. */

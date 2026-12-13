@@ -103,3 +103,8 @@
   body:has(.chat-bubble .chat-toggle) { padding-bottom: calc(57px + env(safe-area-inset-bottom)); }
   body:has(.chat-toggle) .unsaved-bar { bottom: calc(64px + env(safe-area-inset-bottom)); }
 }
+
+/* Spec 037 · Fase 6a: Mi perfil (menú vertical) con FarmaIA abierta; el formulario pasa a una columna. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  body[data-chat='open'] .profile-content form.profile-form { grid-template-columns: minmax(0, 1fr); }
+}

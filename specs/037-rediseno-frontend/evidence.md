@@ -1,5 +1,18 @@
 # Evidence: Spec 037 — Rediseño integral del frontend (Fase 1)
 
+## Mejora «Mi cuenta» · 2026-12-13
+
+- Rama `feat/037-mi-cuenta-hub`, clon aislado fuera del repositorio principal, desde `main` en `e51ed817`. Se reemplazaron las pestañas de perfil por un hub con identidad y menú agrupado. `Mis reservas` enlaza a `/reservations`; `Mis invitaciones` usa la lista ya existente y solo aparece cuando devuelve invitaciones; el Panel se muestra para membresías de farmacia y Administración enlaza a la primera sección autorizada por `adminNavigationFor`. El menú desplegable queda limitado a esos accesos, perfil, reservas y cierre de sesión. Rutas admin sin enlaces autorizados no muestran una barra lateral vacía.
+- Visibilidad: admin de plataforma sin membresía de farmacia no ve el Panel; admin con membresía sí. La regla usa las membresías existentes. No se creó API ni se alteraron permisos.
+- Datos del perfil: el formulario precarga `displayName` y `phone` del perfil propio existente. La tarjeta usa el correo cuando falta el nombre. `OwnProfile`/`GET /api/v1/me/profile` no entrega fecha de creación de cuenta; se omite. No se consultó la base de la copia para leer la fila de reviewer.037: el frontend no sintetiza ni reemplaza `displayName`, por lo que un valor vacío en el formulario corresponde al valor vacío devuelto por ese endpoint; el valor almacenado de esa cuenta queda sin verificación directa.
+- Contadores: sesiones muestra el total ya cargado por la vista; invitaciones muestra el total de la respuesta existente usada para determinar visibilidad; reservas omite contador porque esta pantalla no carga sus datos. «Último acceso» usa `lastUsedAt` de la sesión actual si existe. «Segundo factor» solo aparece cuando la sesión expone `mfaRequirement` (Activado para `ACTIVE`, No activado para los otros estados presentes). No hay campo de creación de cuenta disponible.
+- Pruebas afectadas: `npm exec -- vitest run frontend/tests/f011-profile.test.jsx frontend/tests/f081/navigation.test.js frontend/tests/f082/identity-visibility.test.jsx frontend/tests/pharmacies/platform-navigation.test.jsx` — **4 archivos, 38/38 pruebas en verde** (un primer intento tuvo 2 fallos en aserciones que esperaban el menú anterior; se actualizaron y la siguiente ejecución pasó).
+- `npm run check` — **OK**, 415 archivos JS, TypeScript estricto y límites modulares correctos.
+- Build (`VITE_APP_MODE=bootstrap npm run build --workspace @farmafind/frontend`) — **OK**; JavaScript principal 621.86 kB (183.92 kB gzip), CSS 130.76 kB (27.79 kB gzip). Vite reporta el aviso informativo de chunk JS principal mayor a 500 kB.
+- `npm ci`: instaló 342 paquetes; npm informó una vulnerabilidad crítica en el árbol auditado. No se ejecutó `npm audit fix` ni se cambió el lockfile.
+- Sin Playwright, E2E ni inspección visual automatizada. Revisión humana de Andre en claro, oscuro y 375 px pendiente. CI/PR y copia de revisión pendientes.
+- Sin cambios en API, backend, `notifications/`, SQL, permisos, lógica de guardado, producción, DEMO o configuración local protegida. No se leyó `cuentas.local.json` ni se accedió a PostgreSQL/Redis de la copia.
+
 **Fecha**: `2026-12-12`  
 **Rama / Worktree**: `feat/037-rediseno-frontend` en `.cache/wt-037-rediseno-frontend` (desde `main` `71c9768`)  
 **Alcance ejecutado**: **Fase 1 (`T001`–`T009`, `T010` en PR pendiente de revisión visual de Andre)** — Sistema de diseño Arctic Cyan, arquitectura CSS única, componentes base y avanzados, wrapper `chart.js` v4, 11+1 ilustraciones SVG de formas farmacéuticas, navegación por rol (`D-04 = A`), menú lateral colapsable, tema claro/oscuro/sistema y estilo base de la burbuja FarmaIA.  
@@ -166,6 +179,26 @@ Build de producción ejecutado con `VITE_APP_MODE=bootstrap` y `VITE_PUBLIC_SEAR
 - T037–T038: pruebas afectadas 17/17; npm run check correcto (410 JS y TypeScript estricto); build VITE_APP_MODE=bootstrap correcto.
 - Copia HTTPS y API responden 200; sin revisión visual automática ni E2E. La segunda farmacia activa y propuesta pendiente quedan para preparación por Andre, según su decisión.
 
+## Parte 2 — Mi cuenta como hub (2026-12-13)
+
+- Lección: cuando un cambio modifica la estructura de rutas o menús, hay que correr la suite completa antes de abrir el PR. La primera validación solo cubrió los archivos directos del cambio y no detectó expectativas antiguas en otros tests.
+- Reproducción inicial de los tres archivos que fallaron en CI: 4 fallos. Las dos fallas de invitaciones eran regresión real: callbacks por defecto inestables provocaban una segunda carga que vaciaba la invitación antes de aceptar/rechazar. Callback estable; se conserva la aserción de que `accept`/`decline` reciben `i1`.
+- Los fallos de `perfil-guardado` y `pharmacy-panel-redesign-037` eran expectativas desactualizadas: el selector es ahora botón del menú vertical y el acceso al panel aparece como “Panel de farmacia” en Mi perfil y en el desplegable, condicionado a membresía de dueño/personal. Se actualizaron las consultas conservando las aserciones de confirmación y visibilidad por rol.
+- Reproducción tras corrección: **3/3 archivos, 23/23 pruebas OK**. `npm run test:coverage` (suite local definida por el repositorio para CI, sin E2E): **181/181 archivos, 1.069 pruebas aprobadas y 1 omitida**; incluye frontend **79/79 archivos, 413/413 pruebas**. `npm run check`: **OK**, 415 archivos JS, TypeScript estricto y límites modulares. Build `VITE_APP_MODE=bootstrap npm run build --workspace @farmafind/frontend`: **OK**, JS principal 621,86 kB (183,94 kB gzip), CSS 130,76 kB (27,79 kB gzip), Canvas 178,66 kB (62,25 kB gzip); aviso informativo de chunk principal >500 kB.
+- Una ejecución exploratoria directa de `vitest run --exclude '**/*.spec.js'` no usa los grupos del harness: terminó con 240 archivos aprobados, 40 omitidos y 6 suites con fallos (4 pruebas). Incluyó pruebas de bootstrap que requieren `backend/dist`, dos fixtures que exigen `F061_TEST_BASE_URL` y expectativas ajenas a estos archivos sobre versión de caché/búsqueda F02/F03. No se cambió ese código ni esas pruebas; la ejecución completa del harness del proyecto sí quedó en verde.
+
+## Reserva de enlaces de cuenta durante carga (2026-12-13)
+
+- Hallazgo de Andre: al resolverse la sesión antes que los permisos, el actor intermedio caía en cliente; eso mostraba temporalmente Mis reservas en la barra superior. La barra y el menú desplegable reemplazan los enlaces provisionales por placeholders del mismo tamaño hasta completar sesión y permisos.
+- accountLinksFor y Mi perfil solo muestran Mis reservas a clientes y solicitantes; administradores, propietarios y trabajadores no reciben ese enlace. ProfilePage carga sus capacidades antes de montar el perfil y pasa la visibilidad de reservas según el actor final. No se guarda sesión en almacenamiento del navegador.
+- Pruebas afectadas: 4 archivos, 43/43. `npm run test:coverage`: **181 archivos, 1.074 aprobadas y 1 omitida**, incluyendo frontend **79/79, 418/418**. `npm run check`: **OK**, 415 archivos JS, TypeScript estricto y límites modulares. Build con `VITE_APP_MODE=bootstrap npm run build --workspace @farmafind/frontend`: **OK**, bundle JS principal 624,19 kB (184,27 kB gzip), CSS 131,76 kB (27,95 kB gzip); aviso informativo de chunk principal >500 kB. CI remoto de `f8c9283`: **4/4 checks en verde**.
+
+## Hallazgo de revisión visual de administración (2026-12-13)
+
+- Hipótesis 1 confirmada: `AppShell` inicializaba sesión y permisos como vacíos; mientras las llamadas estaban pendientes, `adminNavigationFor(actor)` devolvía `[]` y el retorno temprano mostraba el layout centrado. Ahora hay estado explícito de carga de sesión/permisos; el shell conserva el diseño lateral y `SidebarLayout` presenta cuatro filas skeleton accesibles hasta conocer los permisos. Solo usa el layout centrado después de finalizar la carga sin enlaces autorizados.
+- Hipótesis 2 confirmada: los enlaces laterales eran `<a href>` y provocaban una navegación completa. El frontend no incluye router ni mecanismo común de navegación cliente (solo `history.replaceState` para corregir URL); no se cambió el enrutamiento por exceder el alcance visual y requerir una decisión aparte.
+- `frontend/tests/pharmacies/platform-navigation.test.jsx`: **6/6**; cubre sidebar+skeleton mientras la sesión y los permisos están pendientes, y ausencia del menú tras carga completa sin permisos. `npm run test:coverage`: **181/181 archivos, 1.070 aprobadas y 1 omitida**; frontend **79/79, 414/414**. `npm run check`: **OK**, 415 archivos JS y TypeScript estricto. Build frontend `VITE_APP_MODE=bootstrap`: **OK**, JS principal 623,21 kB (184,09 kB gzip), CSS 131,25 kB (27,87 kB gzip); aviso informativo de chunk principal >500 kB. Sin E2E/Playwright. CI remoto del nuevo commit pendiente.
+
 ## 16. Fase 6a · Área Público (2026-12-13)
 
 Rama `feat/037-fase6a-publico`. Solo frontend. Auditoría por lectura de código y pruebas; **sin revisión visual ni E2E**. Las maquetas no están en el repositorio: por indicación de Andre, la referencia es el estado de `main` y no se cambió la composición.
@@ -200,3 +233,9 @@ Rama `feat/037-fase6a-publico`. Solo frontend. Auditoría por lectura de código
 - Botón de FarmaIA bajo 1024 px: franja inferior propia con margen equivalente en el contenido; lo que se desplaza pasa detrás de la franja, no bajo un botón flotante. A 1280 px o más sigue flotante con su texto, como antes.
 - `CLAUDE.md`: los worktrees se crean fuera del repositorio. `AGENTS.md` conserva la indicación anterior.
 - Verificación real: `npm run check` correcto; build con las variables del CI correcto; `npm run test:coverage` **182 archivos, 1071 correctas y 1 omitida**; `tests/bootstrap` **87 correctas**. Sin revisión visual ni E2E.
+
+### 16.2 Integración de main con el PR #69 (2026-12-13)
+
+- Merge normal de `main` (incluye #69 y #71). Conflictos solo en `ESTADO.md`, `screens.css`, `tasks.md` y `evidence.md`: se conservaron ambos lados. La tarea de limpieza pasa de T055 a **T059** porque #69 ya usa T055–T058.
+- Mi perfil: el margen de la burbuja, la franja inferior y la barra de cambios sin guardar le aplican; con la burbuja abierta entre 1024 y 1279 px el formulario pasa a una columna. Comprobado por lectura de CSS, sin revisión visual.
+- `AGENTS.md` ya indica, como `CLAUDE.md`, que los worktrees van fuera del repositorio.

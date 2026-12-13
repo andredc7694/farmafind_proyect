@@ -15,7 +15,8 @@ import { createPharmacySuspensionClient } from '../pharmacies/suspension-client.
 import { createPlatformLocationClient } from '../geolocation/my-pharmacy-clients.js';
 import { createCatalogProposalsClient } from '../inventory/catalog-proposals-client.js';
 import { createProfileClient } from '../identity/profile-client.js';
-import { accountLinksFor, adminNavigationFor, navigationFor } from './navigation.js';
+import { accountLinksFor, adminNavigationFor } from './navigation.js';
+import { publicNavigation } from './routes.js';
 import { AccountMenu } from './AccountMenu.jsx';
 import { ThemeSwitcher } from './ThemeSwitcher.jsx';
 import { ChatBubble } from '../assistant/ChatBubble.jsx';
@@ -40,6 +41,8 @@ export function AppShell({ children, path = window.location.pathname }) {
   const menuBtnRef = useRef(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [session, setSession] = useState(null);
+  const [sessionLoaded, setSessionLoaded] = useState(false);
+  const [adminAccessLoaded, setAdminAccessLoaded] = useState(false);
   const [memberships, setMemberships] = useState([]);
   const [canReviewApplications, setCanReviewApplications] = useState(false);
   const [canManagePharmacies, setCanManagePharmacies] = useState(false);
@@ -54,6 +57,8 @@ export function AppShell({ children, path = window.location.pathname }) {
     if (!sessionAware) return undefined;
     let active = true;
     async function refresh() {
+      setSessionLoaded(false);
+      setAdminAccessLoaded(false);
       try {
         const value = await client.session();
         if (!active) return;
@@ -61,6 +66,8 @@ export function AppShell({ children, path = window.location.pathname }) {
         if (!value) {
           setMemberships([]); setCanReviewApplications(false); setCanManagePharmacies(false);
           setCanReviewLocations(false); setCanReviewCatalog(false); setOwnApplications([]);
+          setAdminAccessLoaded(true);
+          setSessionLoaded(true);
           return;
         }
         const [own, review, requests, locations, catalog, managePharm] = await Promise.allSettled([
@@ -75,10 +82,14 @@ export function AppShell({ children, path = window.location.pathname }) {
         setCanReviewCatalog(catalog.status === 'fulfilled'
           && (catalog.value?.estado === 'LISTO' || catalog.value?.estado === 'FALTA_SEGUNDO_FACTOR'));
         setOwnApplications(requests.status === 'fulfilled' && Array.isArray(requests.value) ? requests.value : []);
+        setAdminAccessLoaded(true);
+        setSessionLoaded(true);
       } catch {
         if (active) {
           setSession(null); setMemberships([]); setCanReviewApplications(false); setCanManagePharmacies(false);
           setCanReviewLocations(false); setCanReviewCatalog(false); setOwnApplications([]);
+          setAdminAccessLoaded(true);
+          setSessionLoaded(true);
         }
       }
     }
@@ -109,10 +120,12 @@ export function AppShell({ children, path = window.location.pathname }) {
     canReviewCatalog,
     applications: ownApplications,
   };
-  const links = navigationFor(actor);
+  const links = publicNavigation;
   const adminLinks = adminNavigationFor(actor);
   const accountLinks = accountLinksFor(actor);
   const isAdminRoute = /^\/admin(\/|$)/.test(path);
+  const actorLoading = sessionAware && (!sessionLoaded || !adminAccessLoaded);
+  const adminLoading = actorLoading;
 
   async function logout() {
     await client.logout();
@@ -120,6 +133,13 @@ export function AppShell({ children, path = window.location.pathname }) {
   }
 
   if (isAdminRoute) {
+    if (adminLinks.length === 0 && !adminLoading) {
+      return (
+        <div className="site-frame">
+          <main id="contenido" className="site-content">{children}</main>
+        </div>
+      );
+    }
     const sidebarItems = adminLinks.map(item => ({
       ...item,
       icon: ADMIN_ICONS[item.id] ?? ClipboardList,
@@ -127,7 +147,7 @@ export function AppShell({ children, path = window.location.pathname }) {
     }));
     const tools = (
       <>
-        <AccountMenu links={accountLinks} signedIn={Boolean(session)} onLogout={logout} />
+        <AccountMenu links={accountLinks} signedIn={Boolean(session)} loading={actorLoading} onLogout={logout} />
         <ThemeSwitcher signedIn={Boolean(session)} profile={profile} />
       </>
     );
@@ -139,6 +159,7 @@ export function AppShell({ children, path = window.location.pathname }) {
           subtitle="Plataforma FarmaFind"
           navLabel="Secciones de administración"
           items={sidebarItems}
+          loading={adminLoading}
           topActions={tools}
           footerSlot={
             <a className="ff-sidebar__item" href="/">
@@ -182,16 +203,11 @@ export function AppShell({ children, path = window.location.pathname }) {
 
           <nav id={navId} className={`site-nav${mobileMenuOpen ? ' is-open' : ''}`} aria-label="Navegación principal">
             {links.map(link => (
-              <a
-                key={link.href}
-                href={link.href}
-                aria-current={path === link.href ? 'page' : undefined}
-                onClick={() => setMobileMenuOpen(false)}
-              >
+              <a key={link.href} href={link.href} aria-current={path === link.href ? 'page' : undefined} onClick={() => setMobileMenuOpen(false)}>
                 {link.label}
               </a>
             ))}
-            <AccountMenu links={accountLinks} signedIn={Boolean(session)} onLogout={logout} />
+            <AccountMenu links={accountLinks} signedIn={Boolean(session)} loading={actorLoading} onLogout={logout} />
           </nav>
 
           <div className="site-header-tools">

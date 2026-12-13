@@ -5,33 +5,47 @@ import { ConfirmDialog } from '../design/Primitives.jsx';
 import { StatusBadge } from '../design/StatusBadge.jsx';
 
 const client = createStaffClient();
+const noop = () => {};
 
 /**
  * Invitaciones recibidas: la vinculación solo ocurre si la persona acepta (F011-FR-004).
  * Spec 037 (Fase 3 · T022): tarjeta limpia con confirmación destructiva en rojo al rechazar.
  */
-export function MyInvitations({ api = client, onAccepted = () => {} }) {
-  const [invitations, setInvitations] = useState([]);
+export function MyInvitations({ api = client, onAccepted = noop, initialInvitations, onInvitationsChange = noop }) {
+  const [invitations, setInvitations] = useState(() => Array.isArray(initialInvitations) ? initialInvitations : []);
   const [busyId, setBusyId] = useState(null);
   const [declineTarget, setDeclineTarget] = useState(null);
   const [message, setMessage] = useState(null);
 
   useEffect(() => {
+    if (Array.isArray(initialInvitations)) {
+      setInvitations(initialInvitations);
+      return undefined;
+    }
     let active = true;
-    api.listMine().then(rows => { if (active) setInvitations(rows); }).catch(() => { if (active) setInvitations([]); });
+    api.listMine().then(rows => {
+      if (active) { setInvitations(rows); onInvitationsChange(rows); }
+    }).catch(() => {
+      if (active) { setInvitations([]); onInvitationsChange([]); }
+    });
     return () => { active = false; };
-  }, [api]);
+  }, [api, initialInvitations, onInvitationsChange]);
+
+  function replaceInvitations(rows) {
+    setInvitations(rows);
+    onInvitationsChange(rows);
+  }
 
   async function respond(id, action) {
     setBusyId(id); setMessage(null);
     try {
       await (action === 'accept' ? api.accept(id) : api.decline(id));
-      setInvitations(await api.listMine());
+      replaceInvitations(await api.listMine());
       if (action === 'accept') { setMessage('Ya formas parte de la farmacia.'); onAccepted(); }
       else setMessage('Invitación rechazada.');
     } catch {
       setMessage('No se pudo completar la acción. La invitación pudo haber vencido o cambiado.');
-      try { setInvitations(await api.listMine()); } catch { setInvitations([]); }
+      try { replaceInvitations(await api.listMine()); } catch { replaceInvitations([]); }
     } finally { setBusyId(null); }
   }
 

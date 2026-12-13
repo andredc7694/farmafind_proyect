@@ -27,6 +27,9 @@ describe('Spec 037 · Fase 6a: reglas de estilo del área Público', () => {
     expect(chat).toContain('padding-bottom: calc(57px + env(safe-area-inset-bottom))');
     expect(chat).toContain('scroll-padding-bottom: 64px');
   });
+  it('Mi perfil usa una columna de formulario con FarmaIA abierta entre 1024 y 1279 px', () => {
+    expect(chat).toContain("body[data-chat='open'] .profile-content form.profile-form");
+  });
   it('la burbuja reserva su espacio entre 1024 y 1279 px y en móvil es solo un icono', () => {
     expect(chat).toContain('@media (max-width: 1279px)');
     expect(chat).toContain('.chat-toggle-label { display: none; }');

@@ -5,7 +5,7 @@ import { ChevronDown, LogOut, UserCircle2 } from 'lucide-react';
  * «Mi cuenta» desplegable: perfil, accesos personales/administrativos y cerrar sesión.
  * Solo presentación: el servidor autoriza cada acción. El tema vive en ThemeSwitcher.
  */
-export function AccountMenu({ links, signedIn, onLogout }) {
+export function AccountMenu({ links, signedIn, loading = false, onLogout }) {
   const menu = useRef(null);
   const [failed, setFailed] = useState(false);
 
@@ -32,9 +32,19 @@ export function AccountMenu({ links, signedIn, onLogout }) {
         <span>Mi cuenta</span>
         <ChevronDown size={15} strokeWidth={2} aria-hidden="true" />
       </summary>
-      <div className="account-menu-panel">
-        {links.map(link => <a key={link.href} href={link.href}>{link.label}</a>)}
-        {signedIn && (
+      <div className="account-menu-panel" aria-busy={loading || undefined}>
+        {loading ? (
+          <>
+            <span className="visually-hidden" role="status">Cargando enlaces de Mi cuenta.</span>
+            {links.map(link => <span key={link.href} className="account-menu-placeholder" aria-hidden="true"><span className="ff-skeleton" /></span>)}
+          </>
+        ) : links.map(link => <a key={link.href} href={link.href}>{link.label}</a>)}
+        {signedIn && (loading ? (
+          <>
+            <hr className="account-menu-divider" />
+            <span className="account-menu-placeholder" aria-hidden="true"><span className="ff-skeleton account-menu-placeholder__logout" /></span>
+          </>
+        ) : (
           <>
             <hr className="account-menu-divider" />
             <button type="button" className="secondary-button ff-btn ff-btn--secondary" onClick={() => void logout()}>
@@ -42,7 +52,7 @@ export function AccountMenu({ links, signedIn, onLogout }) {
               <span>Cerrar sesión</span>
             </button>
           </>
-        )}
+        ))}
         {failed && <p role="alert">No se pudo cerrar la sesión. Inténtalo de nuevo.</p>}
       </div>
     </details>

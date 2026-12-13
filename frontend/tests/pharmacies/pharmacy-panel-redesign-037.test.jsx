@@ -11,7 +11,9 @@ import { DirectPreviewResults } from '../../src/inventory/DirectPreviewResults.j
 import { ImportHistory } from '../../src/inventory/ImportHistory.jsx';
 import { MyProposals } from '../../src/inventory/MyProposals.jsx';
 import { PharmacyReservations } from '../../src/reservations/PharmacyReservations.jsx';
-import { IdentityApp } from '../../src/identity/IdentityApp.jsx';
+import { Profile } from '../../src/identity/Profile.jsx';
+import { AccountMenu } from '../../src/app/AccountMenu.jsx';
+import { accountLinksFor } from '../../src/app/navigation.js';
 
 const sessionApi = vi.hoisted(() => ({
   session: vi.fn(),
@@ -75,14 +77,31 @@ describe('Spec 037 Fase 4 · Opción 2: redirecciones y acceso por rol en /farma
     expect(await screen.findByRole('heading', { name: 'Mi farmacia' })).toBeTruthy();
   });
 
-  it('/identity reemplaza MembershipAdmin y StaffAdmin por el enlace «Ir a mi panel de farmacia»', async () => {
-    sessionApi.session.mockResolvedValue({ userId: 'u-dueno', email: 'dueno@ejemplo.test' });
-    sessionApi.memberships.mockResolvedValue([{ pharmacyId: 'f1', pharmacyName: 'Botica Huamanga', roleCode: 'DUENO', delegationCodes: ownerCodes }]);
-    render(<IdentityApp />);
-    const link = await screen.findByRole('link', { name: /Ir a mi panel de farmacia/i });
-    expect(link.getAttribute('href')).toBe('/farmacias/panel');
-    expect(screen.queryByRole('heading', { name: 'Personal de la farmacia' })).toBeNull();
-    expect(screen.queryByRole('heading', { name: 'Trabajadores de la farmacia seleccionada' })).toBeNull();
+  it('«Panel de farmacia» aparece en Mi perfil y en Mi cuenta solo para dueño o personal', async () => {
+    const profileApi = {
+      get: vi.fn().mockResolvedValue({ displayName: 'Ana', email: 'ana@example.test', emailVerified: true,
+        notifyReservations: true, notifySecurity: true }),
+      listSessions: vi.fn().mockResolvedValue([]),
+    };
+    for (const roleCode of ['DUENO', 'TRABAJADOR']) {
+      cleanup();
+      const memberships = [{ pharmacyId: 'f1', pharmacyName: 'Botica Huamanga', roleCode, delegationCodes: ownerCodes }];
+      render(<Profile api={profileApi} memberships={memberships} />);
+      const nav = await screen.findByRole('navigation', { name: 'Secciones de Mi perfil' });
+      expect(within(nav).getByRole('link', { name: 'Panel de farmacia' }).getAttribute('href')).toBe('/farmacias/panel');
+      cleanup();
+      render(<AccountMenu links={accountLinksFor({ session: { userId: 'u1' }, memberships })} signedIn onLogout={vi.fn()} />);
+      fireEvent.click(screen.getByText('Mi cuenta'));
+      expect(screen.getByRole('link', { name: 'Panel de farmacia' }).getAttribute('href')).toBe('/farmacias/panel');
+    }
+    cleanup();
+    render(<Profile api={profileApi} memberships={[]} />);
+    const nav = await screen.findByRole('navigation', { name: 'Secciones de Mi perfil' });
+    expect(within(nav).queryByRole('link', { name: 'Panel de farmacia' })).toBeNull();
+    cleanup();
+    render(<AccountMenu links={accountLinksFor({ session: { userId: 'u1' }, memberships: [] })} signedIn onLogout={vi.fn()} />);
+    fireEvent.click(screen.getByText('Mi cuenta'));
+    expect(screen.queryByRole('link', { name: 'Panel de farmacia' })).toBeNull();
   });
 });
 
