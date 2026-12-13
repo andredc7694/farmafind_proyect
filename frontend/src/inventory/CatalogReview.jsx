@@ -1,10 +1,17 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { ShieldCheck } from 'lucide-react';
 import {
   createCatalogProposalsClient, DOSAGE_FORM_LABELS, DOSAGE_FORM_OPTIONS,
   PROPOSAL_STATE_LABELS, PROPOSAL_WARNING_LABELS,
 } from './catalog-proposals-client.js';
 import { Pager, dateTime, productName } from './format.jsx';
 import { AdminImportsPanel } from './AdminImportsPanel.jsx';
+import { ConfirmDialog } from '../design/Primitives.jsx';
+import { ResponsiveTable } from '../design/ResponsiveTable.jsx';
+import { StatusBadge } from '../design/StatusBadge.jsx';
+import { Tabs } from '../design/Tabs.jsx';
+import { LazyChartCanvas } from '../design/charts/LazyChartCanvas.jsx';
+import { mapCatalogProposalsByPharmacy } from '../design/charts/chart-mappers.js';
 
 const defaultClient = createCatalogProposalsClient();
 const PAGE_SIZE = 50;
@@ -15,18 +22,20 @@ const PAGE_SIZE = 50;
  */
 export function CatalogReview({ client = defaultClient }) {
   const [access, setAccess] = useState('loading');
-  const [activeTab, setActiveTab] = useState('propuestas');
+  const [activeTab, setActiveTab] = useState('importaciones');
   const [filters, setFilters] = useState({ farmaciaId: '', laboratorio: '', forma: '', aviso: '', q: '', estado: 'PROPUESTA' });
   const [page, setPage] = useState(0);
   const [data, setData] = useState(null);
   const [selected, setSelected] = useState(() => new Set());
   const [review, setReview] = useState(null); // { revisionId, total, expiresAt, muestra }
-  const [rejectMode, setRejectMode] = useState(null); // { ids: string[], label: string }
+  const [rejectMode, setRejectMode] = useState(null); // { ids: string[], label: string, single: boolean }
   const [rejectReason, setRejectReason] = useState('');
   const [linkTarget, setLinkTarget] = useState({}); // proposalId -> medicamentoId
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [summary, setSummary] = useState(null);
+  const [detailId, setDetailId] = useState(null);
+  const [confirmReject, setConfirmReject] = useState(false);
 
   const loadList = useCallback(async (currentFilters = filters, currentPage = page) => {
     setError('');
@@ -58,7 +67,8 @@ export function CatalogReview({ client = defaultClient }) {
   if (access === 'FALTA_SEGUNDO_FACTOR') {
     return <main className="page-stack catalog-review" aria-labelledby="catalog-review-title">
       <h1 id="catalog-review-title">Revisar propuestas de catálogo</h1>
-      <section className="surface-card" role="status">
+      <section className="surface-card catalog-gate" role="status">
+        <span className="catalog-gate__icon" aria-hidden="true"><ShieldCheck size={32} strokeWidth={1.8} /></span>
         <h2>Segundo factor requerido</h2>
         <p>Tu cuenta tiene permiso de revisor de catálogo, pero esta sesión aún no verificó el segundo factor.</p>
         <p>Activa el segundo factor en <strong>Mi perfil → Seguridad</strong> y vuelve aquí.</p>
@@ -69,7 +79,7 @@ export function CatalogReview({ client = defaultClient }) {
   if (access !== 'LISTO') {
     return <main className="page-stack catalog-review" aria-labelledby="catalog-review-title">
       <h1 id="catalog-review-title">Revisar propuestas de catálogo</h1>
-      <p role="alert">No tienes permiso para revisar propuestas de catálogo.</p>
+      <p className="notice-error" role="alert">No tienes permiso para revisar propuestas de catálogo.</p>
     </main>;
   }
 
@@ -88,11 +98,22 @@ export function CatalogReview({ client = defaultClient }) {
   const selectFiltered = () => setSelected(new Set(selectableAll.slice(0, 1000)));
   const clearSelection = () => { setSelected(new Set()); setReview(null); };
 
+  const openDetail = id => {
+    setDetailId(id);
+    setRejectMode(null);
+    setRejectReason('');
+  };
+  const closeDetail = () => {
+    setDetailId(null);
+    setRejectMode(prev => (prev?.single ? null : prev));
+  };
+
   const setFilter = (key, value) => {
     setFilters(prev => ({ ...prev, [key]: value }));
     setPage(0);
     setSelected(new Set());
     setReview(null);
+    closeDetail();
   };
 
   async function openBatchReview() {
@@ -141,19 +162,52 @@ export function CatalogReview({ client = defaultClient }) {
   const batchIds = [...selected];
   const allHaveSuggestion = Boolean(review && batchIds.length > 0 && rows.filter(r => selected.has(r.id)).every(r => r.medicamentoSugeridoId));
 
-  return <main className="page-stack catalog-review" aria-labelledby="catalog-review-title">
-    <header>
+  const detail = rows.find(r => r.id === detailId) ?? null;
+  const byPharmacy = mapCatalogProposalsByPharmacy(counts.porFarmacia);
+  const linkValue = detail ? (linkTarget[detail.id] ?? detail.medicamentoSugeridoId ?? '') : '';
+
+  const stateChip = item => item.aviso
+    ? <StatusBadge status="AVISO">{PROPOSAL_WARNING_LABELS[item.aviso] ?? item.aviso} (una a una)</StatusBadge>
+    : <StatusBadge status={item.estado}>{PROPOSAL_STATE_LABELS[item.estado] ?? item.estado}</StatusBadge>;
+
+  const rejectForm = rejectMode && <div className="catalog-reject">
+    <h3 id="reject-title">Rechazar {rejectMode.label}</h3>
+    <label htmlFor="catalog-reject-reason">Motivo del rechazo (8 a 500 caracteres)</label>
+    <textarea id="catalog-reject-reason" rows={3} minLength={8} maxLength={500} value={rejectReason}
+      onChange={e => setRejectReason(e.target.value)} placeholder="Indica claramente qué dato debe corregir la farmacia…" />
+    <div className="action-row">
+      <button type="button" className="action-danger" disabled={busy || rejectReason.trim().length < 8}
+        onClick={() => setConfirmReject(true)}>
+        Confirmar rechazo
+      </button>
+      <button type="button" className="secondary-button" disabled={busy} onClick={() => setRejectMode(null)}>Cancelar</button>
+    </div>
+  </div>;
+
+  const columns = [
+    { key: 'sel', label: 'Sel.', render: item => item.estado === 'PROPUESTA' && !item.aviso
+      ? <label className="catalog-check"><input type="checkbox" aria-label={`Seleccionar ${item.nombre}`} checked={selected.has(item.id)} onChange={() => toggleOne(item.id)} /></label>
+      : <span aria-label="Decisión individual">—</span> },
+    { key: 'producto', label: 'Producto', render: item => <span className="catalog-cell">
+      <strong>{productName(item.nombre)}</strong>
+      <small>{item.concentracion} · {item.presentacion}</small>
+      <small>{item.laboratorio || 'Sin laboratorio'} · {item.marca || 'Genérico'}</small>
+    </span> },
+    { key: 'farmacia', label: 'Farmacia', render: item => item.farmaciaNombre ?? '—' },
+    { key: 'estado', label: 'Aviso / Estado', render: stateChip },
+    { key: 'detalle', label: 'Detalle', render: item => <button type="button" className="secondary-button"
+      aria-label={`Ver detalle de ${productName(item.nombre)}`} aria-pressed={item.id === detailId}
+      onClick={() => openDetail(item.id)}>Ver detalle</button> },
+  ];
+
+  return <main className="page-stack review-page catalog-review" aria-labelledby="catalog-review-title">
+    <header className="page-intro">
       <h1 id="catalog-review-title">Revisar propuestas de catálogo</h1>
       <p>Aprueba, rechaza o vincula productos nuevos propuestos por farmacias y supervisa las importaciones directas. Nunca se muestran precios, stock ni archivos privados.</p>
-      <div role="group" aria-label="Secciones de catálogo administrativo" className="action-row">
-        <button type="button" aria-pressed={activeTab === 'propuestas'} onClick={() => setActiveTab('propuestas')}>
-          Propuestas históricas
-        </button>
-        <button type="button" aria-pressed={activeTab === 'importaciones'} onClick={() => setActiveTab('importaciones')}>
-          Importaciones de farmacias
-        </button>
-      </div>
     </header>
+
+    <Tabs ariaLabel="Secciones de catálogo administrativo" activeId={activeTab} onChange={setActiveTab}
+      tabs={[{ id: 'importaciones', label: 'Importaciones' }, { id: 'propuestas', label: 'Propuestas históricas' }]} />
 
     {activeTab === 'importaciones' ? <AdminImportsPanel client={client} /> : <>
 
@@ -163,7 +217,11 @@ export function CatalogReview({ client = defaultClient }) {
       <div className="surface-card"><strong>Quedan {counts.quedan}</strong><span>Por revisar</span></div>
     </section>
 
-    {counts.porFarmacia.length > 0 && <div className="pharmacy-chips" role="group" aria-label="Filtrar por farmacia">
+    {data && <LazyChartCanvas type="bar" horizontal title="Pendientes por farmacia" subtitle="Hasta 8 farmacias con más propuestas pendientes"
+      labels={byPharmacy.labels} datasets={byPharmacy.datasets} height={Math.max(160, byPharmacy.labels.length * 44)}
+      emptyText="No hay propuestas pendientes." />}
+
+    {counts.porFarmacia.length > 0 && <div className="filter-bar" role="group" aria-label="Filtrar por farmacia">
       <button type="button" aria-pressed={filters.farmaciaId === ''} onClick={() => setFilter('farmaciaId', '')}>Todas las farmacias</button>
       {counts.porFarmacia.map(ph => <button key={ph.farmaciaId} type="button"
         aria-pressed={filters.farmaciaId === ph.farmaciaId} onClick={() => setFilter('farmaciaId', ph.farmaciaId)}>
@@ -209,9 +267,9 @@ export function CatalogReview({ client = defaultClient }) {
       </label>
     </section>
 
-    {error && <p role="alert">{error}</p>}
-    {summary && <div role="status" className="surface-card">
-      <strong>Decisión aplicada:</strong> {summary.aprobadas} aprobadas · {summary.rechazadas} rechazadas · {summary.vinculadas} vinculadas · {summary.automaticas} vinculadas solas en otras farmacias (D-09).
+    {error && <p className="notice-error" role="alert">{error}</p>}
+    {summary && <div role="status" className="notice-ok">
+      <strong>Decisión aplicada:</strong> {summary.aprobadas} aprobadas · {summary.rechazadas} rechazadas · {summary.vinculadas} vinculadas · {summary.automaticas} vinculadas solas en otras farmacias.
     </div>}
 
     {filters.estado === 'PROPUESTA' && <section className="surface-card batch-toolbar" aria-label="Acciones por lote">
@@ -228,7 +286,7 @@ export function CatalogReview({ client = defaultClient }) {
           Revisar selección ({selected.size})
         </button>
         <button type="button" className="secondary-button" disabled={busy || selected.size === 0}
-          onClick={() => setRejectMode({ ids: [...selected], label: `${selected.size} propuestas seleccionadas` })}>
+          onClick={() => { setRejectReason(''); setRejectMode({ ids: [...selected], label: `${selected.size} propuestas seleccionadas`, single: false }); }}>
           Rechazar selección
         </button>
       </div>
@@ -237,17 +295,17 @@ export function CatalogReview({ client = defaultClient }) {
     {review && <section className="surface-card sample-review" aria-labelledby="sample-title">
       <h2 id="sample-title">Muestra aleatoria de la selección ({review.muestra.length} de {review.total})</h2>
       <p>Revisa cada ficha de la muestra elegida al azar por el servidor. Al marcar todas como <strong>Correcta</strong> se habilita la aprobación del lote (vence {dateTime(review.expiresAt)}).</p>
-      {sampleHasError && <p role="alert">Marcaste al menos una ficha como incorrecta: la aprobación del lote queda bloqueada. Revisa la ficha y decide individualmente o corrige la selección.</p>}
-      <ul className="sample-list">{review.muestra.map(item => <li key={item.id} className="surface-card sample-card">
+      {sampleHasError && <p className="notice-error" role="alert">Marcaste al menos una ficha como incorrecta: la aprobación del lote queda bloqueada. Revisa la ficha y decide individualmente o corrige la selección.</p>}
+      <ul className="sample-list">{review.muestra.map(item => <li key={item.id} className="sample-card">
         <p><strong>{productName(item.nombre)}</strong> · {item.concentracion} · {item.presentacion}</p>
         <p>Principio activo: {productName(item.principioActivo)} · Forma: {DOSAGE_FORM_LABELS[item.formaFarmaceutica] ?? 'Sin forma'} · Condición: {item.clasificacion}</p>
         <p>Laboratorio: <strong>{item.laboratorio || 'Sin laboratorio'}</strong> · Marca: <strong>{item.marca || 'Genérico'}</strong> · Farmacia: {item.farmaciaNombre}</p>
         <div className="action-row">
-          <button type="button" aria-pressed={item.resultado === 'CORRECTA'} disabled={busy}
+          <button type="button" className="secondary-button sample-mark sample-mark--ok" aria-pressed={item.resultado === 'CORRECTA'} disabled={busy}
             onClick={() => void markItem(item.id, 'CORRECTA')}>Correcta</button>
-          <button type="button" className="secondary-button" aria-pressed={item.resultado === 'INCORRECTA'} disabled={busy}
+          <button type="button" className="secondary-button sample-mark sample-mark--bad" aria-pressed={item.resultado === 'INCORRECTA'} disabled={busy}
             onClick={() => void markItem(item.id, 'INCORRECTA')}>Incorrecta</button>
-          <span>Estado: {item.resultado}</span>
+          <StatusBadge status={item.resultado}>{{ CORRECTA: 'Correcta', INCORRECTA: 'Incorrecta' }[item.resultado] ?? 'Sin revisar'}</StatusBadge>
         </div>
       </li>)}</ul>
       <div className="action-row">
@@ -263,63 +321,60 @@ export function CatalogReview({ client = defaultClient }) {
       </div>
     </section>}
 
-    {rejectMode && <section className="surface-card" aria-labelledby="reject-title">
-      <h2 id="reject-title">Rechazar {rejectMode.label}</h2>
-      <label htmlFor="catalog-reject-reason">Motivo del rechazo (8 a 500 caracteres)</label>
-      <textarea id="catalog-reject-reason" rows={3} minLength={8} maxLength={500} value={rejectReason}
-        onChange={e => setRejectReason(e.target.value)} placeholder="Indica claramente qué dato debe corregir la farmacia…" />
-      <div className="action-row">
-        <button type="button" disabled={busy || rejectReason.trim().length < 8}
-          onClick={() => void runDecision({ propuestaIds: rejectMode.ids, accion: 'RECHAZAR', motivo: rejectReason.trim() })}>
-          Confirmar rechazo
-        </button>
-        <button type="button" className="secondary-button" disabled={busy} onClick={() => setRejectMode(null)}>Cancelar</button>
-      </div>
-    </section>}
+    {rejectMode && !rejectMode.single && <section className="surface-card" aria-labelledby="reject-title">{rejectForm}</section>}
 
     {!data ? <p role="status">Cargando propuestas…</p> : rows.length === 0 ? <p role="status">No hay propuestas con los filtros actuales.</p> : <>
-      <div className="table-scroll"><table className="data-table">
-        <caption>Propuestas de productos nuevos</caption>
-        <thead>
-          <tr><th>Sel.</th><th>Producto</th><th>Principio activo</th><th>Forma</th><th>Laboratorio</th><th>Marca</th><th>Farmacia</th><th>Aviso / Estado</th><th>Acciones</th></tr>
-        </thead>
-        <tbody>{rows.map(item => <tr key={item.id}>
-          <td>
-            {item.estado === 'PROPUESTA' && !item.aviso
-              ? <input type="checkbox" aria-label={`Seleccionar ${item.nombre}`} checked={selected.has(item.id)} onChange={() => toggleOne(item.id)} />
-              : <span aria-label="Decisión individual">—</span>}
-          </td>
-          <td><strong>{productName(item.nombre)}</strong><br /><small>{item.concentracion} · {item.presentacion} · {item.clasificacion}</small></td>
-          <td>{productName(item.principioActivo)}</td>
-          <td>{DOSAGE_FORM_LABELS[item.formaFarmaceutica] ?? 'Sin forma'}</td>
-          <td>{item.laboratorio || 'Sin laboratorio'}</td>
-          <td>{item.marca || 'Genérico'}</td>
-          <td>{item.farmaciaNombre ?? '—'}</td>
-          <td>
-            {item.aviso ? <strong>{PROPOSAL_WARNING_LABELS[item.aviso] ?? item.aviso} (una a una)</strong> : (PROPOSAL_STATE_LABELS[item.estado] ?? item.estado)}
-            {item.motivo && <><br /><small>{item.motivo}</small></>}
-          </td>
-          <td>
-            {item.estado === 'PROPUESTA' ? <div className="action-row">
-              <button type="button" disabled={busy} onClick={() => void runDecision({ propuestaIds: [item.id], accion: 'APROBAR' })}>Aprobar</button>
-              <button type="button" className="secondary-button" disabled={busy}
-                onClick={() => setRejectMode({ ids: [item.id], label: productName(item.nombre) })}>Rechazar</button>
-              <details>
-                <summary>Ya existe</summary>
-                <input type="text" aria-label={`ID medicamento para vincular ${item.nombre}`} placeholder="UUID del producto"
-                  value={linkTarget[item.id] ?? item.medicamentoSugeridoId ?? ''}
-                  onChange={e => setLinkTarget(prev => ({ ...prev, [item.id]: e.target.value }))} />
-                <button type="button" className="secondary-button" disabled={busy || !(linkTarget[item.id] ?? item.medicamentoSugeridoId ?? '').trim()}
-                  onClick={() => void runDecision({ propuestaIds: [item.id], accion: 'VINCULAR', medicamentoId: (linkTarget[item.id] ?? item.medicamentoSugeridoId).trim() })}>
-                  Vincular
-                </button>
-              </details>
-            </div> : '—'}
-          </td>
-        </tr>)}</tbody>
-      </table></div>
-      <Pager label="Páginas de revisión de catálogo" page={page} pages={totalPages} onPage={setPage} />
+      <div className={`review-layout${detail ? ' has-detail' : ''}`}>
+        <section className="review-list" aria-label="Lista de propuestas">
+          <ResponsiveTable caption="Propuestas de productos nuevos" rows={rows} columns={columns} />
+        </section>
+        {detail && <aside className="card review-detail" aria-labelledby="proposal-detail-title">
+          <div className="detail-head">
+            <h2 id="proposal-detail-title">{productName(detail.nombre)}</h2>
+            <button type="button" className="secondary-button" onClick={closeDetail}>Cerrar</button>
+          </div>
+          <p>{stateChip(detail)}</p>
+          <dl className="detail-grid">
+            <div><dt>Principio activo</dt><dd>{productName(detail.principioActivo)}</dd></div>
+            <div><dt>Concentración</dt><dd>{detail.concentracion || '—'}</dd></div>
+            <div><dt>Presentación</dt><dd>{detail.presentacion || '—'}</dd></div>
+            <div><dt>Forma</dt><dd>{DOSAGE_FORM_LABELS[detail.formaFarmaceutica] ?? 'Sin forma'}</dd></div>
+            <div><dt>Condición</dt><dd>{detail.clasificacion}</dd></div>
+            <div><dt>Laboratorio</dt><dd>{detail.laboratorio || 'Sin laboratorio'}</dd></div>
+            <div><dt>Marca</dt><dd>{detail.marca || 'Genérico'}</dd></div>
+            <div><dt>Farmacia</dt><dd>{detail.farmaciaNombre ?? '—'}</dd></div>
+            {detail.motivo && <div><dt>Motivo</dt><dd>{detail.motivo}</dd></div>}
+          </dl>
+          {detail.estado === 'PROPUESTA' && <>
+            <div className="action-row">
+              <button type="button" disabled={busy} onClick={() => void runDecision({ propuestaIds: [detail.id], accion: 'APROBAR' })}>Aprobar</button>
+              <button type="button" className="action-danger" disabled={busy}
+                onClick={() => { setRejectReason(''); setRejectMode({ ids: [detail.id], label: productName(detail.nombre), single: true }); }}>Rechazar</button>
+            </div>
+            {rejectMode?.single && rejectMode.ids[0] === detail.id && rejectForm}
+            <div className="catalog-link">
+              <label htmlFor="catalog-link-id">Ya existe: ID del producto del catálogo</label>
+              <input id="catalog-link-id" type="text" placeholder="UUID del producto" value={linkValue}
+                onChange={e => setLinkTarget(prev => ({ ...prev, [detail.id]: e.target.value }))} />
+              <button type="button" className="secondary-button" disabled={busy || !linkValue.trim()}
+                onClick={() => void runDecision({ propuestaIds: [detail.id], accion: 'VINCULAR', medicamentoId: linkValue.trim() })}>
+                Vincular
+              </button>
+            </div>
+          </>}
+        </aside>}
+      </div>
+      <Pager label="Páginas de revisión de catálogo" page={page} pages={totalPages} onPage={next => { closeDetail(); setPage(next); }} />
     </>}
     </>}
+    <ConfirmDialog open={confirmReject} variant="danger" busy={busy}
+      title={rejectMode?.single ? 'Rechazar ficha' : 'Rechazar lote'}
+      description={rejectMode ? `Se rechazará: ${rejectMode.label}. La farmacia verá el motivo.` : ''}
+      confirmLabel="Sí, rechazar"
+      onCancel={() => setConfirmReject(false)}
+      onConfirm={() => {
+        setConfirmReject(false);
+        if (rejectMode) void runDecision({ propuestaIds: rejectMode.ids, accion: 'RECHAZAR', motivo: rejectReason.trim() });
+      }} />
   </main>;
 }
