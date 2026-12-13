@@ -80,6 +80,17 @@
   font-weight: 600;
   transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
+.site-nav__placeholder {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.5rem 0.85rem;
+  border-radius: 10px;
+  color: transparent;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  user-select: none;
+}
 .site-nav a:hover {
   background: var(--surface-soft);
   color: var(--ink);
@@ -163,6 +174,19 @@
   text-decoration: none;
   font-weight: 600;
 }
+.account-menu-placeholder {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-sm);
+}
+.account-menu-placeholder > .ff-skeleton {
+  width: 72%;
+  height: 0.7rem;
+  border-radius: var(--radius-pill);
+}
+.account-menu-placeholder__logout { width: 58% !important; }
 .account-menu-panel a:hover {
   background: var(--cyan-tint);
   color: var(--cyan-ink);
@@ -418,7 +442,7 @@
     margin-left: 0;
   }
   .site-nav.is-open { display: flex; }
-  .site-nav a, .account-menu > summary { width: 100%; justify-content: flex-start; }
+  .site-nav a, .site-nav__placeholder, .account-menu > summary { width: 100%; justify-content: flex-start; }
   .account-menu-panel { position: static; margin-top: 0.35rem; box-shadow: none; }
 
   .ff-sidebar-layout,

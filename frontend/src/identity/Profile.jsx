@@ -49,6 +49,7 @@ export function Profile({
   roles = [],
   security,
   memberships = [],
+  showReservations = true,
   adminHref = null,
   invitations = [],
   invitationApi,
@@ -212,7 +213,7 @@ export function Profile({
   const groups = [
     { title: 'Mi cuenta', items: profileSections.map(item => ({ ...item, count: item.id === 'sesiones' ? sessions.length : null })) },
     { title: 'Actividad', items: [
-      { id: 'reservations', label: 'Mis reservas', icon: CalendarDays, href: '/reservations' },
+      ...(showReservations ? [{ id: 'reservations', label: 'Mis reservas', icon: CalendarDays, href: '/reservations' }] : []),
       ...(invitations.length ? [{ id: 'invitations', label: 'Mis invitaciones', icon: MailPlus, count: invitations.length }] : []),
     ] },
     { title: 'Accesos', items: [

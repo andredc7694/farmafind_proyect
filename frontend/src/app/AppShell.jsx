@@ -123,7 +123,8 @@ export function AppShell({ children, path = window.location.pathname }) {
   const adminLinks = adminNavigationFor(actor);
   const accountLinks = accountLinksFor(actor);
   const isAdminRoute = /^\/admin(\/|$)/.test(path);
-  const adminLoading = !sessionLoaded || (Boolean(session) && !adminAccessLoaded);
+  const actorLoading = sessionAware && (!sessionLoaded || !adminAccessLoaded);
+  const adminLoading = actorLoading;
 
   async function logout() {
     await client.logout();
@@ -145,7 +146,7 @@ export function AppShell({ children, path = window.location.pathname }) {
     }));
     const tools = (
       <>
-        <AccountMenu links={accountLinks} signedIn={Boolean(session)} onLogout={logout} />
+        <AccountMenu links={accountLinks} signedIn={Boolean(session)} loading={actorLoading} onLogout={logout} />
         <ThemeSwitcher signedIn={Boolean(session)} profile={profile} />
       </>
     );
@@ -200,17 +201,20 @@ export function AppShell({ children, path = window.location.pathname }) {
           </button>
 
           <nav id={navId} className={`site-nav${mobileMenuOpen ? ' is-open' : ''}`} aria-label="Navegación principal">
-            {links.map(link => (
-              <a
-                key={link.href}
-                href={link.href}
-                aria-current={path === link.href ? 'page' : undefined}
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                {link.label}
-              </a>
-            ))}
-            <AccountMenu links={accountLinks} signedIn={Boolean(session)} onLogout={logout} />
+            {actorLoading && <span className="visually-hidden" role="status">Cargando accesos de tu cuenta.</span>}
+            {links.map(link => actorLoading
+              ? <span key={link.href} className="site-nav__placeholder ff-skeleton" aria-hidden="true">{link.label}</span>
+              : (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  aria-current={path === link.href ? 'page' : undefined}
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  {link.label}
+                </a>
+              ))}
+            <AccountMenu links={accountLinks} signedIn={Boolean(session)} loading={actorLoading} onLogout={logout} />
           </nav>
 
           <div className="site-header-tools">

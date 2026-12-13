@@ -11,8 +11,8 @@ vi.mock('../../src/identity/session-client.js', () => ({ createSessionClient: ()
 vi.mock('../../src/identity/MyInvitations.jsx', () => ({ MyInvitations: () => null }));
 vi.mock('../../src/identity/MembershipAdmin.jsx', () => ({ MembershipAdmin: () => null }));
 vi.mock('../../src/identity/StaffAdmin.jsx', () => ({ StaffAdmin: () => null }));
-vi.mock('../../src/identity/Profile.jsx', () => ({ Profile: ({ security, roles = [], adminHref, invitations = [] }) => (
-  <div data-testid="profile" data-roles={roles.join('|')} data-admin-href={adminHref ?? ''} data-invitations={invitations.length}>{security}</div>
+vi.mock('../../src/identity/Profile.jsx', () => ({ Profile: ({ security, roles = [], adminHref, invitations = [], showReservations }) => (
+  <div data-testid="profile" data-roles={roles.join('|')} data-admin-href={adminHref ?? ''} data-invitations={invitations.length} data-show-reservations={showReservations}>{security}</div>
 ) }));
 
 import { IdentityApp } from '../../src/identity/IdentityApp.jsx';
@@ -81,7 +81,19 @@ describe('F082-FR-015 · segundo factor: alta solo para revisores de la platafor
     expect(profile.dataset.roles).toBe('Dueño|Administración');
     expect(profile.dataset.adminHref).toBe('/admin/farmacias/ubicaciones');
     expect(profile.dataset.invitations).toBe('1');
+    expect(profile.dataset.showReservations).toBe('false');
     expect(invitationClient.listMine).toHaveBeenCalledTimes(1);
+  });
+
+  it('Mi perfil muestra Mis reservas a clientes y lo omite a administradores', async () => {
+    const sessionClient = { ...api, session: vi.fn().mockResolvedValue(client), memberships: vi.fn().mockResolvedValue([]) };
+    const noAdminAccess = async () => ({ canReview: false, canManagePharmacies: false, canReviewLocations: false, canReviewCatalog: false });
+    render(<ProfilePage sessionClient={sessionClient} platformAccessCheck={noAdminAccess} />);
+    expect((await screen.findByTestId('profile')).dataset.showReservations).toBe('true');
+    cleanup();
+    const adminAccess = async () => ({ canReview: true, canManagePharmacies: false, canReviewLocations: false, canReviewCatalog: false });
+    render(<ProfilePage sessionClient={sessionClient} platformAccessCheck={adminAccess} />);
+    expect((await screen.findByTestId('profile')).dataset.showReservations).toBe('false');
   });
 });
 

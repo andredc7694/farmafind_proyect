@@ -8,7 +8,7 @@ import { createPlatformLocationClient } from '../geolocation/my-pharmacy-clients
 import { createCatalogProposalsClient } from '../inventory/catalog-proposals-client.js';
 import { createPharmacySuspensionClient } from '../pharmacies/suspension-client.js';
 import { createStaffClient } from './staff-client.js';
-import { adminNavigationFor } from '../app/navigation.js';
+import { adminNavigationFor, actorKind } from '../app/navigation.js';
 
 const defaultSession = createSessionClient();
 const defaultSuspension = createPharmacySuspensionClient();
@@ -114,6 +114,8 @@ export function ProfilePage({
 
   const session = state === 'ready' ? { mfaRequirement } : null;
   const adminHref = adminNavigationFor({ session, ...adminAccess })[0]?.href ?? null;
+  const profileActor = { session, memberships, ...adminAccess };
+  const showReservations = ['cliente', 'solicitante'].includes(actorKind(profileActor));
 
   return (
     <main className="page-stack profile-page">
@@ -139,6 +141,7 @@ export function ProfilePage({
         <Profile
           roles={rolesFor(memberships, adminAccess, mfaRequirement)}
           memberships={memberships}
+          showReservations={showReservations}
           adminHref={adminHref}
           invitations={invitations}
           invitationApi={invitationClient}

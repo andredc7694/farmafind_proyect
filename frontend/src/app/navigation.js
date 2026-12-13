@@ -70,16 +70,17 @@ export function hasPharmacyAccount(memberships = []) {
 /**
  * Enlaces dentro de «Mi cuenta» (D-04 A).
  * - Visitante: entrar o crear cuenta.
- * - Toda cuenta: Mi perfil + Mis reservas.
+ * - Toda cuenta: Mi perfil; clientes y solicitantes además ven Mis reservas.
  * - Revisor/admin: Mi perfil + accesos autorizados a su panel lateral de administración.
  */
 export function accountLinksFor(actor = {}) {
   const { session = null, memberships = [] } = actor;
   if (!session) return [{ href: '/identity', label: 'Entrar o crear cuenta' }];
+  const kind = actorKind(actor);
   const adminLinks = adminNavigationFor(actor);
   return [
     { href: '/mi-perfil', label: 'Mi perfil' },
-    reservationsLink,
+    ...(['cliente', 'solicitante'].includes(kind) ? [reservationsLink] : []),
     ...(hasPharmacyAccount(memberships) ? [{ href: '/farmacias/panel', label: 'Panel de farmacia' }] : []),
     ...(adminLinks.length ? [{ href: adminLinks[0].href, label: 'Administración' }] : []),
   ];

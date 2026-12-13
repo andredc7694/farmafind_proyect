@@ -63,6 +63,47 @@ describe('F02.5 navegación de plataforma', () => {
       .toBe('/admin/farmacias/solicitudes');
   });
 
+  it('no muestra enlaces ni en la barra ni en Mi cuenta mientras carga el actor', async () => {
+    state.session.mockReturnValue(new Promise(() => {}));
+    render(<AppShell path="/identity"><p>Cuenta</p></AppShell>);
+    const nav = screen.getByRole('navigation', { name: 'Navegación principal' });
+    expect(within(nav).queryByRole('link', { name: 'Mis reservas' })).toBeNull();
+    expect(nav.querySelectorAll('.site-nav__placeholder').length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByText('Mi cuenta'));
+    const accountMenu = screen.getByText('Mi cuenta').closest('details');
+    expect(within(accountMenu).queryByRole('link', { name: 'Mis reservas' })).toBeNull();
+    expect(accountMenu.querySelectorAll('.account-menu-placeholder').length).toBeGreaterThan(0);
+  });
+
+  it('cuenta admin cargada no muestra Mis reservas en la barra ni en Mi cuenta', async () => {
+    state.session.mockResolvedValue({ id: 'admin' });
+    state.memberships.mockResolvedValue([]);
+    state.canReview.mockResolvedValue([]);
+    denyUnspecifiedPermissions();
+    render(<AppShell path="/"><p>Inicio</p></AppShell>);
+    const nav = screen.getByRole('navigation', { name: 'Navegación principal' });
+    await within(nav).findByRole('link', { name: 'Inicio' });
+    expect(within(nav).queryByRole('link', { name: 'Mis reservas' })).toBeNull();
+    fireEvent.click(screen.getByText('Mi cuenta'));
+    const accountMenu = screen.getByText('Mi cuenta').closest('details');
+    expect(within(accountMenu).queryByRole('link', { name: 'Mis reservas' })).toBeNull();
+  });
+
+  it('cuenta cliente cargada muestra Mis reservas en la barra y en Mi cuenta', async () => {
+    state.session.mockResolvedValue({ id: 'client' });
+    state.memberships.mockResolvedValue([]);
+    state.canReview.mockRejectedValue(new Error('No tienes permiso'));
+    denyUnspecifiedPermissions();
+    render(<AppShell path="/"><p>Inicio</p></AppShell>);
+    const nav = screen.getByRole('navigation', { name: 'Navegación principal' });
+    await waitFor(() => expect([...nav.querySelectorAll(':scope > a')].some(link => link.textContent === 'Mis reservas')).toBe(true));
+    expect([...nav.querySelectorAll(':scope > a')].some(link => link.textContent === 'Mis reservas')).toBe(true);
+    fireEvent.click(screen.getByText('Mi cuenta'));
+    const accountMenu = screen.getByText('Mi cuenta').closest('details');
+    expect(within(accountMenu).getByRole('link', { name: 'Mis reservas' })).toBeTruthy();
+  });
+
   it('no muestra el acceso a una cuenta normal denegada por la API', async () => {
     state.session.mockResolvedValue({ id: 'ordinary' });
     state.memberships.mockResolvedValue([]);
