@@ -64,7 +64,7 @@ export function ResultsMap({ offers, hours = {}, selectedId = null, onSelect, us
       for (const entry of entries) {
         const label = `${entry.name}, ${money(entry.offer.precioReferencialCentavos)}`;
         // El HTML del icono solo contiene el precio formateado a partir de un número.
-        const icon = L.divIcon({ className: 'ff-marker', iconSize: [76, 44], iconAnchor: [38, 44], popupAnchor: [0, -40],
+        const icon = L.divIcon({ className: 'ff-marker', iconSize: [96, 50], iconAnchor: [48, 50], popupAnchor: [0, -46],
           html: `<span class="ff-marker-price">${money(entry.offer.precioReferencialCentavos)}</span><span class="ff-marker-cross" aria-hidden="true"></span>` });
         const marker = L.marker([entry.point.latitud, entry.point.longitud], { icon, keyboard: true, title: label, alt: label, riseOnHover: true });
         marker.bindPopup(() => popupNode(entry, hours[entry.id], now));

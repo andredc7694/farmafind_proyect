@@ -1505,3 +1505,72 @@ main.page-stack.reservations-page {
 .admin-imports__products li { display: grid; justify-items: start; gap: 0.35rem; padding-bottom: 0.7rem; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 @media (min-width: 1100px) { .catalog-review .review-detail { max-height: calc(100dvh - 6.5rem); overflow-y: auto; } }
 @media (max-width: 1099px) { .catalog-review .review-detail { position: static; } }
+
+/* Spec 037 · Fase 6a (área Público). */
+
+/* El mapa crea su propio contexto de apilado: sus capas (z-index hasta 1000) no tapan la barra ni FarmaIA. */
+.pharmacy-map { isolation: isolate; }
+
+/* Texto del mapa: Inter y mínimo 14 px (Leaflet trae 12 px). */
+.pharmacy-map.leaflet-container,
+.pharmacy-map .leaflet-control-attribution,
+.pharmacy-map .leaflet-popup-content { font-family: var(--font-sans); font-size: var(--text-xs); }
+
+/* Controles del mapa con los tokens del tema. */
+.pharmacy-map .leaflet-bar a { background: var(--surface-elevated); color: var(--ink); border-color: var(--line); }
+.pharmacy-map .leaflet-control-attribution { background: var(--surface-elevated); color: var(--ink-muted); }
+.pharmacy-map .leaflet-control-attribution a { color: var(--primary); }
+
+/* «Reservar» de la tarjeta del mapa: Leaflet pintaba el texto azul sobre el fondo azul. */
+.pharmacy-map .leaflet-popup-content a.button-link { color: var(--on-primary); }
+
+/* Marcadores con tokens (design-system §8.2) y precio a 14 px. */
+.ff-marker-price { background: var(--surface); color: var(--primary); border-color: var(--primary); font-size: var(--text-xs); }
+.ff-marker-cross { background: var(--primary); }
+.ff-marker-cross::before, .ff-marker-cross::after { background: var(--on-primary); }
+.ff-marker.is-selected .ff-marker-price { background: var(--primary); color: var(--on-primary); }
+.ff-marker.is-selected .ff-marker-cross { background: var(--jade-dark); }
+
+/* Al pasar el cursor, estas opciones heredaban el degradado primario y el texto quedaba ilegible. */
+.bootstrap .offer-option-item button:hover:not(:disabled),
+.bootstrap .home-popular button:hover:not(:disabled),
+.bootstrap .where-dialog .where-option:hover:not(:disabled) {
+  color: var(--cyan-ink);
+  background: var(--cyan-tint);
+  border-color: var(--primary);
+}
+
+/* «¿Dónde buscas?» también se abre desde Inicio, fuera de los contenedores que estilan campos. */
+.where-dialog input:not([type='checkbox']):not([type='radio']) {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.7rem 0.85rem;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-sm);
+  font: inherit;
+}
+.where-dialog input[type='checkbox'],
+.search-local-filters input[type='range'],
+.search-local-filters input[type='checkbox'] { accent-color: var(--primary); }
+
+/* Letra mínima de 14 px. */
+.suggest-box li small { font-size: var(--text-xs); }
+.brand small { font-size: var(--text-xs); letter-spacing: 0; text-transform: none; }
+
+/* Los textos de los accesos rápidos se salían de la tarjeta entre 761 y 1279 px. */
+.home-quick small { white-space: normal; }
+
+/* Tema «Según el dispositivo» en oscuro (data-theme="system"): mismos valores que el modo oscuro elegido a mano. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']):not([data-theme='dark']) .home-quick-icon,
+  :root:not([data-theme='light']):not([data-theme='dark']) .home-step-grid article .home-step-icon { background: rgba(56, 189, 248, .15); color: #38bdf8; }
+  :root:not([data-theme='light']):not([data-theme='dark']) .home-quick a:nth-child(2) .home-quick-icon,
+  :root:not([data-theme='light']):not([data-theme='dark']) .home-step-grid article:nth-child(2) .home-step-icon { background: rgba(52, 211, 153, .15); color: #34d399; }
+  :root:not([data-theme='light']):not([data-theme='dark']) .home-quick button .home-quick-icon,
+  :root:not([data-theme='light']):not([data-theme='dark']) .home-step-grid article:nth-child(3) .home-step-icon { background: rgba(167, 139, 250, .15); color: #c4b5fd; }
+  :root:not([data-theme='light']):not([data-theme='dark']) .home-quick a:nth-child(4) .home-quick-icon { background: rgba(251, 191, 36, .15); color: #fbbf24; }
+  :root:not([data-theme='light']):not([data-theme='dark']) .home-quick a:nth-child(5) .home-quick-icon { background: rgba(45, 212, 191, .15); color: #2dd4bf; }
+  :root:not([data-theme='light']):not([data-theme='dark']) .pharmacy-map .leaflet-tile-pane { filter: brightness(0.88) contrast(1.06); }
+}

@@ -53,3 +53,42 @@
 @media (max-width: 767px) {
   .chat-panel { height: calc(100vh - 1rem); height: calc(100dvh - 1rem); border-radius: 20px 20px 0 0; }
 }
+
+/* Spec 037 · Fase 6a: la burbuja no cubre contenido ni botones. */
+.chat-card-label { font-size: var(--text-xs); }
+
+/* Por debajo de 1280 px el botón es solo el icono (el nombre accesible no cambia). */
+@media (max-width: 1279px) {
+  .chat-bubble { right: 0.75rem; bottom: 0.75rem; }
+  .chat-bubble .chat-toggle { justify-content: center; width: 48px; height: 48px; min-height: 48px; padding: 0; }
+  .chat-bubble .chat-toggle-label { display: none; }
+}
+
+@media (min-width: 1024px) and (max-width: 1279px) {
+  /* Cerrada: margen lateral donde vive el botón. */
+  body:has(.chat-toggle) .home-hero-inner,
+  body:has(.chat-toggle) .public-home .section-width,
+  body:has(.chat-toggle) main.search-simple,
+  body:has(.chat-toggle) main.page-stack:not(.location-review),
+  body:has(.chat-toggle) .site-footer-inner { width: calc(100% - 144px); }
+
+  /* Abierta: panel bajo la barra superior y el contenido se aparta. */
+  .chat-panel { top: auto; right: 16px; bottom: 16px; width: 360px; height: calc(100vh - 105px); height: calc(100dvh - 105px); }
+  body[data-chat='open'] .site-content,
+  body[data-chat='open'] .site-footer { margin-right: 392px; }
+
+  /* El contenido queda angosto: columnas apiladas. */
+  body[data-chat='open'] .home-hero-inner,
+  body[data-chat='open'] .search-welcome,
+  body[data-chat='open'] .search-results .results-layout,
+  body[data-chat='open'] .pharmacy-explorer-body--home,
+  body[data-chat='open'] .access-layout { grid-template-columns: minmax(0, 1fr); }
+  body[data-chat='open'] .home-hero .hero-art { display: none; }
+  body[data-chat='open'] .public-home .home-hero h1 > span { display: inline; }
+  body[data-chat='open'] .pharmacy-explorer-body--home > .pharmacy-explorer-map,
+  body[data-chat='open'] .pharmacy-explorer-body--home > .offer-grid { grid-column: 1; grid-row: auto; }
+  body[data-chat='open'] .search-results .results-layout.view-mapa .results-list { display: none; }
+  body[data-chat='open'] .results-map-column { position: static; }
+  body[data-chat='open'] .search-results .offer { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body[data-chat='open'] .search-results .offer-header { grid-column: 1 / -1; }
+}
