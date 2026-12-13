@@ -37,7 +37,7 @@ describe('F02.5 panel de revisión TEST (F08.2)',()=>{
   it('cada solicitud es una tarjeta con su estado como etiqueta de texto y hay leyenda de todos los estados',async()=>{
     render(<PlatformApplications/>);
     const card=await screen.findByRole('button',{name:/Farmacia TEST/});
-    expect(within(card).getByText('Pendiente').className).toContain('state-pending');
+    expect(within(card.closest('tr')).getByText('Pendiente').className).toContain('state-pending');
     const legend=screen.getByRole('region',{name:'¿Qué significa cada estado?'});
     for(const text of ['nadie la ha tomado todavía','Un revisor la tomó y ya puede decidir','vuelve a Pendiente',
       'el dueño ya puede entrar a su panel','no admite más decisiones','El dueño la retiró'])
@@ -55,7 +55,7 @@ describe('F02.5 panel de revisión TEST (F08.2)',()=>{
   });
   it('el detalle se abre visible, recibe el foco y muestra todos los datos de la API',async()=>{
     const title=await open();
-    expect(document.activeElement).toBe(title);
+    await waitFor(()=>expect(document.activeElement).toBe(title));
     const detail=title.closest('aside');
     for(const value of ['Representante Ficticio','contacto@ficticio.test','20000000001','Calle TEST 123','Huamanga','Ayacucho',
       'application/pdf · 200 KB']) expect(within(detail).getAllByText(value).length).toBeGreaterThan(0);
@@ -80,10 +80,36 @@ describe('F02.5 panel de revisión TEST (F08.2)',()=>{
     fireEvent.change(screen.getByLabelText(/Motivo/),{target:{value:'Falta la dirección exacta'}});
     fireEvent.click(screen.getByRole('button',{name:'Pedir corrección'}));
     await waitFor(()=>expect(client.decide).toHaveBeenCalledWith('synthetic-id','OBSERVAR',2,'Falta la dirección exacta'));
-    const ok=await screen.findByText('Decisión registrada en TEST.');
+    const ok=await screen.findByText('Decisión registrada.');
     expect(ok.getAttribute('role')).toBe('status');
     expect(ok.className).toContain('notice-ok');
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+  it('pide confirmación antes de rechazar',async()=>{
+    client.detailForReview.mockResolvedValueOnce({...fullDetail,estado:'EN_REVISION',version:2});
+    render(<PlatformApplications/>);
+    fireEvent.click(await screen.findByRole('button',{name:/Farmacia TEST/}));
+    await screen.findByRole('button',{name:'Rechazar'});
+    fireEvent.change(screen.getByLabelText(/Motivo/),{target:{value:'Falta documentación'}});
+    fireEvent.click(screen.getByRole('button',{name:'Rechazar'}));
+    expect(client.decide).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog').className).toContain('confirm-dialog--danger');
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:'Volver'}));
+    expect(client.decide).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button',{name:'Rechazar'}));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:'Rechazar solicitud'}));
+    await waitFor(()=>expect(client.decide).toHaveBeenCalledWith('synthetic-id','RECHAZAR',2,'Falta documentación'));
+  });
+  it('grafica los estados de las solicitudes recibidas',async()=>{
+    client.listForReview.mockResolvedValueOnce([
+      {id:'1',nombreComercial:'Uno',estado:'PENDIENTE'},
+      {id:'2',nombreComercial:'Dos',estado:'OBSERVADA'},
+      {id:'3',nombreComercial:'Tres',estado:'APROBADA'},
+      {id:'4',nombreComercial:'Cuatro',estado:'RECHAZADA'},
+    ]);
+    render(<PlatformApplications/>);
+    const chart=await screen.findByRole('img',{name:/Solicitudes por estado/});
+    expect(chart.getAttribute('aria-label')).toMatch(/Pendiente 1.*Corrección pedida 1.*Aprobada 1.*Rechazada 1/);
   });
   it('no ofrece decisiones para una solicitud terminal',async()=>{
     client.detailForReview.mockResolvedValueOnce({...fullDetail,estado:'APROBADA',version:3});

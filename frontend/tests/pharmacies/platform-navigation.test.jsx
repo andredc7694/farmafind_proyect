@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import React from 'react';
-import {cleanup,render,screen,waitFor} from '@testing-library/react';
+import {cleanup,fireEvent,render,screen,waitFor,within} from '@testing-library/react';
 import {afterEach,describe,expect,it,vi} from 'vitest';
 
 const state=vi.hoisted(()=>({
@@ -17,6 +17,23 @@ import {AppShell} from '../../src/app/AppShell.jsx';
 afterEach(()=>{cleanup();vi.clearAllMocks();});
 
 describe('F02.5 navegación de plataforma',()=>{
+  it('ofrece menú lateral administrativo con acciones de contraer y cajón',async()=>{
+    state.session.mockResolvedValue({id:'reviewer'});
+    state.memberships.mockResolvedValue([]);
+    state.canReview.mockResolvedValue([]);
+    render(<AppShell path="/admin/farmacias/solicitudes"><p>Contenido administrativo</p></AppShell>);
+    const sidebar=screen.getByRole('complementary',{name:'Menú lateral de Administración'});
+    expect((await within(sidebar).findByRole('link',{name:'Revisar solicitudes'})).getAttribute('aria-current')).toBe('page');
+    expect(within(sidebar).getByRole('link',{name:'Volver al sitio público'}).getAttribute('href')).toBe('/');
+    fireEvent.click(within(sidebar).getByRole('button',{name:'Colapsar menú lateral'}));
+    expect(sidebar.closest('.ff-sidebar-layout').classList.contains('is-collapsed')).toBe(true);
+    fireEvent.click(within(sidebar).getByRole('button',{name:'Expandir menú lateral'}));
+    expect(sidebar.closest('.ff-sidebar-layout').classList.contains('is-collapsed')).toBe(false);
+    fireEvent.click(screen.getByRole('button',{name:'Abrir menú de Administración'}));
+    expect(sidebar.closest('.ff-sidebar-layout').classList.contains('is-mobile-open')).toBe(true);
+    fireEvent.keyDown(document,{key:'Escape'});
+    expect(sidebar.closest('.ff-sidebar-layout').classList.contains('is-mobile-open')).toBe(false);
+  });
   it('muestra el acceso cuando la API autoriza consultar solicitudes',async()=>{
     state.session.mockResolvedValue({id:'reviewer'});
     state.memberships.mockResolvedValue([]);
