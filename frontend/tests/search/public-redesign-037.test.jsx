@@ -219,14 +219,14 @@ describe('Spec 037 Fase 2 · Parte pública y Mapa integrado en /search (T011–
     };
 
     const { container } = render(<ChatBubble client={client} path="/search" />);
-    fireEvent.click(screen.getByRole('button', { name: /Preguntar a FarmaFind AI/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Preguntar a FarmaIA/ }));
     fireEvent.change(screen.getByLabelText('Tu consulta'), { target: { value: '¿Para qué sirve el paracetamol?' } });
     fireEvent.submit(screen.getByRole('button', { name: 'Enviar' }).closest('form'));
 
     const article = await screen.findByRole('article', { name: 'Respuesta 1' });
     expect(within(article).getByText('Ficha revisada')).toBeTruthy();
     expect(within(article).getByText('Acude al médico')).toBeTruthy();
-    expect(within(article).getByText('Opciones más baratas cerca')).toBeTruthy();
+    expect(within(article).getByText('Más económico cerca de ti')).toBeTruthy();
     expect(within(article).getByText('Blíster x10: S/ 4.50')).toBeTruthy();
     expect(within(article).getByText('Equivale a S/ 0.35 c/u (referencia)')).toBeTruthy();
     expect(container.querySelector('[data-dosage-kind="tablet"]')).toBeTruthy();

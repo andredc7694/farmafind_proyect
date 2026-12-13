@@ -9,6 +9,10 @@
 
 const MEDICAL_ALERT_RE = /(?:acude al m[ée]dico|consulta (?:con |a )?(?:un |al )?m[ée]dico|cu[áa]ndo acudir al m[ée]dico|se[ñn]ales de alarma|busca atenci[óo]n m[ée]dica)/i;
 
+// Encabezados del texto literal de las fichas (ficha-model del servidor): se reconocen para ordenar, sin cambiar el contenido.
+const ALERT_PREFIX_RE = /^cu[áa]ndo (?:acudir al m[ée]dico|consultar):\s*/i;
+const OPTIONS_PREFIX_RE = /^opciones de uso habitual \(informativo\):\s*/i;
+
 const PRESENTATION_FORM_RULES = [
   [/inhalador/i, 'inhalador'],
   [/spray|aerosol/i, 'spray'],
@@ -43,14 +47,24 @@ export function parseStructuredReply(answer) {
   const reviewedSource = findReviewedFichaSource(answer?.fuentes);
   const mainLines = [];
   const medicalAlerts = [];
+  const options = [];
+  const topic = String(reviewedSource?.titulo ?? '').trim();
 
   for (const line of lines) {
-    if (MEDICAL_ALERT_RE.test(line)) medicalAlerts.push(line);
+    if (OPTIONS_PREFIX_RE.test(line)) {
+      options.push(...line.replace(OPTIONS_PREFIX_RE, '').replace(/\.$/, '').split(';').map(item => item.trim()).filter(Boolean));
+    } else if (ALERT_PREFIX_RE.test(line)) medicalAlerts.push(line.replace(ALERT_PREFIX_RE, ''));
+    else if (MEDICAL_ALERT_RE.test(line)) medicalAlerts.push(line);
     else mainLines.push(line);
   }
+  // El tema ya aparece en el sello: se quita solo si la primera línea empieza exactamente con él.
+  const head = [`${topic}: `, `${topic} — `].find(prefix => topic && mainLines[0]?.startsWith(prefix));
+  if (head) mainLines[0] = mainLines[0].slice(head.length);
 
   return {
     reviewedSource,
+    topic,
+    options,
     mainText: mainLines.join('\n'),
     medicalAlerts,
     showDefaultMedicalAlert: Boolean(reviewedSource) && medicalAlerts.length === 0,

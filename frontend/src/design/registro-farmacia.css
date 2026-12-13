@@ -1,0 +1,21 @@
+/* Spec 037 · Tanda B: presentación de «Registrar mi farmacia» sin sesión. */
+main.page-stack.pharmacy-landing { width: min(1240px, calc(100% - 40px)); padding: 0; background: transparent; border: 0; box-shadow: none; gap: 2.5rem; text-align: center; }
+.landing-hero { display: grid; justify-items: center; gap: 0.75rem; padding: 2rem 0 0; }
+.landing-hero h1, .landing-hero p, .pharmacy-landing h2 { margin: 0; }
+.landing-hero h1 { max-width: 22ch; font-size: clamp(2rem, 4vw, 3rem); line-height: 1.1; }
+.landing-lead { max-width: 56ch; color: var(--ink-muted); }
+.landing-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; }
+.landing-actions a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; }
+.landing-actions a.secondary-button { border-radius: var(--radius-sm); text-decoration: none; }
+.landing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin: 1.25rem 0 0; padding: 0; list-style: none; }
+.landing-card { display: grid; justify-items: center; align-content: start; gap: 0.6rem; padding: 1.25rem; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-elevated); }
+.landing-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--cyan-tint); color: var(--cyan-ink); font-weight: 800; }
+.landing-card h3, .landing-card p { margin: 0; }
+.landing-card h3 { font-size: var(--text-base); }
+.landing-card p { color: var(--ink-muted); font-size: max(var(--text-xs), 14px); }
+.landing-needs { width: min(100%, 40rem); margin-inline: auto; padding: 1.5rem; }
+.landing-needs ul { display: grid; gap: 0.4rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+@media (max-width: 767px) {
+  main.page-stack.pharmacy-landing { width: calc(100% - 24px); }
+  .landing-actions { display: grid; width: 100%; }
+}

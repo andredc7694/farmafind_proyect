@@ -1,5 +1,11 @@
 # Estado del proyecto FarmaFind
 
+## Spec 037 · Corrección pública, tanda B en revisión · 2026-12-13
+
+- Rama `feat/037-publica-tanda-b`: burbuja FarmaIA según la maqueta aprobada (cabecera, respuesta de ficha ordenada, sugerencias en fila, aviso legal completo en «Más información», hoja inferior en celular) y página de presentación de «Registrar mi farmacia» sin sesión. Solo frontend.
+- Omitido por falta de datos: aviso por correo de reservas (no se envía), tarjetas en fichas de síntoma, distancia en tarjetas de ficha de medicamento.
+- Verificación real: **151/151 pruebas** afectadas, `npm run check` OK y build `VITE_APP_MODE=bootstrap` OK. Sin revisión visual ni E2E; revisión de Andre pendiente.
+
 ## Estabilidad RLS F05 aprobada · 2026-12-13
 
 - Andre aprobó el PR #64. La prueba usa la disponibilidad de PostgreSQL redondeada al milisegundo siguiente para evitar que el reloj simulado preceda al evento; se conservan las aserciones de recuperación y concurrencia.

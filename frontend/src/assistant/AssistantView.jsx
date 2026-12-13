@@ -10,7 +10,7 @@ export function AssistantView({client=createAssistantClient()}) {
     catch(error) { setMessage(error instanceof Error?error.message:'No fue posible completar la consulta.'); setStatus('error'); }
   }
   return <main className="bootstrap search assistant" aria-labelledby="assistant-title">
-    <p className="eyebrow">FarmaFind AI</p><h1 id="assistant-title">Asistente informativo</h1>
+    <p className="eyebrow">FarmaIA</p><h1 id="assistant-title">Asistente informativo</h1>
     <p className="search-subtitle">Busca y compara información pública de FarmaFind. No brinda diagnósticos, recetas ni dosis.</p>
     <p><a href="/assistant/conversation">Abrir el asistente conversacional</a></p>
     <form onSubmit={submit} className="search-form">
