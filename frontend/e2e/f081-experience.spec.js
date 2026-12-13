@@ -64,7 +64,7 @@ test('visitante: menú público mínimo, tema que se recuerda, búsqueda con sug
   await expect(page.getByRole('button', { name: 'Ver en el mapa' }).first()).toBeVisible(); // F03.1: mapa conectado a la lista
   expect(page.url()).toContain('q=paracetamol');
   // Chat flotante: preguntas sugeridas solo rellenan; enviar da una respuesta informativa; Escape minimiza.
-  await page.getByRole('button', { name: /Preguntar a FarmaFind AI/ }).click();
+  await page.getByRole('button', { name: /Preguntar a FarmaIA/ }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
   await dialog.locator('.chat-suggestions button').first().click();
@@ -93,7 +93,7 @@ test('visitante: menú público mínimo, tema que se recuerda, búsqueda con sug
   expect(mine.x).toBeGreaterThan(theirs.x); // usuario a la derecha, asistente a la izquierda
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /Preguntar a FarmaFind AI \(4\)/ })).toBeFocused();
+  await expect(page.getByRole('button', { name: /Preguntar a FarmaIA \(4\)/ })).toBeFocused();
   // El asistente ya no está en el menú ni en el pie; sus rutas antiguas llevan a la búsqueda.
   await expect(menu(page).getByRole('link', { name: 'FarmaFind AI' })).toHaveCount(0);
   await expect(page.locator('footer').getByRole('link', { name: 'Asistente' })).toHaveCount(0);
@@ -107,7 +107,7 @@ test('visitante: menú público mínimo, tema que se recuerda, búsqueda con sug
 test('pantalla táctil: Enter hace salto de línea y se envía con el botón', async ({ browser }) => {
   const { page, context } = await newPage(browser, { viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true });
   await open(page, '/search');
-  await page.getByRole('button', { name: /Preguntar a FarmaFind AI/ }).click();
+  await page.getByRole('button', { name: /Preguntar a FarmaIA/ }).click();
   const dialog = page.getByRole('dialog'); const box = dialog.getByLabel('Tu consulta');
   await box.fill('hola'); await box.press('Enter');
   await expect(box).toHaveValue('hola\n');

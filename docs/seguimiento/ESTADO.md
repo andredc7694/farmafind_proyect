@@ -1,5 +1,11 @@
 # Estado del proyecto FarmaFind
 
+## Spec 037 · Corrección pública, tanda B en revisión · 2026-12-13
+
+- Rama `feat/037-publica-tanda-b`: burbuja FarmaIA según la maqueta aprobada (cabecera, respuesta de ficha ordenada, sugerencias en fila, aviso legal completo en «Más información», hoja inferior en celular) y página de presentación de «Registrar mi farmacia» sin sesión. Solo frontend.
+- Omitido por falta de datos: aviso por correo de reservas (no se envía), tarjetas en fichas de síntoma, distancia en tarjetas de ficha de medicamento.
+- Verificación real: **151/151 pruebas** afectadas, `npm run check` OK y build `VITE_APP_MODE=bootstrap` OK. Sin revisión visual ni E2E; revisión de Andre pendiente.
+
 ## Spec 037 · Fase 5c en revisión · 2026-12-13
 
 - Rama `feat/037-fase5c-admin`, T039–T040: catálogo administrativo con puerta 2FA estilizada, pestañas Propuestas/Importaciones, gráficos G-09a y G-09b (solo conteos), tablas con detalle lateral, muestra aleatoria destacada y confirmación roja antes de rechazar ficha o lote y de desactivar un producto. Sin cambios de API, permisos, validaciones, backend ni SQL.

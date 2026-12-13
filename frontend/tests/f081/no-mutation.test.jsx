@@ -40,7 +40,7 @@ describe('F08.1 las sugerencias solo proponen', () => {
 
   it('las preguntas rápidas que necesitan nombre solo rellenan; las completas envían (D-10) y aun así solo consultan el asistente', async () => {
     render(<ChatBubble client={createConversationClient(globalThis.fetch)} path="/search" />);
-    fireEvent.click(screen.getByRole('button', { name: /Preguntar a FarmaFind AI/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Preguntar a FarmaIA/ }));
     fireEvent.click(screen.getByRole('button', { name: '¿Dónde está más barato…?' }));
     expect(calls).toEqual([]);
     fireEvent.click(screen.getByRole('button', { name: '¿Qué farmacia está abierta ahora?' }));

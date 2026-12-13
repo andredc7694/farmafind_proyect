@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Building2 } from 'lucide-react';
+import { Building2, CalendarCheck, FileSpreadsheet, Package, Users } from 'lucide-react';
 import { createSessionClient } from '../identity/session-client.js';
 import { createPharmacyApplicationClient } from './application-client.js';
 import { ConfirmDialog, EmptyState } from '../design/Primitives.jsx';
@@ -33,6 +33,68 @@ export const APPLICATION_STATUS_INFO = Object.freeze({
   RECHAZADA: { label: 'Rechazada', tone: 'danger', help: 'La solicitud no fue aprobada. Puedes crear una nueva si corresponde.' },
   CANCELADA: { label: 'Cancelada', tone: 'neutral', help: 'Cancelaste esta solicitud.' },
 });
+
+const ACCOUNT_HREF = '/identity?return=%2Ffarmacias%2Fsolicitar';
+const BENEFITS = [
+  { icon: FileSpreadsheet, title: 'Publica tu inventario con tu Excel', text: 'Carga tus productos desde el archivo que ya usas.' },
+  { icon: CalendarCheck, title: 'Recibe reservas', text: 'Tus clientes reservan y tú las atiendes desde tu panel.' },
+  { icon: Package, title: 'Vende por caja, blíster o unidad', text: 'Muestra cada forma de venta con su precio.' },
+  { icon: Users, title: 'Panel propio con tu personal', text: 'Administra tu farmacia y da acceso a tus trabajadores.' },
+];
+const HOW_IT_WORKS = [
+  { title: 'Crea tu cuenta y envía la solicitud', text: 'Completa los datos básicos de tu farmacia.' },
+  { title: 'FarmaFind la revisa', text: 'Si falta corregir algo, te lo indicamos en tu solicitud.' },
+  { title: 'Se activa y publicas tu inventario', text: 'La solicitud no otorga permisos de farmacia hasta su aprobación.' },
+];
+/** Exactamente los campos que pide el formulario. */
+const REQUIRED_DATA = ['Nombre comercial', 'Teléfono o correo de contacto', 'Dirección del local', 'Departamento, provincia y distrito', 'Nombre de la persona responsable'];
+
+function PharmacyLanding() {
+  return (
+    <main className="page-stack pharmacy-application-page pharmacy-landing">
+      <header className="landing-hero">
+        <p className="eyebrow">FarmaFind para farmacias</p>
+        <h1>Acerca tu farmacia a más personas</h1>
+        <p className="landing-lead">Publica tus medicamentos para que quienes buscan cerca puedan encontrarlos y reservarlos.</p>
+        <div className="landing-actions">
+          <a className="button-link" href={ACCOUNT_HREF}>Crear cuenta y registrar</a>
+          <a className="secondary-button" href={ACCOUNT_HREF}>Ya tengo cuenta</a>
+        </div>
+      </header>
+
+      <section aria-labelledby="landing-benefits">
+        <h2 id="landing-benefits">Lo que puedes hacer</h2>
+        <ul className="landing-grid">
+          {BENEFITS.map(({ icon: Icon, title, text }) => (
+            <li key={title} className="landing-card">
+              <span className="landing-icon" aria-hidden="true"><Icon size={22} strokeWidth={1.9} /></span>
+              <h3>{title}</h3>
+              <p>{text}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-labelledby="landing-steps">
+        <h2 id="landing-steps">Cómo funciona</h2>
+        <ol className="landing-grid">
+          {HOW_IT_WORKS.map((step, index) => (
+            <li key={step.title} className="landing-card">
+              <span className="landing-icon" aria-hidden="true">{index + 1}</span>
+              <h3>{step.title}</h3>
+              <p>{step.text}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="card landing-needs" aria-labelledby="landing-needs">
+        <h2 id="landing-needs">Qué necesitas</h2>
+        <ul>{REQUIRED_DATA.map(item => <li key={item}>{item}</li>)}</ul>
+      </section>
+    </main>
+  );
+}
 
 function hasExtraOption(value, options) {
   return Boolean(value) && !options.includes(value);
@@ -115,20 +177,7 @@ export function PharmacyApplication() {
 
   if (session === undefined) return <main className="page-stack pharmacy-application-page"><SkeletonCard lines={3} /><p role="status" className="visually-hidden">Comprobando sesión…</p></main>;
   if (session === 'unavailable') return <main className="page-stack pharmacy-application-page"><p role="alert">No se pudo comprobar la sesión. Revisa la conexión y vuelve a intentarlo.</p></main>;
-  if (!session) {
-    return (
-      <main className="page-stack pharmacy-application-page">
-        <section className="card app-anon-card">
-          <p className="eyebrow">FarmaFind para farmacias</p>
-          <h1>Registrar mi farmacia</h1>
-          <p>Inicia sesión o crea una cuenta para presentar una solicitud. Enviarla no otorga permisos de farmacia hasta su aprobación.</p>
-          <div className="card-actions">
-            <a className="button-link" href="/identity?return=%2Ffarmacias%2Fsolicitar">Ir a Mi cuenta</a>
-          </div>
-        </section>
-      </main>
-    );
-  }
+  if (!session) return <PharmacyLanding />;
 
   const useProvinceSelect = isAyacuchoDepartment(form.departamento);
   const useDistrictSelect = isHuamangaProvince(form.departamento, form.provincia);

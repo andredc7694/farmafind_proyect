@@ -27,7 +27,7 @@ export function ConversationView({ client = createConversationClient() }) {
   function discard() { setContext({}); setAnswers([]); setQuery(''); setError(''); }
 
   return <main className="bootstrap search assistant" aria-labelledby="conversation-title">
-    <p className="eyebrow">FarmaFind AI</p><h1 id="conversation-title">Asistente conversacional informativo</h1>
+    <p className="eyebrow">FarmaIA</p><h1 id="conversation-title">Asistente conversacional informativo</h1>
     <p className="search-subtitle">Información educativa fundamentada. No ofrece diagnósticos, tratamientos personales, recetas ni dosis.</p>
     <p className="notice">Las fichas de medicamentos reales aún no están habilitadas. Puedes consultar <a href="/search">la búsqueda pública</a>.</p>
     <div className="conversation-log" aria-live="polite">{answers.map((answer, index) => <section key={index} className="offer conversation-answer" aria-label={`Respuesta ${index + 1}`}>

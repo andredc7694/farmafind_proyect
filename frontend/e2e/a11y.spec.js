@@ -52,7 +52,7 @@ for (const mode of ['CLARO', 'OSCURO']) {
     const { page, context } = await newPage(browser);
     for (const [name, path] of screens) {
       await open(page, path); await setTheme(page, mode);
-      const bubble = page.getByRole('button', { name: /Preguntar a FarmaFind AI/ });
+      const bubble = page.getByRole('button', { name: /Preguntar a FarmaIA/ });
       if (name === 'inicio' && await bubble.count()) { await scan(page, 'inicio con burbuja', mode); await bubble.click(); await scan(page, 'chat abierto', mode); await page.keyboard.press('Escape'); }
       const serious = await scan(page, name, mode);
       expect.soft(serious.map(v => v.id), `${name} (${mode})`).toEqual([]);

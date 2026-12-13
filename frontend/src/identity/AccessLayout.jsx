@@ -1,5 +1,5 @@
 import React from 'react';
-import { Cross, MailCheck, Package, Store } from 'lucide-react';
+import { Cross, Package, ShoppingBag, Store } from 'lucide-react';
 
 export function AccessLayout({ children }) {
   return (
@@ -9,7 +9,7 @@ export function AccessLayout({ children }) {
         <h2>Encuentra, compara y reserva tus medicamentos</h2>
         <ul className="access-benefits">
           <li><Package size={20} aria-hidden="true" /> Precios por caja, blíster o unidad</li>
-          <li><MailCheck size={20} aria-hidden="true" /> Reservas con aviso por correo</li>
+          <li><ShoppingBag size={20} aria-hidden="true" /> Reserva y recoge en la farmacia</li>
           <li><Store size={20} aria-hidden="true" /> Panel propio para farmacias</li>
         </ul>
       </div>

@@ -1,12 +1,11 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { AlertTriangle, MessageSquare, Minus, RotateCcw, Send, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, ChevronDown, Info, RotateCcw, Send, ShieldCheck, Sparkles, X } from 'lucide-react';
 import { createConversationClient } from './conversation-client.js';
 import { QUICK_QUESTIONS, bubbleHiddenOn, readMinimized, writeMinimized } from './chat-suggestions.js';
 import { inferDosageForm, parseStructuredReply } from './chat-response-parser.js';
 import { placeForAssistant, readSearchContext, subscribeSearchContext } from '../search/search-context.js';
 import { formatSaleOption, formatUnitRefPrice } from '../shared/fractional-format.js';
 import { DosageFormIllustration } from '../design/illustrations/DosageFormIllustration.jsx';
-import { StatusBadge } from '../design/StatusBadge.jsx';
 
 const defaultClient = createConversationClient();
 export const OPEN_CHAT_EVENT = 'farmafind:open-chat';
@@ -19,6 +18,10 @@ export function sendsWithEnter(event, touch = isTouch()) {
 
 const soles = cents => `S/ ${(cents / 100).toFixed(2)}`;
 const km = value => `${value.toLocaleString('es-PE', { maximumFractionDigits: 1 })} km`;
+const shortDate = iso => /^\d{4}-\d{2}-\d{2}/.test(String(iso ?? '')) ? String(iso).slice(0, 10).split('-').reverse().join('/') : '';
+
+/** Aviso legal completo del asistente: se muestra entero bajo «Más información». */
+const LEGAL_NOTICE = 'No da diagnósticos, tratamientos ni dosis: consulta al químico farmacéutico. Emergencias: SAMU 106. Precios y disponibilidad referenciales. Consultas educativas generales pueden redactarse con IA externa sin guardar historial: no ingreses datos personales ni historia clínica. Al recargar, la conversación se borra.';
 
 function Sources({ sources }) {
   if (!sources?.length) return null;
@@ -41,6 +44,7 @@ function Sources({ sources }) {
 function Emergency({ notice }) {
   return (
     <section className="chat-emergency" aria-label="Emergencia">
+      <p className="chat-emergency-title"><AlertTriangle size={16} strokeWidth={2.4} aria-hidden="true" /><strong>URGENCIA</strong></p>
       <p><strong>{notice.mensaje}</strong></p>
       <ul className="chat-emergency-numbers">
         {notice.numeros.map(item => (
@@ -61,47 +65,46 @@ function Emergency({ notice }) {
   );
 }
 
-/** FR-005 / Spec 037 (Fase 2 · T016): tarjetas de los más baratos cerca con ilustración SVG y venta fraccionada. */
+/** FR-005 / Spec 037 (Fase 2 · T016): tarjetas de oferta: forma, producto y nivel, farmacia y distancia, precio. */
 export function AssistantCards({ cards }) {
   return (
     <ul className="chat-cards" aria-label="Resultados">
       {cards.map(card => {
         const product = card.producto;
-        const form = inferDosageForm(product);
+        const options = Array.isArray(card.opcionesVenta) ? card.opcionesVenta : [];
+        const hasDistance = card.distanciaKm !== null && card.distanciaKm !== undefined;
+        const brand = product && [product.marca, product.laboratorio].filter(Boolean).join(' · ');
         return (
           <li key={`${card.farmacia.id}-${product?.id ?? 'farmacia'}`} className="chat-card">
             <div className="chat-card-top">
               {product && (
                 <span className="chat-card-visual">
-                  <DosageFormIllustration formaFarmaceutica={form} size={36} />
+                  <DosageFormIllustration formaFarmaceutica={inferDosageForm(product)} size={30} />
                 </span>
               )}
               <div className="chat-card-info">
                 {card.etiqueta && <p className="chat-card-label">{card.etiqueta}</p>}
                 {product && (
                   <p className="chat-card-product">
-                    <strong>{product.nombre}</strong> {product.concentracion} · {product.presentacion}
-                    {(product.marca || product.laboratorio) && <> · {[product.marca, product.laboratorio].filter(Boolean).join(' · ')}</>}
+                    <strong>{product.nombre} {product.concentracion}</strong> · {product.presentacion}
                   </p>
                 )}
+                {brand && <p className="chat-card-brand">{brand}</p>}
                 <p className="chat-card-pharmacy">
-                  {card.farmacia.nombre}<span className="chat-card-address"> · {card.farmacia.direccion}</span>
+                  {card.farmacia.nombre}
+                  {hasDistance ? ` · ${km(card.distanciaKm)}` : card.farmacia.direccion && ` · ${card.farmacia.direccion}`}
+                  {card.horarioHoy && ` · ${card.horarioHoy}`}
                 </p>
               </div>
+              <p className="chat-card-facts">
+                {options.length > 0
+                  ? options.map(option => <span key={formatSaleOption(option)} className="chat-card-price">{formatSaleOption(option)}</span>)
+                  : card.precioCentavos !== null && <span className="chat-card-price">{soles(card.precioCentavos)}</span>}
+                {card.precioUnitarioRefCentavos !== undefined && card.precioUnitarioRefCentavos !== null && (
+                  <span className="chat-card-unit-ref">{formatUnitRefPrice(card.precioUnitarioRefCentavos)}</span>
+                )}
+              </p>
             </div>
-
-            <p className="chat-card-facts">
-              {Array.isArray(card.opcionesVenta) && card.opcionesVenta.length > 0 ? (
-                <span className="chat-card-price">{card.opcionesVenta.map(formatSaleOption).join(' · ')}</span>
-              ) : (
-                card.precioCentavos !== null && <span className="chat-card-price">{soles(card.precioCentavos)}</span>
-              )}
-              {card.precioUnitarioRefCentavos !== undefined && card.precioUnitarioRefCentavos !== null && (
-                <span className="chat-card-unit-ref">{formatUnitRefPrice(card.precioUnitarioRefCentavos)}</span>
-              )}
-              {card.distanciaKm !== null && <span>a {km(card.distanciaKm)}</span>}
-              {card.horarioHoy && <span>{card.horarioHoy}</span>}
-            </p>
             {card.reservarUrl && (
               <a className="chat-card-action" href={card.reservarUrl} aria-label={`Reservar ${product?.nombre ?? ''} en ${card.farmacia.nombre}`}>
                 Reservar
@@ -114,26 +117,41 @@ export function AssistantCards({ cards }) {
   );
 }
 
-/** Spec 037 (T016): bloque ordenado de respuesta (sello Ficha revisada -> uso habitual -> Acude al médico -> tarjetas). */
+/** Línea de la ficha con su rótulo («Para qué se usa: …») resaltado, sin cambiar el texto. */
+function ReplyLine({ line }) {
+  const match = /^([^:.]{3,60}):\s+(.*)$/.exec(line);
+  return <p className="chat-reply-text">{match ? <><strong>{match[1]}:</strong> {match[2]}</> : line}</p>;
+}
+
+/** Spec 037 (T016): sello Ficha revisada -> texto -> uso habitual -> Acude al médico -> tarjetas -> revisor. */
 function StructuredAnswerBody({ answer, busy, onSend }) {
   const parsed = parseStructuredReply(answer);
+  const source = parsed.reviewedSource;
+  const cards = answer.tarjetas ?? [];
+  const nearby = cards.length > 0 && cards.every(card => card.distanciaKm !== null && card.distanciaKm !== undefined);
+  // «(CQFP)» solo se afirma cuando la propia ficha identifica al revisor con ese registro.
+  const reviewer = source?.revisadoPor
+    ? (/CQFP/i.test(source.revisadoPor) ? 'Revisado por químico farmacéutico (CQFP)' : `Revisado por ${source.revisadoPor}`)
+    : '';
   return (
     <>
-      {parsed.reviewedSource && (
-        <div className="chat-reviewed-badge" aria-label="Sello de ficha revisada">
-          <StatusBadge tone="success">Ficha revisada</StatusBadge>
-          <span className="chat-reviewed-meta">
-            <ShieldCheck size={14} strokeWidth={2} aria-hidden="true" />
-            <span>
-              {parsed.reviewedSource.revisadoPor ? `${parsed.reviewedSource.revisadoPor} · ` : ''}
-              {parsed.reviewedSource.revisadoEl}
-            </span>
-          </span>
-        </div>
+      {source && (
+        <p className="chat-reviewed-badge">
+          <ShieldCheck size={14} strokeWidth={2.4} aria-hidden="true" />
+          <span>Ficha revisada</span>
+          {parsed.topic && <span className="chat-reviewed-topic">· {parsed.topic}</span>}
+        </p>
       )}
 
-      {parsed.mainText && (
-        <p className="chat-reply-text" style={{ whiteSpace: 'pre-line' }}>{parsed.mainText}</p>
+      {source
+        ? parsed.mainText.split('\n').filter(Boolean).map((line, i) => <ReplyLine key={i} line={line} />)
+        : parsed.mainText && <p className="chat-reply-text">{parsed.mainText}</p>}
+
+      {parsed.options.length > 0 && (
+        <section className="chat-usual">
+          <h3 className="chat-section-kicker">Opciones de uso habitual</h3>
+          <ul>{parsed.options.map(option => <li key={option}>{option}</li>)}</ul>
+        </section>
       )}
 
       {(parsed.medicalAlerts.length > 0 || parsed.showDefaultMedicalAlert) && (
@@ -150,10 +168,10 @@ function StructuredAnswerBody({ answer, busy, onSend }) {
         </aside>
       )}
 
-      {answer.tarjetas?.length > 0 && (
+      {cards.length > 0 && (
         <div className="chat-cards-section">
-          {parsed.reviewedSource && <p className="chat-section-kicker">Opciones más baratas cerca</p>}
-          <AssistantCards cards={answer.tarjetas} />
+          {source && <h3 className="chat-section-kicker">{nearby ? 'Más económico cerca de ti' : 'Más económico'}</h3>}
+          <AssistantCards cards={cards} />
         </div>
       )}
 
@@ -175,6 +193,9 @@ function StructuredAnswerBody({ answer, busy, onSend }) {
       )}
       {answer.verTodas && <p><a href={answer.verTodas.url}>{answer.verTodas.texto}</a></p>}
       {answer.respuesta.includes('Ver farmacias en el mapa') && <p><a href="/search?vista=mapa">Ver farmacias en el mapa</a></p>}
+      {source && (reviewer || shortDate(source.revisadoEl)) && (
+        <p className="chat-reviewed-meta">{[reviewer, shortDate(source.revisadoEl)].filter(Boolean).join(' · ')}</p>
+      )}
       <Sources sources={answer.fuentes} />
     </>
   );
@@ -239,6 +260,8 @@ export function ChatBubble({ client = defaultClient, path = typeof window === 'u
   }
 
   function restart() { setAnswers([]); setContext({}); setQuery(''); setError(''); fieldRef.current?.focus(); }
+  /** Cerrar descarta la conversación; minimizar la conserva. */
+  function close() { restart(); minimize(); }
   function fill(text) {
     setQuery(text);
     const field = fieldRef.current;
@@ -246,22 +269,28 @@ export function ChatBubble({ client = defaultClient, path = typeof window === 'u
   }
   const quick = item => (item.send ? send(item.send) : fill(item.fill));
   const proposal = onSearch ? { texto: '¿Quieres ver el más barato cerca de ti?', consulta: `${screen.term} más barato cerca` } : null;
-  const toggleLabel = `Preguntar a FarmaFind AI${answers.length > 0 ? ` (${answers.length})` : ''}`;
+  const toggleLabel = `Preguntar a FarmaIA${answers.length > 0 ? ` (${answers.length})` : ''}`;
 
   return (
     <div className="chat-bubble">
       {open && (
         <section id={panelId} className="chat-panel" role="dialog" aria-modal="false" aria-labelledby={`${panelId}-title`}>
           <header className="chat-header">
-            <span className="chat-avatar" aria-hidden="true"><MessageSquare size={18} strokeWidth={2} /></span>
-            <h2 id={`${panelId}-title`}>FarmaFind AI</h2>
-            <button type="button" className="chat-icon" onClick={restart} disabled={busy || answers.length === 0}
-              aria-label="Nueva conversación" title="Nueva conversación">
-              <RotateCcw size={18} strokeWidth={2} aria-hidden="true" />
+            <span className="chat-avatar" aria-hidden="true"><Sparkles size={22} strokeWidth={2} /></span>
+            <div className="chat-title">
+              <h2 id={`${panelId}-title`}>FarmaIA</h2>
+              <p><span className="chat-status-dot" aria-hidden="true" />Información general · sin diagnósticos ni dosis</p>
+            </div>
+            {answers.length > 0 && (
+              <button type="button" className="chat-icon" onClick={restart} disabled={busy} aria-label="Nueva conversación" title="Nueva conversación">
+                <RotateCcw size={18} strokeWidth={2} aria-hidden="true" />
+              </button>
+            )}
+            <button type="button" className="chat-icon" onClick={minimize} aria-label="Minimizar el asistente" title="Minimizar">
+              <ChevronDown size={18} strokeWidth={2.2} aria-hidden="true" />
             </button>
-            <button type="button" className="chat-icon chat-minimize" onClick={minimize} aria-label="Minimizar el asistente" title="Minimizar">
-              <Minus size={18} strokeWidth={2} aria-hidden="true" />
-              <span className="chat-minimize-label">Minimizar</span>
+            <button type="button" className="chat-icon" onClick={close} disabled={busy} aria-label="Cerrar y borrar la conversación" title="Cerrar y borrar la conversación">
+              <X size={18} strokeWidth={2.2} aria-hidden="true" />
             </button>
           </header>
 
@@ -287,7 +316,7 @@ export function ChatBubble({ client = defaultClient, path = typeof window === 'u
             {answers.map((answer, index) => (
               <article key={index} className="chat-answer" aria-label={`Respuesta ${index + 1}`}>
                 <div className="chat-message chat-user"><span className="visually-hidden">Tú: </span><p>{answer.question}</p></div>
-                <div className="chat-message chat-assistant">
+                <div className="chat-message chat-assistant chat-answer-card">
                   <span className="visually-hidden">Asistente: </span>
                   {answer.emergencia ? <Emergency notice={answer.emergencia} /> : <StructuredAnswerBody answer={answer} busy={busy} onSend={send} />}
                 </div>
@@ -307,30 +336,37 @@ export function ChatBubble({ client = defaultClient, path = typeof window === 'u
           </div>
 
           <form className="chat-form" onSubmit={event => { event.preventDefault(); void send(); }}>
+            <div className="chat-field">
             <label htmlFor={`${panelId}-q`} className="visually-hidden">Tu consulta</label>
             <textarea
               id={`${panelId}-q`}
               ref={fieldRef}
               value={query}
               maxLength="500"
-              rows="2"
+              rows="1"
               required
               placeholder="Escribe tu consulta"
               onChange={event => setQuery(event.target.value)}
               onKeyDown={event => { if (sendsWithEnter(event)) { event.preventDefault(); void send(); } }}
             />
             <button type="submit" className="chat-send" disabled={busy} aria-label="Enviar">
-              <Send size={16} strokeWidth={2} aria-hidden="true" />
-              <span>Enviar</span>
+              <Send size={18} strokeWidth={2.2} aria-hidden="true" />
             </button>
+            </div>
           </form>
-          <p className="chat-note">No da diagnósticos, tratamientos ni dosis: consulta al químico farmacéutico. Emergencias: SAMU 106. Precios y disponibilidad referenciales. Consultas educativas generales pueden redactarse con IA externa sin guardar historial: no ingreses datos personales ni historia clínica. Al recargar, la conversación se borra.</p>
+          <div className="chat-note">
+            <p>Emergencias: SAMU 106. Al recargar, la conversación se borra.</p>
+            <details>
+              <summary><Info size={14} strokeWidth={2} aria-hidden="true" />Más información</summary>
+              <p>{LEGAL_NOTICE}</p>
+            </details>
+          </div>
         </section>
       )}
 
       {!open && (
         <button ref={buttonRef} type="button" className="chat-toggle" aria-expanded="false" aria-controls={panelId} onClick={expand} aria-label={toggleLabel}>
-          <MessageSquare size={19} strokeWidth={2} aria-hidden="true" />
+          <Sparkles size={19} strokeWidth={2} aria-hidden="true" />
           <span className="chat-toggle-label">
             {onSearch && !minimizedBefore && answers.length === 0 ? '¿Quieres ver el más barato cerca de ti?' : toggleLabel}
           </span>

@@ -17,7 +17,7 @@ const card = (id, extra = {}) => ({ farmacia: { id: `f${id}`, nombre: `Farmacia 
   producto: { id: `m${id}`, nombre: 'Ibuprofeno', concentracion: '400 mg', presentacion: 'caja x 10 tabletas' },
   precioCentavos: 100 + id, distanciaKm: id / 10, horarioHoy: 'Abierto hasta 20:00', reservarUrl: `/reservations?pharmacyId=f${id}&medicationId=m${id}`, ...extra });
 const makeClient = overrides => ({ query: vi.fn().mockResolvedValue(answer()), ...overrides });
-const toggle = () => screen.getByRole('button', { name: /Preguntar a FarmaFind AI/ });
+const toggle = () => screen.getByRole('button', { name: /Preguntar a FarmaIA/ });
 const openChat = (client, path = '/') => { render(<ChatBubble client={client} path={path} />); fireEvent.click(toggle()); return screen.getByLabelText('Tu consulta'); };
 const send = text => { fireEvent.change(screen.getByLabelText('Tu consulta'), { target: { value: text } }); fireEvent.submit(screen.getByRole('button', { name: 'Enviar' }).closest('form')); };
 
@@ -154,7 +154,7 @@ describe('F06.2 asistente en panel (antes burbuja F08.1)', () => {
     send('Compara paracetamol');
     await screen.findByRole('article', { name: 'Respuesta 1' });
     fireEvent.click(screen.getByRole('button', { name: 'Minimizar el asistente' }));
-    fireEvent.click(screen.getByRole('button', { name: /Preguntar a FarmaFind AI \(1\)/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Preguntar a FarmaIA \(1\)/ }));
     expect(screen.getByRole('article', { name: 'Respuesta 1' })).toBeTruthy(); // minimizar no borra
     send('seguimiento');
     await waitFor(() => expect(client.query).toHaveBeenLastCalledWith('seguimiento', { intencion: 'PRECIO', medicamento: 'paracetamol' }));

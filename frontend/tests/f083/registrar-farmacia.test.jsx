@@ -13,9 +13,10 @@ const application = vi.hoisted(() => ({
   own: vi.fn(async () => []), one: vi.fn(), create: vi.fn(async () => ({})), edit: vi.fn(async () => ({})),
   submit: vi.fn(async () => ({})), cancel: vi.fn(async () => ({})),
 }));
+const session = vi.hoisted(() => vi.fn(async () => ({ email: 'cliente@example.invalid' })));
 vi.mock('../../src/pharmacies/application-client.js', () => ({ createPharmacyApplicationClient: () => application }));
 vi.mock('../../src/identity/session-client.js', () => ({
-  createSessionClient: () => ({ session: vi.fn(async () => ({ email: 'cliente@example.invalid' })) }),
+  createSessionClient: () => ({ session }),
 }));
 import { PharmacyApplication } from '../../src/pharmacies/PharmacyApplication.jsx';
 
@@ -41,6 +42,18 @@ describe('F08.3 · T011 Listas de ubicación del Perú (sin duplicar distritos)'
 });
 
 describe('F08.3 · H4 Registrar mi farmacia', () => {
+  it('sin sesión presenta beneficios, pasos y los datos del formulario, con ambos accesos a Mi cuenta', async () => {
+    session.mockResolvedValueOnce(null);
+    render(<PharmacyApplication />);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Acerca tu farmacia a más personas' })).toBeTruthy();
+    for (const name of ['Crear cuenta y registrar', 'Ya tengo cuenta']) {
+      expect(screen.getByRole('link', { name }).getAttribute('href')).toBe('/identity?return=%2Ffarmacias%2Fsolicitar');
+    }
+    expect(screen.getByRole('heading', { name: 'Cómo funciona' })).toBeTruthy();
+    expect(screen.getByText('Nombre de la persona responsable')).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/S\/|\bplan\b|gratis|horas|días|correo cuando/i);
+    expect(screen.queryByLabelText('Nombre comercial')).toBeNull();
+  });
   it('Volver cierra Cancelar solicitud sin llamar a cancelar', async () => {
     application.own.mockResolvedValue([{ id: 's1', estado: 'BORRADOR', version: 1, nombreComercial: 'Botica Huamanga' }]);
     render(<PharmacyApplication />);

@@ -1,0 +1,55 @@
+/* Spec 037 · Tanda B: burbuja FarmaIA según la maqueta aprobada. Se importa después de screens.css. */
+.chat-panel .chat-header { display: flex; align-items: center; gap: 0.6rem; padding: 1rem; color: #ffffff; background: linear-gradient(135deg, #0b2540 0%, #0369a1 100%); border: 0; }
+.chat-panel .chat-header .chat-avatar { display: grid; place-items: center; width: 46px; height: 46px; flex: none; border-radius: 14px; color: #ffffff; background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.25); }
+.chat-title { flex: 1; min-width: 0; }
+.chat-panel .chat-header h2 { margin: 0; color: #ffffff; font-size: 1.05rem; }
+.chat-title p { display: flex; align-items: flex-start; gap: 0.4rem; margin: 0.1rem 0 0; color: #cfe8f7; font-size: 0.875rem; line-height: 1.35; }
+.chat-status-dot { width: 8px; height: 8px; margin-top: 0.4em; flex: none; border-radius: 999px; background: #34c3a2; }
+.chat-panel .chat-header .chat-icon { display: grid; place-items: center; width: 44px; min-width: 44px; height: 44px; min-height: 44px; flex: none; padding: 0; color: #ffffff; background: rgba(255, 255, 255, 0.12); border: 0; border-radius: 10px; }
+.chat-panel .chat-header .chat-icon:hover:not(:disabled) { background: rgba(255, 255, 255, 0.24); }
+
+.chat-panel .chat-log { gap: 0.85rem; padding: 1rem; }
+.chat-panel .chat-user { max-width: 80%; border-radius: 18px 18px 4px 18px; }
+.chat-panel .chat-answer-card { align-self: stretch; max-width: 100%; padding: 1rem; background: var(--surface); border-radius: 18px 18px 18px 4px; box-shadow: var(--shadow-sm); }
+.chat-answer-card > * + * { margin-top: 0.7rem; }
+.chat-reviewed-badge { display: flex; width: fit-content; max-width: 100%; gap: 0.35rem; padding: 0.25rem 0.65rem; margin: 0; border-radius: 999px; color: var(--jade-dark); background: var(--jade-tint); font-size: 0.875rem; font-weight: 700; }
+.chat-reviewed-badge svg { flex: none; margin-top: 0.2rem; }
+.chat-reviewed-meta { display: block; margin: 0.7rem 0 0; color: var(--ink-muted); font-size: 0.875rem; font-weight: 500; }
+.chat-reply-text { line-height: 1.55; }
+.chat-panel .chat-section-kicker { margin: 0 0 0.4rem !important; color: var(--ink-muted); font-size: 0.875rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+.chat-usual ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.3rem; line-height: 1.5; }
+.chat-usual li::marker { color: var(--primary); }
+.chat-panel .chat-medical-alert { font-size: 0.875rem; }
+
+.chat-panel .chat-card { background: var(--surface-soft); }
+.chat-panel .chat-card-top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.65rem; align-items: start; }
+.chat-panel .chat-card-top:not(:has(.chat-card-visual)) { grid-template-columns: minmax(0, 1fr) auto; }
+.chat-card-product, .chat-card-pharmacy, .chat-card-brand { font-size: 0.875rem; }
+.chat-card-pharmacy, .chat-card-brand { color: var(--ink-muted); }
+.chat-panel .chat-card-facts { display: grid; justify-items: end; gap: 0.15rem; max-width: 9.5rem; margin: 0 !important; text-align: right; font-size: 0.875rem; }
+.chat-panel .chat-card-unit-ref { background: transparent; padding: 0; }
+.chat-sources summary, .chat-note summary { min-height: 44px; display: flex; align-items: center; gap: 0.35rem; cursor: pointer; }
+
+.chat-panel .chat-suggestions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.chat-panel .chat-suggestions button { padding: 0.35rem 0.8rem; color: var(--cyan-ink); background: var(--cyan-tint); border-color: var(--line); font-size: 0.875rem; }
+
+.chat-panel .chat-form { display: block; padding: 0.75rem 1rem 0; }
+.chat-field { display: flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.35rem 0.35rem 0.75rem; border: 1px solid var(--control-border); border-radius: 26px; }
+.chat-field:focus-within { outline: 2px solid var(--focus); outline-offset: 1px; }
+.chat-panel .chat-field textarea { min-height: 44px; padding: 0.65rem 0; border: 0; outline: 0; background: transparent; font-size: 1rem; }
+.chat-panel .chat-send { display: grid; place-items: center; width: 44px; height: 44px; flex: none; padding: 0; border-radius: 999px; }
+.chat-panel .chat-note { padding: 0.4rem 1rem 0.5rem; font-size: 0.875rem; max-height: 40%; overflow-y: auto; }
+.chat-note p { margin: 0; }
+.chat-emergency-title { display: flex; align-items: center; gap: 0.4rem; letter-spacing: 0.06em; }
+
+@media (min-width: 1024px) {
+  .chat-panel { top: auto; right: 20px; bottom: 20px; width: 440px; height: min(860px, calc(100vh - 40px)); height: min(860px, calc(100dvh - 40px)); border-width: 1px; border-radius: 24px; }
+}
+@media (min-width: 1280px) {
+  body[data-chat='open'] .site-header,
+  body[data-chat='open'] .site-content,
+  body[data-chat='open'] .site-footer { margin-right: 476px; }
+}
+@media (max-width: 767px) {
+  .chat-panel { height: calc(100vh - 1rem); height: calc(100dvh - 1rem); border-radius: 20px 20px 0 0; }
+}

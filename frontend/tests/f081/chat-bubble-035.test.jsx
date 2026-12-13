@@ -13,7 +13,7 @@ describe('Spec 035 · ChatBubble con fichas revisadas, cita de revisor y aviso a
   it('muestra el aviso fijo actualizado sobre IA externa sin historial ni datos personales y el botón «¿Para qué sirve…?»', () => {
     const client = { query: vi.fn() };
     render(<ChatBubble client={client} path="/" />);
-    fireEvent.click(screen.getByRole('button', { name: /Preguntar a FarmaFind AI/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Preguntar a FarmaIA/ }));
 
     expect(QUICK_QUESTIONS.some(q => q.label === '¿Para qué sirve…?')).toBe(true);
     const note = screen.getByText(/No da diagnósticos, tratamientos ni dosis/);
@@ -52,7 +52,7 @@ describe('Spec 035 · ChatBubble con fichas revisadas, cita de revisor y aviso a
     };
 
     render(<ChatBubble client={client} path="/" />);
-    fireEvent.click(screen.getByRole('button', { name: /Preguntar a FarmaFind AI/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Preguntar a FarmaIA/ }));
     fireEvent.change(screen.getByLabelText('Tu consulta'), { target: { value: '¿Para qué sirve el paracetamol?' } });
     fireEvent.submit(screen.getByRole('button', { name: 'Enviar' }).closest('form'));
 
