@@ -9,8 +9,6 @@ import { redirectLegacyMapPath, redirectLegacyPanelPath } from './app/routes.js'
 import { IdentityApp } from './identity/IdentityApp.jsx';
 import { PublicSearch } from './search/PublicSearch.jsx';
 import { ReservationsView } from './reservations/ReservationsView.jsx';
-import { AssistantView } from './assistant/AssistantView.jsx';
-import { ConversationView } from './assistant/ConversationView.jsx';
 import { PharmacyApplication } from './pharmacies/PharmacyApplication.jsx';
 import { PlatformApplications } from './pharmacies/PlatformApplications.jsx';
 import { PlatformPharmacies } from './pharmacies/PlatformPharmacies.jsx';
@@ -23,6 +21,9 @@ import { applyTheme, readStoredTheme } from './app/theme.js';
 // Spec 037: aplica el tema preferido o del dispositivo antes de montar React.
 applyTheme(readStoredTheme());
 
+// El asistente vive solo en la burbuja flotante: sus rutas antiguas llevan a la búsqueda.
+if (/^\/assistant(\/|$)/.test(window.location.pathname)) window.history.replaceState(null, '', '/search');
+
 // Spec 037 (Opción A + Opción 2): rutas legadas de mapa y panel redirigen sin romper enlaces previos.
 const legacyRedirect = redirectLegacyMapPath(window.location.pathname, window.location.search, window.location.hash)
   ?? redirectLegacyPanelPath(window.location.pathname, window.location.search, window.location.hash);
@@ -33,8 +34,6 @@ const view = window.location.pathname === '/bootstrap' ? <Bootstrap />
   : window.location.pathname === '/mi-perfil' ? <ProfilePage />
   : window.location.pathname === '/search' ? <PublicSearch />
   : window.location.pathname === '/reservations' ? <main className="page-stack reservations-page"><ReservationsView /></main>
-  : window.location.pathname === '/assistant' ? <AssistantView />
-  : window.location.pathname === '/assistant/conversation' ? <ConversationView />
   : window.location.pathname === '/farmacias/solicitar' ? <PharmacyApplication />
   : window.location.pathname === '/farmacias/panel' ? <PharmacyPanel />
   : window.location.pathname === '/admin/farmacias/solicitudes' ? <PlatformApplications />

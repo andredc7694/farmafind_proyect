@@ -3,6 +3,7 @@ import { F07_MAP_SOURCE } from '../geolocation/map-source.js';
 import { describeToday } from './today-hours.js';
 import { money, reservationHref } from './OfferCard.jsx';
 import 'leaflet/dist/leaflet.css';
+import { MapPinned } from 'lucide-react';
 
 const importLeaflet = () => import('leaflet');
 
@@ -90,10 +91,11 @@ export function ResultsMap({ offers, hours = {}, selectedId = null, onSelect, us
     if (marker && mapRef.current) { mapRef.current.panTo(marker.getLatLng()); marker.openPopup?.(); }
   }, [selectedId, status]);
 
-  if (entries.length === 0) return <p className="notice">Ninguna farmacia de esta página tiene ubicación verificada. Consulta la lista y la dirección.</p>;
+  if (entries.length === 0) return <div className="surface-card results-map-empty"><MapPinned size={48} aria-hidden="true" /><p>Ninguna farmacia de esta página tiene ubicación verificada. Consulta la lista y la dirección.</p></div>;
   return <section className="results-map-panel" aria-label="Mapa de farmacias con ubicación verificada">
     <p className="map-privacy">El mapa usa imágenes de {F07_MAP_SOURCE.name}: el proveedor recibe tu IP y la zona visible de farmacias públicas, no tu posición. Solo aparecen farmacias con ubicación verificada.</p>
     <div ref={container} className="pharmacy-map results-map" role="region" aria-label={`Mapa con ${entries.length} farmacia(s). Usa Tab para recorrer los marcadores y Enter para ver la tarjeta.`} />
+    {userPoint && Number.isFinite(userPoint.latitude) && Number.isFinite(userPoint.longitude) && <button type="button" onClick={() => mapRef.current?.panTo([userPoint.latitude, userPoint.longitude])}>Ubicarme en el mapa</button>}
     {status === 'loading' && <p role="status">Cargando el mapa…</p>}
     {status === 'failed' && <p role="alert">No se pudo cargar el mapa. La lista y las direcciones siguen disponibles.</p>}
     <p className="map-attribution"><a href={F07_MAP_SOURCE.copyright} target="_blank" rel="noopener noreferrer">{F07_MAP_SOURCE.attribution}</a></p>

@@ -85,6 +85,7 @@ export function ChartCanvas({
   datasets = [],
   horizontal = false,
   stacked = false,
+  integerAxis = true,
   height = 220,
   centerLabel = null,
   valueFormatter = value => String(value),
@@ -112,8 +113,8 @@ export function ChartCanvas({
   }, []);
 
   const configSignature = useMemo(
-    () => JSON.stringify({ type, labels, datasets, horizontal, stacked, themeRevision }),
-    [type, labels, datasets, horizontal, stacked, themeRevision],
+    () => JSON.stringify({ type, labels, datasets, horizontal, stacked, integerAxis, themeRevision }),
+    [type, labels, datasets, horizontal, stacked, integerAxis, themeRevision],
   );
 
   useEffect(() => {
@@ -185,14 +186,14 @@ export function ChartCanvas({
             stacked,
             beginAtZero: true,
             grid: { color: horizontal ? theme.line : 'transparent' },
-            ticks: { color: theme.muted, font: { size: 12 } },
+            ticks: { color: theme.muted, font: { size: 12 }, ...(integerAxis && horizontal ? { precision: 0 } : {}) },
             border: { display: false },
           },
           y: {
             stacked,
             beginAtZero: true,
             grid: { color: horizontal ? 'transparent' : theme.line },
-            ticks: { color: theme.ink, font: { size: 12, weight: 600 } },
+            ticks: { color: theme.ink, font: { size: 12, weight: 600 }, ...(integerAxis && !horizontal ? { precision: 0 } : {}) },
             border: { display: false },
           },
         },
