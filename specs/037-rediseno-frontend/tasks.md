@@ -131,3 +131,9 @@
 - [x] Corregir contención y ejes de conteo en gráficos G-01 a G-09; precios mantienen decimales.
 - [x] Adaptar Inicio y Búsqueda a las maquetas aprobadas con capacidades existentes; aprobado por Andre el 2026-12-13.
 - [x] Verificar CI y obtener revisión de Andre: aprobado el 2026-12-13.
+
+## Fase 6a · Pulido del área Público · 2026-12-13
+
+- [x] Burbuja FarmaIA: icono bajo 1280 px y espacio propio entre 1024 y 1279 px.
+- [x] Mapa, opciones al pasar el cursor, tema del dispositivo en oscuro, campos del diálogo de ubicación y letra mínima de 14 px.
+- [ ] Revisión visual de Andre (375, 768, 1024–1279 y 1280 px; claro y oscuro). No autoaprobar.

@@ -1,5 +1,11 @@
 # Estado del proyecto FarmaFind
 
+## Spec 037 · Fase 6a, área Público, en revisión · 2026-12-13
+
+- Rama `feat/037-fase6a-publico` (worktree fuera del repositorio), commit `797c1e7`. Solo frontend: burbuja FarmaIA sin cubrir contenido, mapa, textos al pasar el cursor, tema «Según el dispositivo» en oscuro, campos de «¿Dónde buscas?» y letra mínima de 14 px.
+- Verificación real en `specs/037-rediseno-frontend/evidence.md`, sección 16. Sin revisión visual ni E2E; revisión de Andre pendiente.
+- Decisiones pendientes de Andre: violeta en Inicio, vistas del asistente sin ruta y filtros ocultos en la vista de lista en celular.
+
 ## Spec 037 · Corrección pública, tanda B en revisión · 2026-12-13
 
 - Rama `feat/037-publica-tanda-b`: burbuja FarmaIA según la maqueta aprobada (cabecera, respuesta de ficha ordenada, sugerencias en fila, aviso legal completo en «Más información», hoja inferior en celular) y página de presentación de «Registrar mi farmacia» sin sesión. Solo frontend.

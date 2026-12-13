@@ -69,8 +69,10 @@
   body:has(.chat-toggle) .home-hero-inner,
   body:has(.chat-toggle) .public-home .section-width,
   body:has(.chat-toggle) main.search-simple,
-  body:has(.chat-toggle) main.page-stack:not(.location-review),
   body:has(.chat-toggle) .site-footer-inner { width: calc(100% - 144px); }
+  body:has(.chat-toggle) main.page-stack:not(.location-review) { width: min(1080px, calc(100% - 144px)); }
+  /* Las páginas anchas conservan su máximo de 1240 px. */
+  body:has(.chat-toggle) main.page-stack:is(.access-page, .profile-page, .reservations-page, .pharmacy-landing):not(.location-review) { width: calc(100% - 144px); }
 
   /* Abierta: panel bajo la barra superior y el contenido se aparta. */
   .chat-panel { top: auto; right: 16px; bottom: 16px; width: 360px; height: calc(100vh - 105px); height: calc(100dvh - 105px); }

@@ -165,3 +165,30 @@ Build de producción ejecutado con `VITE_APP_MODE=bootstrap` y `VITE_PUBLIC_SEAR
 
 - T037–T038: pruebas afectadas 17/17; npm run check correcto (410 JS y TypeScript estricto); build VITE_APP_MODE=bootstrap correcto.
 - Copia HTTPS y API responden 200; sin revisión visual automática ni E2E. La segunda farmacia activa y propuesta pendiente quedan para preparación por Andre, según su decisión.
+
+## 16. Fase 6a · Área Público (2026-12-13)
+
+Rama `feat/037-fase6a-publico`. Solo frontend. Auditoría por lectura de código y pruebas; **sin revisión visual ni E2E**. Las maquetas no están en el repositorio: por indicación de Andre, la referencia es el estado de `main` y no se cambió la composición.
+
+### Corregido
+
+- Burbuja FarmaIA: por debajo de 1280 px es solo el icono; entre 1024 y 1279 px tiene margen propio y, abierta, queda bajo la barra superior y el contenido se aparta y se apila.
+- Mapa: sus capas ya no se superponen a la barra ni a la burbuja; «Reservar» del globo tenía texto azul sobre fondo azul; controles y atribución usan tokens y letra de 14 px; marcadores con tokens.
+- Búsqueda: al pasar el cursor, las opciones de blíster y tableta, los filtros de presentación, «Más buscados» y «Usar mi ubicación» quedaban con texto ilegible.
+- Tema «Según el dispositivo» en oscuro (`data-theme="system"`): los iconos de Inicio y el mapa mostraban los colores del modo claro.
+- Campos de «¿Dónde buscas?» abiertos desde Inicio sin estilo propio; letra menor de 14 px en sugerencias, lema de la marca y etiqueta de tarjeta del asistente; textos de accesos rápidos que se salían de su tarjeta.
+
+### Resultados reales (Windows local, worktree fuera del repositorio)
+
+- `npm run check`: correcto (416 archivos).
+- `npm run build` con `VITE_APP_MODE=bootstrap` y `VITE_PUBLIC_SEARCH_PATH=/api/v1/busquedas` (como el CI): correcto.
+- `npm run test:coverage`: **182 archivos, 1069 pruebas correctas y 1 omitida**.
+- `npx vitest run tests/bootstrap`: **11 archivos, 87 pruebas correctas**.
+- Con el worktree dentro de `.cache`, la prueba «rechaza directorios fuera de .cache» de `f011-mailbox` fallaba por la ubicación; fuera del repositorio pasa.
+
+### Pendiente o por decidir (Andre)
+
+- Inicio usa violeta (icono de FarmaIA y paso 3), fuera de la paleta Arctic Cyan; aprobado en el PR #63, no se cambió.
+- En celular, la vista de lista oculta la columna del mapa y con ella «Filtros de búsqueda» (presentación, rango de precio y abiertas). Es de composición; no se cambió.
+- `AssistantView.jsx` y `ConversationView.jsx` no tienen ruta en la aplicación (solo pruebas usan la segunda). No se borraron.
+- `AuthView.jsx` e `IdentityApp.jsx` no se editaron (PR #69). Los estilos de margen de la burbuja también alcanzan a Mi perfil: revisar al integrar #69.
