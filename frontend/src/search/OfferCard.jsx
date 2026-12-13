@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Clock, MapPin, Navigation } from 'lucide-react';
 import { describeToday } from './today-hours.js';
 import { DOSAGE_FORM_LABELS } from '../inventory/catalog-proposals-client.js';
@@ -41,9 +41,13 @@ export function OfferCard({
   const formLabel = med.formaFarmaceutica ? (DOSAGE_FORM_LABELS[med.formaFarmaceutica] ?? med.formaFarmaceutica) : '';
   const identityBits = [med.marca, med.laboratorio, formLabel].filter(Boolean);
   const saleOptions = Array.isArray(offer.opcionesVenta) && offer.opcionesVenta.length > 0 ? offer.opcionesVenta : null;
-  const unitRefText = offer.precioUnitarioRefCentavos !== undefined && offer.precioUnitarioRefCentavos !== null
-    ? formatUnitRefPrice(offer.precioUnitarioRefCentavos)
-    : '';
+  const unitPrice = opt => opt.precioUnitarioRefCentavos != null && Number.isFinite(Number(opt.precioUnitarioRefCentavos)) ? Number(opt.precioUnitarioRefCentavos) :
+    (Number(opt.unidadesPorNivel) > 0 && Number.isFinite(Number(opt.precioCentavos)) ? Number(opt.precioCentavos) / Number(opt.unidadesPorNivel) : Infinity);
+  const best = saleOptions?.reduce((a, b) => unitPrice(b) < unitPrice(a) ? b : a, saleOptions[0]) ?? null;
+  const [chosenLevel, setChosenLevel] = useState(() => best?.nivel ?? null);
+  const chosen = saleOptions?.find(option => option.nivel === chosenLevel) ?? best;
+  const unit = chosen ? unitPrice(chosen) : offer.precioUnitarioRefCentavos;
+  const unitRefText = unit != null && Number.isFinite(Number(unit)) ? formatUnitRefPrice(unit) : '';
 
   return (
     <li className={`offer${selected ? ' is-selected' : ''}`} data-pharmacy={offer.farmacia.id} aria-current={selected ? 'true' : undefined}>
@@ -68,7 +72,7 @@ export function OfferCard({
           <ul className="offer-options-list" aria-label="Opciones de venta disponibles">
             {saleOptions.map(opt => (
               <li key={opt.nivel} className={`offer-option-item offer-option-item--${String(opt.nivel ?? '').toLowerCase()}`}>
-                <a href={reservationHref(offer, opt.nivel)}>{formatSaleOption(opt)}</a>
+                <button type="button" aria-pressed={chosen?.nivel === opt.nivel} onClick={() => setChosenLevel(opt.nivel)}>{formatSaleOption(opt)}</button>
               </li>
             ))}
           </ul>
@@ -135,7 +139,7 @@ export function OfferCard({
             Ver farmacia
           </button>
         )}
-        <a className="ff-btn ff-btn--primary" href={reservationHref(offer)}>Reservar</a>
+        <a className="ff-btn ff-btn--primary" href={reservationHref(offer, chosen?.nivel)}>Reservar</a>
         <label className="compare-select">
           <input type="checkbox" checked={compared} disabled={compareDisabled} onChange={onCompare} />
           {' '}Comparar

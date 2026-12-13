@@ -1,5 +1,10 @@
 # Estado del proyecto FarmaFind
 
+## Ajustes de niveles e Inicio · 2026-12-13
+
+- Andre revisó la copia y pidió selección local de niveles con mejor precio por unidad y reserva preseleccionada, además de centrar secciones y pasos de Inicio. Implementado en la rama del PR #63; pendiente de revisión humana en claro, oscuro y móvil.
+- Verificación real: 30/30 pruebas afectadas, prueba específica de selección de precio 2/2, `npm run check` y build correctos; sin revisión visual automática.
+
 ## Ajustes de Inicio, búsqueda y reserva · 2026-12-13
 
 - Andre revisó Inicio y Búsqueda sin aprobarlos y solicitó ajustes de estilo, mapa, tarjetas y selección de niveles. Se actualizó la interfaz y el enlace con nivel de venta; revisión humana pendiente.

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { OfferCard } from '../../src/search/OfferCard.jsx';
 import { AssistantCards } from '../../src/assistant/ChatBubble.jsx';
 
@@ -21,7 +21,7 @@ describe('Spec 036c · T032 Búsqueda pública y FarmaIA con opciones reales y r
       etiquetaUnidadRef: 'tableta',
       opcionesVenta: [
         { nivel: 'ENVASE', etiqueta: 'caja', unidadesPorNivel: 100, precioCentavos: 2000, precioUnitarioRefCentavos: 20 },
-        { nivel: 'FRACCION', etiqueta: 'blíster', unidadesPorNivel: 10, precioCentavos: 200, precioUnitarioRefCentavos: 20 },
+        { nivel: 'FRACCION', etiqueta: 'blíster', unidadesPorNivel: 10, precioCentavos: 100, precioUnitarioRefCentavos: 10 },
       ],
       disponibilidadReferencial: 'DISPONIBLE',
       ultimaRevision: '2026-12-09T12:00:00Z',
@@ -30,9 +30,15 @@ describe('Spec 036c · T032 Búsqueda pública y FarmaIA con opciones reales y r
     render(<ul><OfferCard offer={offer} comparables={[]} gapCents={0} compared={false} compareDisabled={false} onCompare={() => {}} selected={false} onSelect={() => {}} /></ul>);
 
     expect(screen.getByText('Caja x100: S/ 20.00')).toBeTruthy();
-    expect(screen.getByText('Blíster x10: S/ 2.00')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Blíster x10: S/ 2.00' }).getAttribute('href')).toContain('saleLevel=FRACCION');
+    const box = screen.getByRole('button', { name: 'Caja x100: S/ 20.00' });
+    const blister = screen.getByRole('button', { name: 'Blíster x10: S/ 1.00' });
+    expect(blister.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByText('Equivale a S/ 0.10 c/u (referencia)')).toBeTruthy();
+    fireEvent.click(box);
+    expect(box.getAttribute('aria-pressed')).toBe('true');
+    expect(blister.getAttribute('aria-pressed')).toBe('false');
     expect(screen.getByText('Equivale a S/ 0.20 c/u (referencia)')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Reservar' }).getAttribute('href')).toContain('saleLevel=ENVASE');
     expect(screen.queryByText(/Tableta:/i)).toBeNull();
   });
 

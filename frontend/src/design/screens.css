@@ -1435,3 +1435,30 @@ main.page-stack.reservations-page {
 .compare-select input { appearance: none; width: 1rem; height: 1rem; margin: 0; border: 1px solid var(--primary); border-radius: 3px; background: var(--surface); }
 .compare-select input:checked { background: var(--primary); box-shadow: inset 0 0 0 3px var(--surface); }
 .compare-select input:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+
+/* Portada centrada y elección explícita del nivel en cada resultado. */
+.home-section-heading { text-align: center; }
+.home-section-heading h2 { margin: .4rem 0; font-size: clamp(1.4rem, 2vw, 1.8rem); }
+.home-section-heading p:not(.eyebrow) { color: var(--ink-muted); margin: .45rem auto; }
+.home-section-heading a { display: inline-flex; align-items: center; gap: .4rem; text-decoration: none; }
+.public-home .home-steps { position: relative; isolation: isolate; padding-block: 2rem; }
+.home-steps::before { content: ''; position: absolute; z-index: -1; inset: 0 calc(50% - 50vw); background: var(--surface-soft); }
+.home-step-grid { position: relative; margin-top: 1.5rem; align-items: stretch; }
+.home-step-grid article { display: flex; flex-direction: column; align-items: center; text-align: center; height: 100%; border-top: 4px solid var(--primary); transition: transform .18s ease, box-shadow .18s ease; }
+.home-step-grid article:nth-child(2) { border-top-color: #059669; }
+.home-step-grid article:nth-child(3) { border-top-color: #7c3aed; }
+.home-step-grid article:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.home-step-grid article:not(:last-child)::after { content: none; }
+.home-step-icon { z-index: 1; }
+.home-step-number { top: -10px; right: -12px; border: 2px solid var(--surface-elevated); }
+.home-pharmacy { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.home-pharmacy .button { margin: 1rem auto 0; }
+.home-quick { align-items: stretch; }
+.home-quick > * { height: 100%; }
+.home-quick small { white-space: nowrap; }
+.offer-option-item { padding: 0; }
+.offer-option-item button { display: block; padding: .45rem .65rem; color: var(--ink); background: var(--surface-soft); border: 1px solid transparent; border-radius: var(--radius-sm); cursor: pointer; font: inherit; }
+.offer-option-item button[aria-pressed=true] { color: var(--cyan-ink); background: var(--cyan-tint); border-color: var(--primary); }
+.offer-option-item button:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+@media (min-width: 761px) { .home-step-grid::before { content: ''; position: absolute; top: 49px; left: 16%; right: 16%; border-top: 2px dotted var(--primary); z-index: 1; pointer-events: none; } .home-step-grid article { isolation: isolate; } .home-step-grid article > * { position: relative; z-index: 2; } }
+@media (max-width: 760px) { .home-quick { grid-template-columns: minmax(0,1fr); } .home-quick small { white-space: normal; } .home-pharmacy { align-items: center; } }
