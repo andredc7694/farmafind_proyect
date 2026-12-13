@@ -1,5 +1,10 @@
 # Estado del proyecto FarmaFind
 
+## Pendientes técnicos
+
+- Navegación sin recarga completa en los paneles (no hay router cliente; cada enlace del menú lateral recarga la página). Evaluar después de la Fase 6.
+- Bundle JS principal supera 500 kB; revisar en la Fase 6b (división de código).
+
 ## Observación de cuenta en carga · 2026-12-13
 
 - La barra y el desplegable mostraban navegación calculada con el actor intermedio mientras faltaban permisos. Ahora usan placeholders hasta completar la carga; Mis reservas se restringe a clientes/solicitantes en la barra, el menú y Mi perfil. Pruebas focalizadas **43/43**; `npm run test:coverage` **181 archivos, 1.074 aprobadas y 1 omitida** (frontend 79/79, 418/418); `npm run check` **OK (415 archivos)**; build frontend **OK** con aviso de chunk JS >500 kB. CI remoto de `f8c9283`: **4/4 checks en verde**.
