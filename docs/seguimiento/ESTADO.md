@@ -4,7 +4,7 @@
 
 - Rama `feat/037-fase6a-publico` (worktree fuera del repositorio), commit `797c1e7`. Solo frontend: burbuja FarmaIA sin cubrir contenido, mapa, textos al pasar el cursor, tema «Según el dispositivo» en oscuro, campos de «¿Dónde buscas?» y letra mínima de 14 px.
 - Verificación real en `specs/037-rediseno-frontend/evidence.md`, sección 16. Sin revisión visual ni E2E; revisión de Andre pendiente.
-- Decisiones pendientes de Andre: violeta en Inicio, vistas del asistente sin ruta y filtros ocultos en la vista de lista en celular.
+- Decisiones de Andre del 2026-12-13 aplicadas: el violeta queda como acento de FarmaIA (tokens), filtros disponibles en la vista de lista en celular, botón de FarmaIA en franja propia bajo 1024 px, worktrees fuera del repositorio (CLAUDE.md). Las vistas del asistente sin ruta se borran en la limpieza final (T055).
 
 ## Spec 037 · Corrección pública, tanda B en revisión · 2026-12-13
 

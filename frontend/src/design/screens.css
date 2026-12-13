@@ -1368,7 +1368,7 @@ main.page-stack.reservations-page {
 .home-popular a { text-decoration: none; }
 .home-quick-icon { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 12px; background: #d9f2ff; }
 .home-quick a:nth-child(2) .home-quick-icon { background: #d7f5e8; }
-.home-quick button .home-quick-icon { background: #e9e5ff; }
+.home-quick button .home-quick-icon { background: var(--farmaia-accent-tint); }
 .home-quick a:nth-child(4) .home-quick-icon { background: #fff0cb; }
 .home-quick a:nth-child(5) .home-quick-icon { background: #d5f3f0; }
 .home-step-grid article { display: flex; gap: .85rem; align-items: flex-start; }
@@ -1397,12 +1397,12 @@ main.page-stack.reservations-page {
 /* Afinación de portada y resultados públicos. */
 .home-quick-icon { background: rgba(14,165,233,.12); color: #0284c7; }
 .home-quick a:nth-child(2) .home-quick-icon { background: rgba(16,185,129,.12); color: #059669; }
-.home-quick button .home-quick-icon { background: rgba(139,92,246,.12); color: #7c3aed; }
+.home-quick button .home-quick-icon { background: var(--farmaia-accent-tint); color: var(--farmaia-accent); }
 .home-quick a:nth-child(4) .home-quick-icon { background: rgba(245,158,11,.12); color: #b45309; }
 .home-quick a:nth-child(5) .home-quick-icon { background: rgba(20,184,166,.12); color: #0f766e; }
 [data-theme=dark] .home-quick-icon { background: rgba(56,189,248,.15); color: #38bdf8; }
 [data-theme=dark] .home-quick a:nth-child(2) .home-quick-icon { background: rgba(52,211,153,.15); color: #34d399; }
-[data-theme=dark] .home-quick button .home-quick-icon { background: rgba(167,139,250,.15); color: #c4b5fd; }
+[data-theme=dark] .home-quick button .home-quick-icon { background: var(--farmaia-accent-tint); color: var(--farmaia-accent); }
 [data-theme=dark] .home-quick a:nth-child(4) .home-quick-icon { background: rgba(251,191,36,.15); color: #fbbf24; }
 [data-theme=dark] .home-quick a:nth-child(5) .home-quick-icon { background: rgba(45,212,191,.15); color: #2dd4bf; }
 .home-quick .home-quick-icon svg { width: 24px; height: 24px; color: inherit; }
@@ -1446,7 +1446,7 @@ main.page-stack.reservations-page {
 .home-step-grid { position: relative; margin-top: 1.5rem; align-items: stretch; }
 .home-step-grid article { display: flex; flex-direction: column; align-items: center; text-align: center; height: 100%; border-top: 4px solid var(--primary); transition: transform .18s ease, box-shadow .18s ease; }
 .home-step-grid article:nth-child(2) { border-top-color: #059669; }
-.home-step-grid article:nth-child(3) { border-top-color: #7c3aed; }
+.home-step-grid article:nth-child(3) { border-top-color: var(--farmaia-accent); }
 .home-step-grid article:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
 .home-step-grid article:not(:last-child)::after { content: none; }
 .home-step-icon { z-index: 1; }
@@ -1468,10 +1468,10 @@ main.page-stack.reservations-page {
 .home-step-icon { display: grid; place-items: center; background: rgba(14, 165, 233, .12); color: #0284c7; }
 .home-step-icon > svg { display: block; width: 24px; height: 24px; margin: 0; }
 .home-step-grid article:nth-child(2) .home-step-icon { background: rgba(16, 185, 129, .12); color: #059669; }
-.home-step-grid article:nth-child(3) .home-step-icon { background: rgba(139, 92, 246, .12); color: #7c3aed; }
+.home-step-grid article:nth-child(3) .home-step-icon { background: var(--farmaia-accent-tint); color: var(--farmaia-accent); }
 [data-theme=dark] .home-step-icon { background: rgba(56, 189, 248, .15); color: #38bdf8; }
 [data-theme=dark] .home-step-grid article:nth-child(2) .home-step-icon { background: rgba(52, 211, 153, .15); color: #34d399; }
-[data-theme=dark] .home-step-grid article:nth-child(3) .home-step-icon { background: rgba(167, 139, 250, .15); color: #c4b5fd; }
+[data-theme=dark] .home-step-grid article:nth-child(3) .home-step-icon { background: var(--farmaia-accent-tint); color: var(--farmaia-accent); }
 .home-step-grid { min-width: 0; }
 .home-step-grid article { min-width: 0; }
 @media (min-width: 761px) {
@@ -1569,8 +1569,11 @@ main.page-stack.reservations-page {
   :root:not([data-theme='light']):not([data-theme='dark']) .home-quick a:nth-child(2) .home-quick-icon,
   :root:not([data-theme='light']):not([data-theme='dark']) .home-step-grid article:nth-child(2) .home-step-icon { background: rgba(52, 211, 153, .15); color: #34d399; }
   :root:not([data-theme='light']):not([data-theme='dark']) .home-quick button .home-quick-icon,
-  :root:not([data-theme='light']):not([data-theme='dark']) .home-step-grid article:nth-child(3) .home-step-icon { background: rgba(167, 139, 250, .15); color: #c4b5fd; }
+  :root:not([data-theme='light']):not([data-theme='dark']) .home-step-grid article:nth-child(3) .home-step-icon { background: var(--farmaia-accent-tint); color: var(--farmaia-accent); }
   :root:not([data-theme='light']):not([data-theme='dark']) .home-quick a:nth-child(4) .home-quick-icon { background: rgba(251, 191, 36, .15); color: #fbbf24; }
   :root:not([data-theme='light']):not([data-theme='dark']) .home-quick a:nth-child(5) .home-quick-icon { background: rgba(45, 212, 191, .15); color: #2dd4bf; }
   :root:not([data-theme='light']):not([data-theme='dark']) .pharmacy-map .leaflet-tile-pane { filter: brightness(0.88) contrast(1.06); }
 }
+
+/* Filtros de búsqueda: en celular se despliegan desde su título, también en la vista de lista. */
+.search-local-filters summary { min-height: 44px; }

@@ -137,3 +137,7 @@
 - [x] Burbuja FarmaIA: icono bajo 1280 px y espacio propio entre 1024 y 1279 px.
 - [x] Mapa, opciones al pasar el cursor, tema del dispositivo en oscuro, campos del diálogo de ubicación y letra mínima de 14 px.
 - [ ] Revisión visual de Andre (375, 768, 1024–1279 y 1280 px; claro y oscuro). No autoaprobar.
+
+## Limpieza final (no en el PR #70)
+
+- [ ] T055 Borrar `frontend/src/assistant/AssistantView.jsx` y `ConversationView.jsx` con sus pruebas (decisión de Andre, 2026-12-13). Condición previa: confirmar con `rg` que nadie los importa fuera de sus pruebas y que la redirección de `/assistant` a `/search` (PR #68) sigue en verde en `frontend/tests/app/assistant-redirect.test.jsx`.

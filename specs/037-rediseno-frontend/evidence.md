@@ -192,3 +192,11 @@ Rama `feat/037-fase6a-publico`. Solo frontend. Auditoría por lectura de código
 - En celular, la vista de lista oculta la columna del mapa y con ella «Filtros de búsqueda» (presentación, rango de precio y abiertas). Es de composición; no se cambió.
 - `AssistantView.jsx` y `ConversationView.jsx` no tienen ruta en la aplicación (solo pruebas usan la segunda). No se borraron.
 - `AuthView.jsx` e `IdentityApp.jsx` no se editaron (PR #69). Los estilos de margen de la burbuja también alcanzan a Mi perfil: revisar al integrar #69.
+
+### 16.1 Decisiones de Andre y segunda tanda (2026-12-13)
+
+- Violeta: queda como acento de FarmaIA con `--farmaia-accent` y `--farmaia-accent-tint`; contraste ≥ 4.5:1 en claro y oscuro comprobado por la prueba de contraste. Esto cierra el punto del violeta de la lista anterior.
+- Filtros en celular (≤ 760 px): en la vista de lista van antes de los resultados, plegados. En escritorio no cambian.
+- Botón de FarmaIA bajo 1024 px: franja inferior propia con margen equivalente en el contenido; lo que se desplaza pasa detrás de la franja, no bajo un botón flotante. A 1280 px o más sigue flotante con su texto, como antes.
+- `CLAUDE.md`: los worktrees se crean fuera del repositorio. `AGENTS.md` conserva la indicación anterior.
+- Verificación real: `npm run check` correcto; build con las variables del CI correcto; `npm run test:coverage` **182 archivos, 1071 correctas y 1 omitida**; `tests/bootstrap` **87 correctas**. Sin revisión visual ni E2E.

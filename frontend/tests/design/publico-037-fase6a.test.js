@@ -21,6 +21,12 @@ describe('Spec 037 · Fase 6a: reglas de estilo del área Público', () => {
     expect(screens).toContain('@media (prefers-color-scheme: dark)');
     expect(screens).toContain(":root:not([data-theme='light']):not([data-theme='dark']) .home-quick-icon");
   });
+  it('en celular y tableta el botón tiene su propia franja y el contenido deja ese margen', () => {
+    expect(chat).toContain('@media (max-width: 1023px)');
+    expect(chat).toContain('.chat-bubble:has(> .chat-toggle)');
+    expect(chat).toContain('padding-bottom: calc(57px + env(safe-area-inset-bottom))');
+    expect(chat).toContain('scroll-padding-bottom: 64px');
+  });
   it('la burbuja reserva su espacio entre 1024 y 1279 px y en móvil es solo un icono', () => {
     expect(chat).toContain('@media (max-width: 1279px)');
     expect(chat).toContain('.chat-toggle-label { display: none; }');

@@ -31,6 +31,8 @@
   --danger-tint: #fdecec;
   --neutral-bg: #e7eef6;
   --neutral-ink: #364b63;
+  --farmaia-accent: #7c3aed;
+  --farmaia-accent-tint: #f1ebfe;
 
   /* Bordes, foco y selección */
   --line: #d6e3f0;
@@ -128,6 +130,8 @@
   --danger-tint: #3f191d;
   --neutral-bg: #22334a;
   --neutral-ink: #c3d5e8;
+  --farmaia-accent: #c4b5fd;
+  --farmaia-accent-tint: #333e63;
 
   --line: #263a54;
   --line-strong: #6d88a8;
@@ -198,6 +202,8 @@
     --danger-tint: #3f191d;
     --neutral-bg: #22334a;
     --neutral-ink: #c3d5e8;
+    --farmaia-accent: #c4b5fd;
+    --farmaia-accent-tint: #333e63;
 
     --line: #263a54;
     --line-strong: #6d88a8;

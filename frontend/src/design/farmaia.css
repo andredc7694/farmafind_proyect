@@ -94,3 +94,12 @@
   body[data-chat='open'] .search-results .offer { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   body[data-chat='open'] .search-results .offer-header { grid-column: 1 / -1; }
 }
+
+/* Spec 037 · Fase 6a: en celular y tableta el botón vive en una franja propia; nunca flota sobre texto ni botones. */
+@media (max-width: 1023px) {
+  .chat-bubble:has(> .chat-toggle) { left: 0; right: 0; bottom: 0; max-width: none; padding: 6px 12px calc(6px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); }
+  .chat-bubble .chat-toggle { width: 44px; height: 44px; min-height: 44px; }
+  html:has(.chat-toggle) { scroll-padding-bottom: 64px; }
+  body:has(.chat-bubble .chat-toggle) { padding-bottom: calc(57px + env(safe-area-inset-bottom)); }
+  body:has(.chat-toggle) .unsaved-bar { bottom: calc(64px + env(safe-area-inset-bottom)); }
+}

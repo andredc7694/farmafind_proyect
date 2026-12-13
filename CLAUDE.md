@@ -75,7 +75,8 @@ Trabajar de forma continua y autónoma, deteniéndose **solo** en las puertas de
 - Mantener `docs/seguimiento/ESTADO.md` con el paso de Spec Kit de cada incremento.
 
 ## Carpeta aparte obligatoria (regla de Andre, 2026-11-28)
-- Todo trabajo en una rama (código o documentos) se hace en una carpeta aparte (worktree en `.cache/wt-<rama>`), **nunca en la carpeta principal**, porque la DEMO (3000/5173) se sirve desde ella. En la carpeta principal solo `git pull --ff-only` en `main`.
+- Todo trabajo en una rama (código o documentos) se hace en una carpeta aparte (worktree **fuera del repositorio**, p. ej. `c:\Users\andre\Desktop\farmafind-wt-<rama>`), **nunca en la carpeta principal**, porque la DEMO (3000/5173) se sirve desde ella. En la carpeta principal solo `git pull --ff-only` en `main`.
+- No crear worktrees en `.cache`: la prueba `f011-mailbox` exige que las carpetas «de fuera de .cache» estén realmente fuera, y dentro falla.
 - Antes de `git worktree remove`: si se crearon uniones a `node_modules`, quitar primero **solo las uniones**, para no borrar los de la DEMO.
 
 ## Flujo de ramas definitivo (autorizado por Andre, 2026-11-23)
