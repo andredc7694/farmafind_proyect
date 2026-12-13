@@ -65,3 +65,7 @@
 ## Aprobación de Fase 5a y autorización de Fase 5b · 2026-12-12
 
 - Andre aprobó T035 y T036 tras revisar el PR #61 en la copia local. Autorizó el merge commit y el fast-forward de main, y la implementación exclusiva de T037 y T038 en una rama nueva, conservando la copia aislada y sus datos.
+
+## Aprobación de Fase 5b · 2026-12-13
+
+- Andre aprobó T037 y T038 tras revisar el PR #62 en la copia local y autorizó su integración mediante merge commit.

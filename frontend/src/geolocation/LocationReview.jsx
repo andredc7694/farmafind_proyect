@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { createPlatformLocationClient } from './my-pharmacy-clients.js';
 import { distanceMessage, distanceWarning } from './distance-check.js';
+import { ConfirmDialog } from '../design/Primitives.jsx';
 
 const defaultClient = createPlatformLocationClient();
 const FILTERS = [['PENDIENTE', 'Pendientes'], ['APROBADA', 'Aprobadas'], ['RECHAZADA', 'Rechazadas'], ['REEMPLAZADA', 'Reemplazadas']];
@@ -9,7 +10,7 @@ const EMPTY_LABEL = { APROBADA: 'aprobadas', RECHAZADA: 'rechazadas', REEMPLAZAD
 /** F07.2 (FR-008, FR-009): mismo aviso de distancia que ve el dueño; solo alerta, no impide decidir. */
 function DistanceNotice({ city, latitude, longitude }) {
   const warning = distanceWarning(city, { latitude: Number(latitude), longitude: Number(longitude) });
-  return warning ? <p className="field-warning distance-warning" role="status">{distanceMessage(warning)}</p> : null;
+  return warning ? <p className="state-badge state-pending distance-warning" role="status">{distanceMessage(warning)}</p> : null;
 }
 const when = value => (value ? new Date(value).toLocaleString('es-PE') : '—');
 const coords = (lat, lng) => `${Number(lat).toFixed(6)}, ${Number(lng).toFixed(6)}`;
@@ -45,6 +46,7 @@ export function LocationReview({ client = defaultClient }) {
   const [history, setHistory] = useState(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [pendingRejection, setPendingRejection] = useState(null);
   const fail = error => setState(error?.status === 403 ? 'denied' : error?.status === 401 ? 'anonymous' : 'error');
   const load = useCallback(() => {
     setState('loading');
@@ -52,13 +54,18 @@ export function LocationReview({ client = defaultClient }) {
     else client.history(filter, page).then(value => { setHistory(value); setState('ready'); }).catch(fail);
   }, [client, filter, page]);
   useEffect(() => { load(); }, [load]);
-  async function decide(item, form) {
+  function prepareDecision(item, form) {
     const data = new FormData(form);
     const decision = String(data.get('decision'));
+    const input={ decision, version:item.version, evidenciaConfirmada:data.get('evidencia') === 'on', motivo:String(data.get('motivo')).trim() };
+    if(decision === 'RECHAZAR') setPendingRejection({item,input});
+    else void decide(item,input);
+  }
+  async function decide(item, input) {
+    const {decision}=input;
     setBusy(true); setMessage('');
     try {
-      await client.decide(item.propuestaId, { decision, version: item.version,
-        evidenciaConfirmada: data.get('evidencia') === 'on', motivo: String(data.get('motivo')).trim() });
+      await client.decide(item.propuestaId, input);
       setMessage(decision === 'APROBAR' ? `Ubicación de ${item.farmaciaNombre} verificada y publicada.` : `Propuesta de ${item.farmaciaNombre} rechazada.`);
       load();
     } catch (error) { setMessage(error.message); } finally { setBusy(false); }
@@ -84,7 +91,7 @@ export function LocationReview({ client = defaultClient }) {
         <p>Fuente: {item.fuente}{item.evidenciaReferencia ? ` · Referencia: ${item.evidenciaReferencia}` : ''}</p>
         <p>Enviada el {when(item.propuestaAt)}</p>
         <DistanceNotice city={item.ciudad} latitude={item.latitud} longitude={item.longitud} />
-        <DecisionForm item={item} busy={busy} onDecide={(target, form) => void decide(target, form)} />
+        <DecisionForm item={item} busy={busy} onDecide={prepareDecision} />
       </li>)}</ul>)}
     {state === 'ready' && filter !== 'PENDIENTE' && history && (history.filas.length === 0
       ? <p>No hay propuestas {EMPTY_LABEL[filter] ?? ''}.</p>
@@ -108,5 +115,8 @@ export function LocationReview({ client = defaultClient }) {
           <button type="button" disabled={page >= pages} onClick={() => setPage(value => value + 1)}>Siguiente</button>
         </nav>
       </>)}
+    <ConfirmDialog open={Boolean(pendingRejection)} title="Rechazar propuesta" variant="danger"
+      description="La propuesta de ubicación será rechazada." confirmLabel="Confirmar rechazo" busy={busy}
+      onCancel={()=>setPendingRejection(null)} onConfirm={()=>{const pending=pendingRejection;setPendingRejection(null);if(pending)void decide(pending.item,pending.input);}} />
   </main>;
 }
