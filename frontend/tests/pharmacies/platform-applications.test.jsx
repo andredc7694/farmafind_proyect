@@ -55,7 +55,7 @@ describe('F02.5 panel de revisión TEST (F08.2)',()=>{
   });
   it('el detalle se abre visible, recibe el foco y muestra todos los datos de la API',async()=>{
     const title=await open();
-    expect(document.activeElement).toBe(title);
+    await waitFor(()=>expect(document.activeElement).toBe(title));
     const detail=title.closest('aside');
     for(const value of ['Representante Ficticio','contacto@ficticio.test','20000000001','Calle TEST 123','Huamanga','Ayacucho',
       'application/pdf · 200 KB']) expect(within(detail).getAllByText(value).length).toBeGreaterThan(0);
