@@ -5,6 +5,10 @@
 - Rama `feat/037-publica-tanda-a`: contención de gráficos y ejes enteros para conteos; portada con búsqueda, accesos, pasos, mapa a petición, reservas propias y bloque para farmacias; búsqueda con más buscados, cabecera y resultados adaptables.
 - Verificación real: 59/59 pruebas afectadas, `npm run check` y build correctos. Sin revisión visual automática; pendiente CI y revisión de Andre.
 - El selector de ubicación de Inicio alimenta el mapa de portada; para la búsqueda se elige otra vez. Los filtros no existentes y las pestañas de modos independientes no se agregaron.
+## Estabilidad RLS F05 aprobada · 2026-12-13
+
+- Andre aprobó el PR #64. La prueba usa la disponibilidad de PostgreSQL redondeada al milisegundo siguiente para evitar que el reloj simulado preceda al evento; se conservan las aserciones de recuperación y concurrencia.
+- Validación real: cinco ejecuciones de RLS F05 en CI correctas (5/5). La inestabilidad de `notifications.rls.test.ts` queda resuelta; integración mediante merge commit autorizada.
 
 ## Fase 5b aprobada por Andre · 2026-12-13
 
@@ -256,7 +260,7 @@
 ## Recordatorios y pendientes (2026-11-25)
 **Aceptados e integrados en `main`:** F02.1, F01.1, F04.1, F08.1, F01.2 y la revisión integrada TEST/DEMO (PR #4–#9). F02.5 sigue **sin aceptar**.
 1. **SEC-EXC-DEV-2026-001 vence el 2026-12-17.** Propuesta (sin aplicar) en `docs/evidencias/integration/security-exception-review-proposal.md`: hoy `npm audit` da 0 vulnerabilidades; recomendación A = cerrarla tras confirmar el aviso oficial.
-2. **Pendientes de `specs/018-revision-integrada-test-demo/omissions.md`:** MEJ-011 (asistente de solicitud), sugerencias 3, 4 y 11, resto de MEJ-002 fuera de la importación, `f05:rls` sin reejecutar, E2E heredado `f04` (fixture persistente con 404) y F06.1 T030/T044. Opciones de prioridad en el mensaje de entrega.
+2. **Pendientes de `specs/018-revision-integrada-test-demo/omissions.md`:** MEJ-011 (asistente de solicitud), sugerencias 3, 4 y 11, resto de MEJ-002 fuera de la importación, E2E heredado `f04` (fixture persistente con 404) y F06.1 T030/T044. Opciones de prioridad en el mensaje de entrega.
 3. **F02.5:** T046 aceptada el 2026-11-25; quedan T057 y T063, verificaciones humanas (guía en `specs/012-f025-incorporacion-farmacias/closure-guide.md`). **Bloqueo técnico:** la protección de hashes del SQL aprobado falla al arrancar la DEMO (CRLF de Windows y `012_public_pharmacy_projection.sql` no coincide con el hash aprobado). F025-RF23 (suspensión de farmacias) sigue aplazada.
 4. **No iniciar** F09 (AWS), DNS/CDN ni recursos de pago sin autorización expresa de Andre.
 5. **CI GitHub Actions:** aceptado e integrado (PR #10); pendiente la propuesta de protección de rama.
