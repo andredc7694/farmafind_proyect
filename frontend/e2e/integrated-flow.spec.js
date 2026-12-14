@@ -27,7 +27,7 @@ async function login(page, who) {
   await form.getByLabel('Usuario o correo electrónico').fill(who.email);
   await form.getByLabel('Contraseña').fill(who.password);
   await form.getByRole('button', { name: 'Iniciar sesión' }).click();
-  await expect(page.getByRole('heading', { name: 'Sesión activa' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Identidad de tu cuenta' })).toBeVisible();
 }
 const status = (page, url) => page.evaluate(async target => (await fetch(target, { credentials: 'same-origin' })).status, url);
 const json = (page, url) => page.evaluate(async target => (await fetch(target, { credentials: 'same-origin' })).json(), url);

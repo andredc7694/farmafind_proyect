@@ -15,12 +15,16 @@ import { createLocalIdentityApp } from '../../backend/dist/identity-app.js';
 import { Argon2PasswordHasher } from '../../backend/dist/modules/usuarios/infrastructure/argon2-password.js';
 
 const root = process.cwd();
-const pgName = `ff-036c-e2e-pg-${randomBytes(4).toString('hex')}`;
-const redisName = `ff-036c-e2e-redis-${randomBytes(4).toString('hex')}`;
-const pgPort = 55432;
-const redisPort = 16389;
-const apiPort = 3001;
-const webPort = 5174;
+// Puertos y prefijo opcionales (spec 037); sin variables E2E_* se usan los de siempre.
+const prefix = process.env.E2E_CONTAINER_PREFIX;
+const pgName = `${prefix ?? 'ff-036c-e2e'}-pg-${randomBytes(4).toString('hex')}`;
+const redisName = `${prefix ?? 'ff-036c-e2e'}-redis-${randomBytes(4).toString('hex')}`;
+const pgPort = Number(process.env.E2E_PG_PORT ?? '55432');
+const redisPort = Number(process.env.E2E_REDIS_PORT ?? '16389');
+const apiPort = Number(process.env.E2E_API_PORT ?? '3001');
+const webPort = Number(process.env.E2E_WEB_PORT ?? '5174');
+// El navegador (en contenedor) siempre ve la web en 5174; el puente la lleva a `webPort`.
+const browserOrigin = 'http://127.0.0.1:5174';
 const dbName = `farmafind_f01_test_${randomBytes(6).toString('hex')}`;
 const pgPass = `pg_${randomBytes(18).toString('hex')}`;
 const authPass = `au_${randomBytes(18).toString('hex')}`;
@@ -134,14 +138,14 @@ try {
   await ensureFree(webPort);
 
   docker(
-    'run', '-d', '--rm', '--name', pgName,
+    'run', '-d', '--rm', '--name', pgName, ...(prefix ? ['--tmpfs', '/var/lib/postgresql'] : []),
     '-e', `POSTGRES_PASSWORD=${pgPass}`,
     '-p', `127.0.0.1:${pgPort}:5432`,
     'postgres:18.6-bookworm',
     '-c', 'cluster_name=farmafind-f025-test',
   );
   docker(
-    'run', '-d', '--rm', '--name', redisName,
+    'run', '-d', '--rm', '--name', redisName, ...(prefix ? ['--tmpfs', '/data'] : []),
     '-p', `127.0.0.1:${redisPort}:6379`,
     'redis:7-alpine',
   );
@@ -191,7 +195,7 @@ try {
     {
       authDatabaseUrl: authUrl,
       tenantDatabaseUrl: runtimeUrl,
-      allowedOrigin: `http://127.0.0.1:${webPort}`,
+      allowedOrigin: browserOrigin,
       csrfKey: randomBytes(32),
       abuseKey: randomBytes(32),
       mfaKey: randomBytes(32),
@@ -243,8 +247,9 @@ try {
   const pwChild = spawn(
     'docker',
     [
-      'run', '--rm',
+      'run', '--rm', ...(prefix ? ['--name', `${prefix}-pw`] : []),
       '--add-host=host.docker.internal:host-gateway',
+      '-e', `E2E_HOST_WEB_PORT=${webPort}`,
       '-e', 'F036_E2E_CONTAINER=1',
       '-e', `F036_OWNER_EMAIL=${ownerEmail}`,
       '-e', `F036_OWNER_PASSWORD=${ownerPassword}`,

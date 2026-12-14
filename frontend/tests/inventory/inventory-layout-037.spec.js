@@ -15,7 +15,7 @@ test('Inventario usa cinco columnas sin desbordamiento a 1280 px y tarjetas bajo
   await form.getByLabel('Usuario o correo electrónico').fill(email);
   await form.getByLabel('Contraseña').fill(password);
   await form.getByRole('button', { name: 'Iniciar sesión' }).click();
-  await expect(page.getByRole('heading', { name: 'Sesión activa' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Identidad de tu cuenta' })).toBeVisible();
   await page.goto('/farmacias/panel?seccion=farmacia');
   await expect(page.getByRole('heading', { name: 'Mi farmacia' })).toBeVisible();
   await expect(page.getByText('Perfil privado de la farmacia')).toHaveCount(0);
@@ -34,7 +34,7 @@ test('Inventario usa cinco columnas sin desbordamiento a 1280 px y tarjetas bajo
   expect(widths.table).toBeLessThanOrEqual(widths.wrap);
   expect(widths.body).toBe(widths.main);
   const closeDrawer = page.getByRole('button', { name: 'Cerrar menú de Botica San Martín Huamanga' });
-  const collapse = page.getByRole('button', { name: 'Colapsar menú lateral' });
+  const collapse = page.getByRole('button', { name: 'Contraer menú lateral' });
   await expect(closeDrawer).toBeHidden();
   await expect(collapse).toBeVisible();
   await page.setViewportSize({ width: 1280, height: 500 });
@@ -45,6 +45,8 @@ test('Inventario usa cinco columnas sin desbordamiento a 1280 px y tarjetas bajo
       if (section === 'farmacia') {
         await page.locator('.opening-day').first().waitFor();
         const saturday = page.locator('.opening-day').nth(5);
+        // La hora de apertura se fija aquí para no depender de los datos de partida.
+        await saturday.locator('input[type="time"]').nth(0).fill('09:00');
         await saturday.locator('input[type="time"]').nth(1).fill('14:05');
         await expect(saturday.locator('.opening-day__total')).toHaveText('5 h 5 min');
         const hoursLayout = await saturday.evaluate(row => {
