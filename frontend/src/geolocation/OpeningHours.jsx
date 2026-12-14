@@ -18,14 +18,25 @@ const formatDuration = minutes => {
   return remainingMinutes ? `${hours} h ${remainingMinutes} min` : `${hours} h`;
 };
 
+/** «Hoy: 8:00–21:00» o «Hoy: cerrado», según el día en Lima y solo con el horario guardado. */
+function todayText(days, now) {
+  const today = days?.find(day => day.dia === limaIsoDay(now));
+  if (!today) return 'Todavía no guardaste un horario.';
+  if (today.cerrado) return 'Hoy: cerrado';
+  const short = time => String(time).slice(0, 5).replace(/^0/, '');
+  return `Hoy: ${short(today.abre)}–${short(today.cierra)}`;
+}
+
 /** F071-FR-008 / Spec 037 (Fase 4 · T028): editor del horario (un tramo por día o «Cerrado»). */
-export function OpeningHoursEditor({ pharmacyId, canWrite = false, client = defaultClient }) {
+export function OpeningHoursEditor({ pharmacyId, canWrite = false, client = defaultClient, now = new Date() }) {
   const [state, setState] = useState('loading');
   const [version, setVersion] = useState(0);
   const [days, setDays] = useState(emptyWeek());
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [savedDays, setSavedDays] = useState(null);
+  // Horario que existe en el servidor; la semana por defecto del editor no cuenta.
+  const [published, setPublished] = useState(null);
 
   useEffect(() => {
     let current = true;
@@ -36,6 +47,7 @@ export function OpeningHoursEditor({ pharmacyId, canWrite = false, client = defa
       setVersion(value.version);
       setDays(value.dias.length === 7 ? value.dias : emptyWeek());
       setSavedDays(value.dias.length === 7 ? value.dias : emptyWeek());
+      setPublished(value.dias.length === 7 ? value.dias : null);
       setState('ready');
     }).catch(() => { if (current) setState('error'); });
     return () => { current = false; };
@@ -64,6 +76,7 @@ export function OpeningHoursEditor({ pharmacyId, canWrite = false, client = defa
       setVersion(saved.version);
       setDays(saved.dias);
       setSavedDays(saved.dias);
+      setPublished(saved.dias);
       setMessage('Horario guardado. Ya se muestra en la búsqueda y el mapa.');
     } catch (error) {
       setMessage(error.message);
@@ -85,9 +98,10 @@ export function OpeningHoursEditor({ pharmacyId, canWrite = false, client = defa
         </>
       )}
       {state === 'error' && <StatusNotice kind="error">No se pudo cargar el horario.</StatusNotice>}
+      {state === 'ready' && <p className="opening-today">{todayText(published, now)}</p>}
       {state === 'ready' && (canWrite ? (
         <form onSubmit={save} className="opening-hours-form">
-          <div className="opening-hours-toolbar"><button type="button" className="secondary-button opening-hours-toolbar__copy" onClick={() => copyDay(0, [1, 2, 3, 4])}>Copiar lunes a días hábiles</button><span>Lunes: {describeDay(days[0])}</span></div>
+          <div className="opening-hours-toolbar"><button type="button" className="secondary-button opening-hours-toolbar__copy" onClick={() => copyDay(0, [1, 2, 3, 4])}>Copiar lunes a días hábiles</button>{!published && <span>La semana de abajo es una sugerencia sin publicar.</span>}</div>
           <div className="opening-hours-editor">
           <div className="opening-hours-grid">
             {days.map((day, index) => (
@@ -128,7 +142,7 @@ export function OpeningHoursEditor({ pharmacyId, canWrite = false, client = defa
           </div>
           {dirty && <div className="unsaved-bar"><strong>Cambios sin guardar</strong><div><button type="button" className="secondary-button" onClick={() => setDays(savedDays)}>Cancelar</button><button type="submit" disabled={busy || invalid}>{busy ? 'Guardando…' : 'Guardar horario'}</button></div></div>}
         </form>
-      ) : (
+      ) : published && (
         <ul className="opening-hours-readonly">
           {days.map((day, index) => <li key={day.dia}>{DAY_NAMES[index]}: {describeDay(day)}</li>)}
         </ul>

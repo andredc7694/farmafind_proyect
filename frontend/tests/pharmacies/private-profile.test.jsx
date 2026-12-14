@@ -39,5 +39,11 @@ describe('F02.5 perfil privado React',()=>{
     await waitFor(()=>expect(client.updateProfile).toHaveBeenCalledWith(
       pharmacyId,'Nuevo TEST',3));
     expect(await screen.findByText('Contacto actualizado.')).toBeTruthy();
+    // La versión sigue viajando para el control de concurrencia, pero no se muestra.
+    expect(screen.queryByText(/Versión/)).toBeNull();
+    fireEvent.change(screen.getByLabelText('Contacto operativo'),{target:{value:'Otro TEST'}});
+    fireEvent.click(screen.getByRole('button',{name:'Guardar cambios'}));
+    await waitFor(()=>expect(client.updateProfile).toHaveBeenLastCalledWith(
+      pharmacyId,'Otro TEST',4));
   });
 });

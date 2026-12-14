@@ -285,7 +285,7 @@ export function StaffAdmin({ pharmacyId, api = client }) {
         )}
         <fieldset className="staff-cap-fieldset">
           <legend>Permisos iniciales</legend>
-          <div className="staff-templates" aria-label="Plantillas de permisos"><strong>Plantillas rápidas</strong><button type="button" onClick={() => setCapabilities(['reservation.read','reservation.accept','reservation.deliver'])}>Atención de reservas</button><button type="button" onClick={() => setCapabilities(['inventory.read','inventory.write','inventory.history'])}>Almacén</button><button type="button" onClick={() => setCapabilities(capabilityLabels.map(([code]) => code))}>Encargado</button></div>
+          <div className="staff-templates" aria-label="Plantillas de permisos"><strong>Plantillas rápidas</strong><button type="button" className="secondary-button" onClick={() => setCapabilities(['reservation.read','reservation.accept','reservation.deliver'])}>Atención de reservas</button><button type="button" className="secondary-button" onClick={() => setCapabilities(['inventory.read','inventory.write','inventory.history'])}>Almacén</button><button type="button" className="secondary-button" onClick={() => setCapabilities(capabilityLabels.map(([code]) => code))}>Encargado</button></div>
           <CapabilityChecklist selected={capabilities} onToggle={toggle} idPrefix="new-cap" />
         </fieldset>
         <div className="card-actions">

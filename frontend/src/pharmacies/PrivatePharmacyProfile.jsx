@@ -96,11 +96,7 @@ export function PrivatePharmacyProfile({ pharmacyId, capabilities = [], onLoaded
           <dl className="detail-grid">
             <div>
               <dt>Dirección</dt>
-              <dd>Dirección: {profile.direccion}, {profile.distrito}, {profile.provincia}.</dd>
-            </div>
-            <div>
-              <dt>Versión</dt>
-              <dd>Versión: {profile.version}</dd>
+              <dd>{profile.direccion}, {profile.distrito}, {profile.provincia}.</dd>
             </div>
           </dl>
           {canWrite ? (

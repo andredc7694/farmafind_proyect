@@ -3,12 +3,13 @@ import React from 'react';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { PharmacyPanel } from '../../src/pharmacies/PharmacyPanel.jsx';
 import { PharmacyReservations, formatRemaining } from '../../src/reservations/PharmacyReservations.jsx';
 import { StaffAdmin } from '../../src/identity/StaffAdmin.jsx';
 import { InventoryTable } from '../../src/inventory/InventoryTable.jsx';
 import { reasonLabel, reasonText } from '../../src/inventory/Movements.jsx';
+import { OpeningHoursEditor } from '../../src/geolocation/OpeningHours.jsx';
 
 afterEach(cleanup);
 
@@ -26,6 +27,11 @@ describe('Spec 037 · Fase 6a: reglas de estilo del panel de farmacia', () => {
   it('el menú lateral queda bajo la cabecera y el cajón cerrado no recibe foco', () => {
     expect(panel).toContain('.pharmacy-panel .ff-sidebar-mobilebar { top: 65px; }');
     expect(panel).toContain('.pharmacy-panel .ff-sidebar { visibility: hidden;');
+  });
+  it('entre 1100 y 1439 px las casillas de hora no quedan angostas', () => {
+    expect(panel).toContain('minmax(250px, 1.6fr) 92px 44px');
+    expect(panel).toContain('.pharmacy-panel .opening-day__times { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }');
+    expect(panel).toContain('@media (min-width: 1200px) and (max-width: 1439px)');
   });
   it('con FarmaIA abierta el panel apila columnas y la burbuja no tapa la barra de guardar', () => {
     expect(panel).toContain("body[data-chat='open'] .pharmacy-panel .opening-hours-editor");
@@ -54,6 +60,9 @@ describe('Spec 037 · Fase 6a: textos del panel', () => {
     const { container } = render(<PharmacyReservations client={client} pharmacyId="f1" initialTab="history" showTabs={false} />);
     await screen.findByText(/Falta física/);
     expect(container.textContent).not.toContain('FALTA_FISICA');
+    const card = container.querySelector('.reservation-queue li');
+    expect(within(card).getAllByText('Cancelada')).toHaveLength(1);
+    expect(card.querySelector('.ff-badge').textContent).toBe('Cancelada');
   });
 
   it('el chip «Por completar» usa el tono de advertencia', () => {
@@ -62,6 +71,32 @@ describe('Spec 037 · Fase 6a: textos del panel', () => {
     const badge = screen.getByText('Por completar').closest('.ff-badge');
     expect(badge.className).toContain('ff-badge--warning');
     expect(badge.className).not.toContain('status-badge');
+  });
+});
+
+describe('Spec 037 · Fase 6a: horario de hoy', () => {
+  const week = Array.from({ length: 7 }, (_, index) => ({ dia: index + 1, cerrado: index === 6,
+    abre: index === 6 ? null : '08:00', cierra: index === 6 ? null : '21:00' }));
+  const hours = dias => ({ read: vi.fn().mockResolvedValue({ version: 1, dias }) });
+  // 03:00 UTC del domingo todavía es sábado en Lima.
+  const saturday = new Date('2026-11-29T03:00:00.000Z');
+  const sunday = new Date('2026-11-29T15:00:00.000Z');
+
+  it('usa el día de Lima', async () => {
+    render(<OpeningHoursEditor pharmacyId="a" canWrite client={hours(week)} now={saturday} />);
+    expect(await screen.findByText('Hoy: 8:00–21:00')).toBeTruthy();
+    cleanup();
+    render(<OpeningHoursEditor pharmacyId="a" client={hours(week)} now={sunday} />);
+    expect(await screen.findByText('Hoy: cerrado')).toBeTruthy();
+  });
+
+  it('sin horario guardado lo dice y no presenta la semana por defecto como real', async () => {
+    render(<OpeningHoursEditor pharmacyId="a" client={hours([])} now={saturday} />);
+    expect(await screen.findByText('Todavía no guardaste un horario.')).toBeTruthy();
+    expect(document.querySelector('.opening-hours-readonly')).toBeNull();
+    cleanup();
+    render(<OpeningHoursEditor pharmacyId="a" canWrite client={hours([])} now={saturday} />);
+    expect(await screen.findByText('La semana de abajo es una sugerencia sin publicar.')).toBeTruthy();
   });
 });
 
@@ -78,6 +113,15 @@ describe('Spec 037 · Fase 6a: estados del panel', () => {
       reservationsClient={{}} suspensionClient={{ ownerStatus: vi.fn(), ownerSuspended: vi.fn() }} />);
     const link = await screen.findByRole('link', { name: 'Ir a Mi cuenta' });
     expect(link.closest('.pharmacy-panel--state')).toBeTruthy();
+  });
+
+  it('en «Agregar persona» las plantillas son secundarias y solo «Crear cuenta» es principal', async () => {
+    render(<StaffAdmin pharmacyId="f1" api={{ list: vi.fn().mockResolvedValue([]) }} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Agregar persona' }));
+    for (const name of ['Atención de reservas', 'Almacén', 'Encargado']) {
+      expect(screen.getByRole('button', { name }).className).toContain('secondary-button');
+    }
+    expect(screen.getByRole('button', { name: 'Crear cuenta' }).className).toBe('');
   });
 
   it('si no puede leer el personal lo explica en vez de quedar en blanco', async () => {

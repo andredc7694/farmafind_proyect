@@ -196,7 +196,6 @@ function History({ client, pharmacyId }) {
           return (
             <li className="surface-card reservation-item-card" key={item.id}>
               <div className="panel-card-head">
-                <strong>{stateLabels[item.state] ?? item.state}</strong>
                 <StatusBadge status={item.state}>{stateLabels[item.state] ?? item.state}</StatusBadge>
               </div>
               <p className="reservation-qty">

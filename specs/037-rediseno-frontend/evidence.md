@@ -260,3 +260,12 @@ Rama `feat/037-fase6a-panel`. Solo frontend. Auditoría por lectura de código y
 - `npm run build` con las variables del CI: correcto.
 - `npm run test:coverage`: primera corrida con 1 fallo (`f081/panel.test.jsx` leía el aviso de carga); se ajustó la espera sin quitar aserciones. Segunda corrida: **183 archivos, 1092 pruebas correctas y 1 omitida**.
 - Después de acotar una regla CSS a escritorio: `tests/bootstrap` y `frontend/tests/design`, **14 archivos, 113 correctas**.
+
+### 17.1 Decisiones de Andre sobre el PR #73 (2026-12-13)
+
+- Perfil privado sin «Dirección» repetida ni «Versión»; la versión se sigue enviando al guardar (comprobado en prueba con dos guardados).
+- Historial de reservas solo con el chip; se actualizó el selector de `f041-reservations.spec.js` (E2E no ejecutado).
+- Plantillas de permisos como botones secundarios.
+- Horario: «Hoy: …» según el día de Lima, con mensaje cuando no hay horario guardado.
+- 1100–1439 px: casillas de hora con ancho mínimo y vista semanal debajo; columnas de la tabla de inventario ajustadas entre 1100 y 1279 px. Calculado sobre el CSS, sin revisión visual.
+- Verificación: `npm run check` y `npm run build` (variables del CI) correctos; `npm run test:coverage` **183 archivos, 1096 correctas y 1 omitida**.

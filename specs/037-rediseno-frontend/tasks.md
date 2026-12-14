@@ -155,4 +155,8 @@
 
 ## Limpieza final (no en el PR #70)
 
-- [ ] T059 Borrar `frontend/src/assistant/AssistantView.jsx` y `ConversationView.jsx` con sus pruebas (decisión de Andre, 2026-12-13). Condición previa: confirmar con `rg` que nadie los importa fuera de sus pruebas y que la redirección de `/assistant` a `/search` (PR #68) sigue en verde en `frontend/tests/app/assistant-redirect.test.jsx`.
+- [ ] T059 Borrar `frontend/src/assistant/AssistantView.jsx` y `ConversationView.jsx` con sus pruebas (decisión de Andre, 2026-12-13). Condición previa: confirmar con `rg` que nadie los importa fuera de sus pruebas y que la redirección de `/assistant` a `/search` (PR #68) sigue en verde en `frontend/tests/app/assistant-redirect.test.jsx`. También `frontend/src/pharmacies/PharmacyDashboard.jsx` (decisión de Andre, PR #73), confirmando antes con `rg` que nadie lo importa.
+
+## Fase 6b · Pendientes
+
+- [ ] T060 Mostrar los estados en texto normal («Pendiente», «Confirmada», «Revocada») en vez de los códigos en mayúsculas de la cola de reservas y de Personal. Requiere actualizar las pruebas E2E.
