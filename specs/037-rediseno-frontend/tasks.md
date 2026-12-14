@@ -176,3 +176,11 @@
 - [ ] Verificadores y E2E antiguos que abren `/assistant` o `/assistant/conversation` (redirigidas desde el PR #68): `f061.spec.js`, `browser-local.mjs`, `demo/smoke.mjs`, `run-f061-regression-linux.mjs`, `f061/run-browser-linux.mjs` y `f025/browser-public.mjs`.
 - [ ] Estabilizar la prueba «el trabajador ve solo sus tareas» de `f081/panel.test.jsx`: a veces comprueba la llamada antes de que ocurra.
 - [ ] T060 Mostrar los estados en texto normal («Pendiente», «Confirmada», «Revocada») en vez de los códigos en mayúsculas de la cola de reservas y de Personal. Requiere actualizar las pruebas E2E. Incluye también «Mis reservas» del comprador, que muestra `PENDIENTE`, `CONFIRMADA`, etc. (lo comprueban `f04.spec.js`, `f08/reservations-integration.spec.js` y `f08/reservations.test.jsx`).
+
+## E2E previas al despliegue · 2026-12-14
+
+Resultado en `evidence.md`, sección 20. `T046` sigue pendiente: falta una corrida única en verde y `keyboard-037` no existe.
+
+- [ ] Verificar en un equipo sin carga: `f081` caso 8 y `f021` casos «ambigüedad» y «archivo que no se abre».
+- [ ] Backend: unificar el motivo de los movimientos de la importación directa para que el historial muestre los cambios.
+- [ ] Decidir si la importación directa debe permitir guardar perfiles de columnas.

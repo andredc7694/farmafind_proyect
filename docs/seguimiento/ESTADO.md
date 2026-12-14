@@ -1,5 +1,12 @@
 # Estado del proyecto FarmaFind
 
+## Spec 037 · E2E previas al despliegue · 2026-12-14
+
+- Rama `test/037-e2e-predespliegue`. E2E en entorno desechable propio; detalle en `specs/037-rediseno-frontend/evidence.md`, sección 20.
+- **No hay una corrida única en verde.** De 40 casos, 37 pasaron con el código actual; 3 sin verificar por lentitud del equipo. Además, 2 fallos conocidos marcados.
+- Corregidos en frontend: `/reservations` sin sesión no permitía entrar; nombre accesible del botón del menú lateral.
+- Pendiente de decisión: historial de importación directa (backend) y guardado de perfiles de columnas. Sin merge ni despliegue.
+
 ## Spec 037 · Fase 6a completada · 2026-12-13
 
 - Rama `chore/037-fase6a-limpieza`: tres vistas sin ruta con sus pruebas y 48 reglas CSS sin uso. CSS compilado de 143.926 a 139.049 bytes.
