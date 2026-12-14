@@ -4,6 +4,7 @@
 
 - Rama `feat/037-fase6a-admin-cuenta` (worktree fuera del repositorio). Solo frontend: textos al pasar el cursor, confirmación en las acciones masivas del catálogo, cargas sin saltos, fechas legibles, sesiones con FarmaIA abierta y avisos veraces.
 - Verificación real en `specs/037-rediseno-frontend/evidence.md`, sección 18: `check` y `build` correctos; `test:coverage` 184 archivos, 1103 correctas y 1 omitida. Sin revisión visual ni E2E.
+- Decisiones de Andre sobre el PR #74: el UUID de «Ya existe» se queda (mejora anotada en pendientes técnicos) y al responder la última invitación la sección sigue abierta, con su resultado.
 - Pendiente: revisión visual de Andre. Después, limpieza final (PR B). `T048` sigue pendiente.
 
 ## Spec 037 · Aprobaciones visuales de los PR #69 y #70 · 2026-12-13
@@ -16,6 +17,7 @@
 
 - Navegación sin recarga completa en los paneles (no hay router cliente; cada enlace del menú lateral recarga la página). Evaluar después de la Fase 6.
 - Bundle JS principal supera 500 kB; revisar en la Fase 6b (división de código).
+- Catálogo: reemplazar el campo de identificador interno (UUID) de 'Ya existe' por un buscador de productos. Requiere su propio diseño.
 
 ## Observación de cuenta en carga · 2026-12-13
 

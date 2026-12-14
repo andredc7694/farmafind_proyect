@@ -210,12 +210,13 @@ export function Profile({
     : identityName.slice(0, 1).toLocaleUpperCase('es-PE');
   const lastAccess = sessions.find(item => item.current)?.lastUsedAt;
   const hasPharmacy = hasPharmacyAccount(memberships);
-  const activeSection = section === 'invitations' && invitations.length === 0 ? 'datos' : section;
+  // La sección sigue abierta al responder la última invitación; su entrada del menú se va al salir de ella.
+  const activeSection = section;
   const groups = [
     { title: 'Mi cuenta', items: profileSections.map(item => ({ ...item, count: item.id === 'sesiones' ? sessions.length : null })) },
     { title: 'Actividad', items: [
       ...(showReservations ? [{ id: 'reservations', label: 'Mis reservas', icon: CalendarDays, href: '/reservations' }] : []),
-      ...(invitations.length ? [{ id: 'invitations', label: 'Mis invitaciones', icon: MailPlus, count: invitations.length }] : []),
+      ...(invitations.length || activeSection === 'invitations' ? [{ id: 'invitations', label: 'Mis invitaciones', icon: MailPlus, count: invitations.length }] : []),
     ] },
     { title: 'Accesos', items: [
       ...(hasPharmacy ? [{ id: 'pharmacy', label: 'Panel de farmacia', icon: Store, href: '/farmacias/panel' }] : []),
@@ -519,6 +520,7 @@ export function Profile({
         </div>
         <div id="profile-invitations" role="region" aria-label="Mis invitaciones" hidden={activeSection !== 'invitations'}>
           <MyInvitations
+            showEmpty
             api={invitationApi}
             initialInvitations={invitations}
             onInvitationsChange={onInvitationsChange}

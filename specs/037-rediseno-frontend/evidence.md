@@ -292,7 +292,8 @@ Rama `feat/037-fase6a-admin-cuenta`. Solo frontend. Auditoría por lectura de c�
 - `npm run build` con las variables del CI: correcto (aviso de chunk principal >500 kB).
 - `npm run test:coverage`: primera corrida con 2 fallos (comprobaciones del comportamiento anterior en `f011-invitations` y `platform-applications`, actualizadas sin quitar aserciones). Segunda corrida: **184 archivos, 1103 correctas y 1 omitida**.
 
-### Anotado para decidir (no cambiado)
+### 18.1 Decisiones de Andre sobre el PR #74 (2026-12-13)
 
-- Catálogo, «Ya existe»: se pide escribir el identificador (UUID) del producto.
-- Mi perfil: al responder la última invitación se vuelve a «Datos personales» y el aviso de resultado queda oculto.
+- «Ya existe» con identificador (UUID): se queda; la mejora (buscador de productos) queda en los pendientes técnicos de `ESTADO.md`.
+- Última invitación: la sección sigue abierta, muestra el resultado y un estado vacío; la entrada del menú se va al salir. Prueba añadida en `f011-profile.test.jsx`.
+- Verificación real: `check` y `build` correctos; `test:coverage` **184 archivos, 1104 correctas y 1 omitida**. Sin revisión visual de este último cambio.
