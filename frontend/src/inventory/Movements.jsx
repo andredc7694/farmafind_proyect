@@ -10,9 +10,17 @@ const knownReasons = {
   FALTA_FISICA_RESERVA: 'Faltante físico al atender una reserva',
 };
 
+const importReason = /^Importación [0-9a-f-]{36}$/i;
+
+/** Traduce los motivos internos; lo que escribió la persona se muestra tal cual. */
+export function reasonText(reason) {
+  if (importReason.test(reason)) return 'Importación de archivo';
+  return knownReasons[reason] ?? reason;
+}
+
 export function reasonLabel(reason) {
-  if (/^Importación [0-9a-f-]{36}$/i.test(reason)) return 'Importación de archivo';
-  return knownReasons[reason] ?? `Revisión manual: ${reason}`;
+  const text = reasonText(reason);
+  return text === reason ? `Revisión manual: ${reason}` : text;
 }
 
 /** Spec 037 (Fase 4 · T031): movimientos recientes en tabla adaptable a tarjetas en celular. */

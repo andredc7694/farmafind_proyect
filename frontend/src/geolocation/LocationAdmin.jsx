@@ -189,7 +189,7 @@ export function LocationAdmin({ pharmacyId, delegationCodes = [], suggestedProfi
         <StatusBadge status={view.estado}>{stateLabel[view.estado] ?? view.estado}</StatusBadge>
       </div>
       <ol className="location-status__timeline" aria-label="Estado de la ubicación">
-        <li className="is-done"><Check size={14} aria-hidden="true"/>Propuesta</li>
+        <li className={view.estado === 'SIN_UBICACION' && !view.pendiente ? '' : 'is-done'}><Check size={14} aria-hidden="true"/>Propuesta</li>
         <li className={view.estado === 'EN_REVISION' || view.estado === 'VERIFICADA' ? 'is-done' : ''}><Check size={14} aria-hidden="true"/>En revisión</li>
         <li className={view.estado === 'VERIFICADA' ? 'is-done' : ''}><Check size={14} aria-hidden="true"/>Publicada</li>
       </ol>

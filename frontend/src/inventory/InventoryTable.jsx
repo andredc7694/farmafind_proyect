@@ -3,6 +3,7 @@ import { ClipboardEdit, Package, Search, X } from 'lucide-react';
 import { ManualReview } from './ManualReview.jsx';
 import { SaleSettings } from './SaleSettings.jsx';
 import { Pager, dateTime, productName, soles } from './format.jsx';
+import { reasonText } from './Movements.jsx';
 import { DOSAGE_FORM_LABELS } from './catalog-proposals-client.js';
 import { ResponsiveTable } from '../design/ResponsiveTable.jsx';
 import { StatusBadge } from '../design/StatusBadge.jsx';
@@ -127,7 +128,7 @@ export function InventoryTable({ items, pharmacyId = null, client, busy, canWrit
             <button type="button" className="inv-product-link" onClick={event => openDetail(item, event.currentTarget)}>
               <strong>{productName(item.nombre)}</strong>
             </button>
-            {item.porCompletar && <> <StatusBadge tone="warning" className="status-badge">Por completar</StatusBadge></>}
+            {item.porCompletar && <> <StatusBadge tone="warning">Por completar</StatusBadge></>}
             <div className="inv-product-cell__meta">{[item.concentracion, item.presentacion, item.laboratorio].filter(Boolean).join(' · ')}</div>
           </div>
         </div>
@@ -146,7 +147,7 @@ export function InventoryTable({ items, pharmacyId = null, client, busy, canWrit
             <small>
               {item.etiquetas?.unidad ?? 'Unidad'}: S/ {Number(item.precioUnidad).toFixed(2)}
               {item.unidadPublicada === false && (
-                <> <StatusBadge tone="warning" className="status-badge">Bajo mínimo (no publicada)</StatusBadge></>
+                <> <StatusBadge tone="warning">Bajo mínimo (no publicada)</StatusBadge></>
               )}
             </small>
           )}
@@ -296,7 +297,7 @@ export function InventoryTable({ items, pharmacyId = null, client, busy, canWrit
               : movementsError ? <p role="alert">No se pudieron cargar los movimientos.</p>
                 : movements === null ? <p role="status">Cargando movimientos…</p>
                   : movements.length === 0 ? <p className="card-hint">Sin movimientos recientes.</p>
-                    : <ul className="inv-detail-movements">{movements.map(row => <li key={row.id}><strong>{dateTime(row.occurred_at)}</strong><span>{row.motivo}</span><span>{row.cantidad_antes ?? '—'} → {row.cantidad_despues} · {soles(row.precio_antes_centavos)} → {soles(row.precio_despues_centavos)}</span></li>)}</ul>}
+                    : <ul className="inv-detail-movements">{movements.map(row => <li key={row.id}><strong>{dateTime(row.occurred_at)}</strong><span>{reasonText(row.motivo)}</span><span>{row.cantidad_antes ?? '—'} → {row.cantidad_despues} · {soles(row.precio_antes_centavos)} → {soles(row.precio_despues_centavos)}</span></li>)}</ul>}
             {canWrite && <button type="button" className="secondary-button" onClick={() => { setReview({ product: detail }); closeDetail(); }}>Editar</button>}
           </aside>
         </div>

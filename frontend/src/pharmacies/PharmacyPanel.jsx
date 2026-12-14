@@ -210,22 +210,30 @@ export function PharmacyPanel({
 
   if (status === 'loading') {
     return (
-      <div className="page-stack pharmacy-panel" aria-busy="true" aria-label="Cargando tu panel…">
-        <SkeletonCard lines={3} />
+      <div className="pharmacy-panel" aria-busy="true" aria-label="Cargando tu panel…">
+        <SidebarLayout title="Panel de farmacia" navLabel="Cargando secciones" loading>
+          <SkeletonCard lines={3} />
+        </SidebarLayout>
       </div>
     );
   }
   if (status === 'anonymous') {
     return (
-      <section className="surface-card panel-empty-card">
-        <p role="status">
-          Inicia sesión para ver el panel de tu farmacia. <a href="/identity">Ir a Mi cuenta</a>
-        </p>
-      </section>
+      <div className="pharmacy-panel pharmacy-panel--state">
+        <section className="surface-card panel-empty-card">
+          <p role="status">
+            Inicia sesión para ver el panel de tu farmacia. <a href="/identity">Ir a Mi cuenta</a>
+          </p>
+        </section>
+      </div>
     );
   }
   if (status === 'error') {
-    return <StatusNotice kind="error">No se pudo cargar el panel. Inténtalo de nuevo.</StatusNotice>;
+    return (
+      <div className="pharmacy-panel pharmacy-panel--state">
+        <StatusNotice kind="error">No se pudo cargar el panel. Inténtalo de nuevo.</StatusNotice>
+      </div>
+    );
   }
 
   const suspendedOnly = pharmacyStatus?.estado === 'INACTIVA'
@@ -234,7 +242,7 @@ export function PharmacyPanel({
 
   if (suspendedOnly) {
     return (
-      <div className="page-stack pharmacy-panel">
+      <div className="page-stack pharmacy-panel pharmacy-panel--state">
         <header className="page-intro">
           <p className="eyebrow">FarmaFind para farmacias</p>
           <h1>Panel de farmacia</h1>
@@ -280,7 +288,7 @@ export function PharmacyPanel({
 
   if (status === 'none' || !current) {
     return (
-      <div role="status">
+      <div className="pharmacy-panel pharmacy-panel--state" role="status">
         <EmptyState title="Tu cuenta no tiene tareas asignadas en ninguna farmacia.">
           Si eres dueño de una farmacia, puedes solicitar su registro desde <a href="/farmacias/solicitar">Registrar mi farmacia</a>.
         </EmptyState>

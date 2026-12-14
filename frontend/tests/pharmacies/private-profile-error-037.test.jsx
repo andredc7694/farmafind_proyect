@@ -45,7 +45,7 @@ describe('Fase 4b: estado amigable de error del perfil privado', () => {
     expect(screen.getByText('Revisa tu conexión e inténtalo de nuevo')).toBeTruthy();
     expect(screen.queryByText(/No se pudo consultar el perfil autorizado|No visible/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
-    expect(await screen.findByText('Dirección: Jr. Test 10, Ayacucho, Huamanga.')).toBeTruthy();
+    expect(await screen.findByText('Jr. Test 10, Ayacucho, Huamanga.')).toBeTruthy();
     expect(profileApi.profile).toHaveBeenCalledTimes(2);
   });
 });

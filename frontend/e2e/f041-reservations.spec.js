@@ -90,8 +90,8 @@ test('entregar y cancelar cierran reservas; el historial y el CSV muestran solo 
   await expect(shared.second.page.getByText('CANCELADA')).toBeVisible();
   await staff.getByRole('tab', { name: 'Historial' }).click();
   await expect(staff.locator('.reservation-queue li')).toHaveCount(2, { timeout: 20000 });
-  await expect(staff.locator('.reservation-queue li strong', { hasText: /^Entregada$/ })).toHaveCount(1);
-  await expect(staff.locator('.reservation-queue li strong', { hasText: /^Cancelada$/ })).toHaveCount(1);
+  await expect(staff.locator('.reservation-queue li .ff-badge', { hasText: /^Entregada$/ })).toHaveCount(1);
+  await expect(staff.locator('.reservation-queue li .ff-badge', { hasText: /^Cancelada$/ })).toHaveCount(1);
   await staff.getByLabel('Estado').selectOption('ENTREGADA');
   await staff.getByRole('button', { name: 'Buscar' }).click();
   await expect(staff.locator('.reservation-queue li')).toHaveCount(1);

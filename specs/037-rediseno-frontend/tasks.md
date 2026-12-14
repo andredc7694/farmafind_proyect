@@ -145,6 +145,18 @@
 - [x] Mapa, opciones al pasar el cursor, tema del dispositivo en oscuro, campos del diálogo de ubicación y letra mínima de 14 px.
 - [x] Revisión visual de Andre (375, 768, 1024–1279 y 1280 px; claro y oscuro). No autoaprobar. Aprobado por Andre el 2026-12-13 (PR #70, commit `e84d835`).
 
+## Fase 6a · Pulido del área Panel de farmacia · 2026-12-13
+
+- [x] Interruptores de permisos, textos ilegibles al pasar el cursor, chips ámbar, botón nativo del selector de archivo y letra mínima de 14 px.
+- [x] Tamaños: menú lateral bajo 1024 px, burbuja FarmaIA, estados sin menú y columnas apiladas con FarmaIA abierta.
+- [x] Gráficos: ejes y leyenda a 14 px, total del anillo centrado y alto reservado al cargar.
+- [x] Textos: tiempo restante en «X h Y min», motivos sin códigos internos, horario de hoy según Lima.
+- [x] Revisión visual de Andre: aprobada el 2026-12-13 en la copia local (commit `8046974`, PR #73).
+
 ## Limpieza final (no en el PR #70)
 
-- [ ] T059 Borrar `frontend/src/assistant/AssistantView.jsx` y `ConversationView.jsx` con sus pruebas (decisión de Andre, 2026-12-13). Condición previa: confirmar con `rg` que nadie los importa fuera de sus pruebas y que la redirección de `/assistant` a `/search` (PR #68) sigue en verde en `frontend/tests/app/assistant-redirect.test.jsx`.
+- [ ] T059 Borrar `frontend/src/assistant/AssistantView.jsx` y `ConversationView.jsx` con sus pruebas (decisión de Andre, 2026-12-13). Condición previa: confirmar con `rg` que nadie los importa fuera de sus pruebas y que la redirección de `/assistant` a `/search` (PR #68) sigue en verde en `frontend/tests/app/assistant-redirect.test.jsx`. También `frontend/src/pharmacies/PharmacyDashboard.jsx` (decisión de Andre, PR #73), confirmando antes con `rg` que nadie lo importa.
+
+## Fase 6b · Pendientes
+
+- [ ] T060 Mostrar los estados en texto normal («Pendiente», «Confirmada», «Revocada») en vez de los códigos en mayúsculas de la cola de reservas y de Personal. Requiere actualizar las pruebas E2E.

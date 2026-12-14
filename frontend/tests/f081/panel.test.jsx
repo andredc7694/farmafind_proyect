@@ -26,10 +26,10 @@ describe('F08.1 panel de farmacia', () => {
   it('sin sesión invita a iniciar sesión y sin tareas lo explica', async () => {
     const anonymous = clients([], null);
     render(<PharmacyPanel {...anonymous} />);
-    expect((await screen.findByRole('status')).textContent).toContain('Inicia sesión');
+    await waitFor(() => expect(screen.getByRole('status').textContent).toContain('Inicia sesión'));
     cleanup();
     render(<PharmacyPanel {...clients([{ pharmacyId: 'x', pharmacyName: 'X', delegationCodes: [] }])} />);
-    expect((await screen.findByRole('status')).textContent).toContain('no tiene tareas');
+    await waitFor(() => expect(screen.getByRole('status').textContent).toContain('no tiene tareas'));
   });
 
   it('el propietario ve las ocho secciones en el orden de la spec y empieza por el Resumen', async () => {

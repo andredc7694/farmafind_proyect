@@ -239,3 +239,35 @@ Rama `feat/037-fase6a-publico`. Solo frontend. Auditoría por lectura de código
 - Merge normal de `main` (incluye #69 y #71). Conflictos solo en `ESTADO.md`, `screens.css`, `tasks.md` y `evidence.md`: se conservaron ambos lados. La tarea de limpieza pasa de T055 a **T059** porque #69 ya usa T055–T058.
 - Mi perfil: el margen de la burbuja, la franja inferior y la barra de cambios sin guardar le aplican; con la burbuja abierta entre 1024 y 1279 px el formulario pasa a una columna. Comprobado por lectura de CSS, sin revisión visual.
 - `AGENTS.md` ya indica, como `CLAUDE.md`, que los worktrees van fuera del repositorio.
+
+## 17. Fase 6a · Área Panel de farmacia (2026-12-13)
+
+Rama `feat/037-fase6a-panel`. Solo frontend. Auditoría por lectura de código y pruebas; **sin revisión visual ni E2E**.
+
+### Corregido
+
+- Personal: los interruptores de permisos quedaban aplastados por la regla general de casillas; las pestañas del alta usan `Tabs`; sin acceso o sin conexión ya no queda en blanco.
+- Inventario: el nombre del producto era ilegible al pasar el cursor; «Por completar» y «Bajo mínimo» salían grises en vez de ámbar; el detalle muestra motivos traducidos.
+- Importación: botón nativo gris del selector de archivo; cifras de la vista previa pegadas a su nombre.
+- Reservas: tiempo restante en «X h Y min»; motivo de cierre sin código interno; carga visible en el historial.
+- Mi farmacia: texto fijo «Lunes a viernes 8:00–21:00» cambiado por el horario real del lunes; «Propuesta» ya no sale marcada sin propuesta.
+- Panel: carga con el menú lateral reservado; estados sin menú con margen; bajo 1024 px la barra «Menú» queda bajo la cabecera y el cajón cerrado no recibe foco; la burbuja no tapa botones; con FarmaIA abierta se apilan columnas.
+- Gráficos: texto de ejes y leyenda a 14 px, total del anillo centrado con leyendas de varias líneas y alto reservado al cargar (afecta a todo `ChartCanvas`).
+
+### Resultados reales (Windows local, worktree fuera del repositorio)
+
+- `npm run check`: correcto (417 archivos).
+- `npm run build` con las variables del CI: correcto.
+- `npm run test:coverage`: primera corrida con 1 fallo (`f081/panel.test.jsx` leía el aviso de carga); se ajustó la espera sin quitar aserciones. Segunda corrida: **183 archivos, 1092 pruebas correctas y 1 omitida**.
+- Después de acotar una regla CSS a escritorio: `tests/bootstrap` y `frontend/tests/design`, **14 archivos, 113 correctas**.
+
+### 17.1 Decisiones de Andre sobre el PR #73 (2026-12-13)
+
+- Perfil privado sin «Dirección» repetida ni «Versión»; la versión se sigue enviando al guardar (comprobado en prueba con dos guardados).
+- Historial de reservas solo con el chip; se actualizó el selector de `f041-reservations.spec.js` (E2E no ejecutado).
+- Plantillas de permisos como botones secundarios.
+- Horario: «Hoy: …» según el día de Lima, con mensaje cuando no hay horario guardado.
+- 1100–1439 px: casillas de hora con ancho mínimo y vista semanal debajo; columnas de la tabla de inventario ajustadas entre 1100 y 1279 px. Calculado sobre el CSS, sin revisión visual.
+- Verificación: `npm run check` y `npm run build` (variables del CI) correctos; `npm run test:coverage` **183 archivos, 1096 correctas y 1 omitida**.
+- Horario sin guardar: «Guardar horario» visible desde el inicio para quien puede editar (decisión de Andre); con horario guardado no cambia.
+- Verificación: `check` y `build` correctos; `test:coverage` **183 archivos, 1098 correctas y 1 omitida**.

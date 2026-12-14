@@ -21,6 +21,21 @@ import { mapClosedReservations } from '../design/charts/chart-mappers.js';
 const stateLabels = { PENDIENTE: 'Pendiente', CONFIRMADA: 'Confirmada', ENTREGADA: 'Entregada', CANCELADA: 'Cancelada', EXPIRADA: 'Expirada' };
 const minutesLeft = (iso, nowMs) => Math.max(0, Math.ceil((Date.parse(iso) - nowMs) / 60000));
 
+const closeReasonLabels = {
+  FALTA_FISICA: 'Falta física',
+  VENCIMIENTO: 'Venció el plazo',
+  CANCELADA_POR_USUARIO: 'Cancelada por el cliente',
+  FARMACIA_SUSPENDIDA: 'Farmacia suspendida',
+};
+
+/** «45 min», «2 h» o «7 h 5 min». */
+export function formatRemaining(minutes) {
+  if (minutes < 60) return `${minutes} min`;
+  const rest = minutes % 60;
+  const hours = Math.floor(minutes / 60);
+  return rest ? `${hours} h ${rest} min` : `${hours} h`;
+}
+
 function QueueItem({ item, nowMs, busy, can, onAction, onRequestShortage }) {
   const expires = item.expiresAt ?? item.pickupExpiresAt ?? null;
   const remaining = expires !== null ? minutesLeft(expires, nowMs) : null;
@@ -36,7 +51,7 @@ function QueueItem({ item, nowMs, busy, can, onAction, onRequestShortage }) {
         </div>
         {expires && (
           <StatusBadge tone={overdue || remaining <= 15 ? 'danger' : 'warning'} icon={Clock}>
-            {overdue ? 'Vencida' : `Faltan ${remaining} min`}
+            {overdue ? 'Vencida' : `Faltan ${formatRemaining(remaining)}`}
           </StatusBadge>
         )}
       </div>
@@ -48,7 +63,7 @@ function QueueItem({ item, nowMs, busy, can, onAction, onRequestShortage }) {
           <Clock size={15} strokeWidth={2} aria-hidden="true" />
           <span>
             {item.state === 'PENDIENTE' ? 'responder antes de' : 'vence'} {new Date(expires).toLocaleString('es-PE')}
-            {overdue ? ' (vencida; el servidor rechazará la acción y la lista se actualizará sola)' : ` (faltan ${remaining} min)`}
+            {overdue ? ' (vencida; el servidor rechazará la acción y la lista se actualizará sola)' : ` (faltan ${formatRemaining(remaining)})`}
           </span>
         </p>
       )}
@@ -166,6 +181,10 @@ function History({ client, pharmacyId }) {
         />
       )}
 
+      {status === 'loading' && items.length === 0 && (
+        <><SkeletonCard lines={3} /><p role="status" className="visually-hidden">Cargando historial…</p></>
+      )}
+
       {status === 'ready' && items.length === 0 && (
         <EmptyState title="No hay reservas cerradas con esos filtros.">
           Prueba ampliando el rango de fechas o cambiando el estado seleccionado.
@@ -177,7 +196,6 @@ function History({ client, pharmacyId }) {
           return (
             <li className="surface-card reservation-item-card" key={item.id}>
               <div className="panel-card-head">
-                <strong>{stateLabels[item.state] ?? item.state}</strong>
                 <StatusBadge status={item.state}>{stateLabels[item.state] ?? item.state}</StatusBadge>
               </div>
               <p className="reservation-qty">
@@ -185,7 +203,7 @@ function History({ client, pharmacyId }) {
               </p>
               <p className="field-hint">
                 creada {new Date(item.createdAt).toLocaleString('es-PE')}
-                {item.closeReason ? ` · ${item.closeReason}` : ''}
+                {item.closeReason ? ` · ${closeReasonLabels[item.closeReason] ?? item.closeReason}` : ''}
               </p>
               {item.pickupPreference && <p className="field-hint">{describePreference(item.pickupPreference)}</p>}
             </li>
