@@ -1725,3 +1725,40 @@ main.page-stack.reservations-page {
   body[data-chat='open'] .pharmacy-panel .staff-member-state { grid-column: 1; }
   body[data-chat='open'] .pharmacy-panel .staff-actions-menu { grid-column: 2; grid-row: 2 / 4; }
 }
+
+/* Spec 037 · Fase 6a (Administración y Cuenta). Bloque nuevo al final. */
+
+/* Al pasar el cursor, estos botones tomaban el degradado primario con su texto oscuro. */
+.page-stack .profile-menu-item:hover:not(:disabled) { background: var(--surface-soft); color: var(--ink); border-color: var(--line); }
+.page-stack .profile-menu-item[aria-current='page']:hover:not(:disabled) { background: var(--cyan-tint); color: var(--cyan-ink); border-color: var(--primary); }
+.page-stack .review-filter button:hover:not(:disabled) { background: var(--cyan-tint); color: var(--cyan-ink); border-color: var(--primary); }
+
+/* Reserva el alto del gráfico mientras se recarga la lista. */
+.review-page .chart-placeholder { min-height: 320px; }
+
+.review-page .detail-head > * { min-width: 0; overflow-wrap: anywhere; }
+.review-page .review-detail > label { display: grid; gap: 0.4rem; margin-bottom: 0.4rem; font-weight: 650; }
+.location-review .offer-grid > li { min-width: 0; overflow-wrap: anywhere; }
+.location-review .history-facts dd { margin: 0; min-width: 0; }
+
+@media (max-width: 700px) {
+  .review-page .decision-action { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* El detalle fijo no debe quedar más alto que la pantalla. */
+@media (min-width: 1100px) {
+  .review-page:not(.catalog-review) .review-detail { max-height: calc(100dvh - 6.5rem); overflow-y: auto; }
+}
+
+/* Mi perfil con FarmaIA abierta entre 1100 y 1279 px: sin margen para el botón oculto y sesiones como tarjetas. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  body[data-chat='open'] main.page-stack.profile-page:not(.location-review) { width: calc(100% - 40px); }
+}
+@media (min-width: 1100px) and (max-width: 1279px) {
+  body[data-chat='open'] #profile-sessions .ff-table-wrap { border: 0; background: transparent; overflow-x: visible; }
+  body[data-chat='open'] #profile-sessions :is(.ff-responsive-table, tbody, tr, td) { display: block; width: 100%; }
+  body[data-chat='open'] #profile-sessions thead { display: none; }
+  body[data-chat='open'] #profile-sessions tr { margin-bottom: 0.85rem; padding: 0.95rem 1rem; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
+  body[data-chat='open'] #profile-sessions td { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.75rem; padding: 0.4rem 0; }
+  body[data-chat='open'] #profile-sessions td::before { content: attr(data-label); color: var(--ink-muted); font-size: var(--text-xs); font-weight: 700; }
+}

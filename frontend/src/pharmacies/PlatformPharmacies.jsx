@@ -2,15 +2,9 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPharmacySuspensionClient } from './suspension-client.js';
 import { ConfirmDialog } from '../design/Primitives.jsx';
 import { ResponsiveTable } from '../design/ResponsiveTable.jsx';
+import { StatusBadge } from '../design/StatusBadge.jsx';
+import { dateTime } from '../inventory/format.jsx';
 import { LazyChartCanvas } from '../design/charts/LazyChartCanvas.jsx';
-
-function formatDate(iso) {
-  try {
-    return new Date(iso).toLocaleString('es-PE');
-  } catch {
-    return iso;
-  }
-}
 
 export function PlatformPharmacies({ client: injectedClient }) {
   const client = useMemo(() => injectedClient ?? createPharmacySuspensionClient(), [injectedClient]);
@@ -24,7 +18,8 @@ export function PlatformPharmacies({ client: injectedClient }) {
   const [confirmation, setConfirmation] = useState(null);
 
   const reload = useCallback(async () => {
-    setStatus('loading');
+    // Al refrescar tras una acción se conserva lo que ya se ve, sin vaciar la página.
+    setStatus(current => (current === 'ready' ? current : 'loading'));
     try {
       const list = await client.listPlatformPharmacies();
       setItems(list);
@@ -121,7 +116,7 @@ export function PlatformPharmacies({ client: injectedClient }) {
             ) : (
               <ResponsiveTable className="applications-table" caption="Estado de farmacias" rows={items} columns={[
                 {key:'nombrePublico',label:'Farmacia'},
-                {key:'estado',label:'Estado',render:item=><span className={`state-badge state-${item.estado === 'ACTIVA' ? 'approved' : 'rejected'}`}>{item.estado === 'ACTIVA' ? 'Activa' : 'Suspendida'}</span>},
+                {key:'estado',label:'Estado',render:item=><StatusBadge tone={item.estado === 'ACTIVA' ? 'success' : 'danger'}>{item.estado === 'ACTIVA' ? 'Activa' : 'Suspendida'}</StatusBadge>},
                 {key:'detail',label:'Detalle',render:item=>(
                     <button
                       type="button"
@@ -191,7 +186,7 @@ export function PlatformPharmacies({ client: injectedClient }) {
                     <li key={entry.id}>
                       <strong>{entry.accion === 'SUSPENDER' ? 'Suspendida' : 'Reactivada'}</strong> — {entry.motivo}
                       {entry.accion === 'SUSPENDER' ? ` (reservas canceladas: ${entry.reservasCanceladas})` : ''} ·{' '}
-                      <time dateTime={entry.ocurridoEn}>{formatDate(entry.ocurridoEn)}</time>
+                      <time dateTime={entry.ocurridoEn}>{dateTime(entry.ocurridoEn)}</time>
                     </li>
                   ))}
                 </ol>

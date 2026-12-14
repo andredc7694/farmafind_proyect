@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { createPlatformLocationClient } from './my-pharmacy-clients.js';
 import { distanceMessage, distanceWarning } from './distance-check.js';
 import { ConfirmDialog } from '../design/Primitives.jsx';
+import { SkeletonCard } from '../design/Skeleton.jsx';
+import { dateTime } from '../inventory/format.jsx';
 
 const defaultClient = createPlatformLocationClient();
 const FILTERS = [['PENDIENTE', 'Pendientes'], ['APROBADA', 'Aprobadas'], ['RECHAZADA', 'Rechazadas'], ['REEMPLAZADA', 'Reemplazadas']];
@@ -12,7 +14,7 @@ function DistanceNotice({ city, latitude, longitude }) {
   const warning = distanceWarning(city, { latitude: Number(latitude), longitude: Number(longitude) });
   return warning ? <p className="state-badge state-pending distance-warning" role="status">{distanceMessage(warning)}</p> : null;
 }
-const when = value => (value ? new Date(value).toLocaleString('es-PE') : '—');
+const when = value => (value ? dateTime(value) : '—');
 const coords = (lat, lng) => `${Number(lat).toFixed(6)}, ${Number(lng).toFixed(6)}`;
 
 /** Formulario de decisión ordenado (F071-FR-018): etiquetas encima y casilla en su propia línea. */
@@ -45,11 +47,12 @@ export function LocationReview({ client = defaultClient }) {
   const [items, setItems] = useState([]);
   const [history, setHistory] = useState(null);
   const [message, setMessage] = useState('');
+  const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [pendingRejection, setPendingRejection] = useState(null);
   const fail = error => setState(error?.status === 403 ? 'denied' : error?.status === 401 ? 'anonymous' : 'error');
-  const load = useCallback(() => {
-    setState('loading');
+  const load = useCallback(({ keepVisible = false } = {}) => {
+    if (!keepVisible) setState('loading');
     if (filter === 'PENDIENTE') client.list().then(list => { setItems(list); setState('ready'); }).catch(fail);
     else client.history(filter, page).then(value => { setHistory(value); setState('ready'); }).catch(fail);
   }, [client, filter, page]);
@@ -63,12 +66,12 @@ export function LocationReview({ client = defaultClient }) {
   }
   async function decide(item, input) {
     const {decision}=input;
-    setBusy(true); setMessage('');
+    setBusy(true); setMessage(''); setFailed(false);
     try {
       await client.decide(item.propuestaId, input);
       setMessage(decision === 'APROBAR' ? `Ubicación de ${item.farmaciaNombre} verificada y publicada.` : `Propuesta de ${item.farmaciaNombre} rechazada.`);
-      load();
-    } catch (error) { setMessage(error.message); } finally { setBusy(false); }
+      load({ keepVisible: true });
+    } catch (error) { setFailed(true); setMessage(error.message); } finally { setBusy(false); }
   }
   const pages = history ? Math.max(1, Math.ceil(history.total / history.porPagina)) : 1;
   return <main className="page-stack location-review">
@@ -78,11 +81,11 @@ export function LocationReview({ client = defaultClient }) {
       {FILTERS.map(([value, label]) => <button type="button" key={value} aria-pressed={filter === value}
         onClick={() => { setFilter(value); setPage(1); setMessage(''); }}>{label}</button>)}
     </div>
-    {state === 'loading' && <p role="status">Cargando…</p>}
+    {state === 'loading' && <><SkeletonCard lines={4} /><p role="status" className="visually-hidden">Cargando…</p></>}
     {state === 'anonymous' && <p role="status">Inicia sesión para revisar ubicaciones. <a href="/identity">Entrar</a></p>}
     {state === 'denied' && <p role="alert">No tienes permiso para revisar ubicaciones.</p>}
     {state === 'error' && <p role="alert">No se pudo cargar la información.</p>}
-    {message && <p role="status">{message}</p>}
+    {message && <p className={failed ? 'notice-error' : 'notice-ok'} role={failed ? 'alert' : 'status'}>{message}</p>}
     {state === 'ready' && filter === 'PENDIENTE' && (items.length === 0 ? <p>No hay ubicaciones pendientes de revisión.</p>
       : <ul className="offer-grid">{items.map(item => <li key={item.propuestaId} className="surface-card">
         <h2>{item.farmaciaNombre}</h2>

@@ -37,7 +37,7 @@ describe('F02.5 panel de revisión TEST (F08.2)',()=>{
   it('cada solicitud es una tarjeta con su estado como etiqueta de texto y hay leyenda de todos los estados',async()=>{
     render(<PlatformApplications/>);
     const card=await screen.findByRole('button',{name:/Farmacia TEST/});
-    expect(within(card.closest('tr')).getByText('Pendiente').className).toContain('state-pending');
+    expect(within(card.closest('tr')).getByText('Pendiente').closest('.ff-badge').className).toContain('ff-badge--warning');
     const legend=screen.getByRole('region',{name:'¿Qué significa cada estado?'});
     for(const text of ['nadie la ha tomado todavía','Un revisor la tomó y ya puede decidir','vuelve a Pendiente',
       'el dueño ya puede entrar a su panel','no admite más decisiones','El dueño la retiró'])
@@ -58,7 +58,7 @@ describe('F02.5 panel de revisión TEST (F08.2)',()=>{
     await waitFor(()=>expect(document.activeElement).toBe(title));
     const detail=title.closest('aside');
     for(const value of ['Representante Ficticio','contacto@ficticio.test','20000000001','Calle TEST 123','Huamanga','Ayacucho',
-      'application/pdf · 200 KB']) expect(within(detail).getAllByText(value).length).toBeGreaterThan(0);
+      'PDF · 200 KB']) expect(within(detail).getAllByText(value).length).toBeGreaterThan(0);
     fireEvent.click(within(detail).getByRole('button',{name:'Cerrar'}));
     expect(screen.queryByRole('heading',{level:2,name:'Farmacia TEST'})).toBeNull();
   });

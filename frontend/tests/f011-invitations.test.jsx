@@ -153,6 +153,6 @@ describe('F01.1 US2: «Mis invitaciones»', () => {
     const failing = { listMine: vi.fn().mockResolvedValue([mine]), accept: vi.fn().mockRejectedValue(new Error('409')), decline: vi.fn() };
     render(<MyInvitations api={failing} />);
     fireEvent.click(await screen.findByText('Aceptar'));
-    expect((await screen.findByRole('status')).textContent).toContain('pudo haber vencido');
+    expect((await screen.findByRole('alert')).textContent).toContain('pudo haber vencido');
   });
 });

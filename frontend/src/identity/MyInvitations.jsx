@@ -16,6 +16,7 @@ export function MyInvitations({ api = client, onAccepted = noop, initialInvitati
   const [busyId, setBusyId] = useState(null);
   const [declineTarget, setDeclineTarget] = useState(null);
   const [message, setMessage] = useState(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     if (Array.isArray(initialInvitations)) {
@@ -37,13 +38,14 @@ export function MyInvitations({ api = client, onAccepted = noop, initialInvitati
   }
 
   async function respond(id, action) {
-    setBusyId(id); setMessage(null);
+    setBusyId(id); setMessage(null); setFailed(false);
     try {
       await (action === 'accept' ? api.accept(id) : api.decline(id));
       replaceInvitations(await api.listMine());
       if (action === 'accept') { setMessage('Ya formas parte de la farmacia.'); onAccepted(); }
       else setMessage('Invitación rechazada.');
     } catch {
+      setFailed(true);
       setMessage('No se pudo completar la acción. La invitación pudo haber vencido o cambiado.');
       try { replaceInvitations(await api.listMine()); } catch { replaceInvitations([]); }
     } finally { setBusyId(null); }
@@ -57,7 +59,7 @@ export function MyInvitations({ api = client, onAccepted = noop, initialInvitati
         <MailPlus size={20} strokeWidth={2} aria-hidden="true" />
         <h2 id="my-invitations-title">Mis invitaciones</h2>
       </div>
-      {message && <p className="notice-ok" role="status">{message}</p>}
+      {message && <p className={failed ? 'notice-error' : 'notice-ok'} role={failed ? 'alert' : 'status'}>{message}</p>}
       {invitations.length > 0 && (
         <ul className="application-list">
           {invitations.map(item => (

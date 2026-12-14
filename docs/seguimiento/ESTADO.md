@@ -1,5 +1,11 @@
 # Estado del proyecto FarmaFind
 
+## Spec 037 · Fase 6a, áreas Administración y Cuenta, en revisión · 2026-12-13
+
+- Rama `feat/037-fase6a-admin-cuenta` (worktree fuera del repositorio). Solo frontend: textos al pasar el cursor, confirmación en las acciones masivas del catálogo, cargas sin saltos, fechas legibles, sesiones con FarmaIA abierta y avisos veraces.
+- Verificación real en `specs/037-rediseno-frontend/evidence.md`, sección 18: `check` y `build` correctos; `test:coverage` 184 archivos, 1103 correctas y 1 omitida. Sin revisión visual ni E2E.
+- Pendiente: revisión visual de Andre. Después, limpieza final (PR B). `T048` sigue pendiente.
+
 ## Spec 037 · Aprobaciones visuales de los PR #69 y #70 · 2026-12-13
 
 - Andre revisó en la copia local de revisión y aprobó: PR #69 (Mi cuenta como hub, barra superior sin «Mis reservas», commit `9bcbd0b`) y PR #70 (Fase 6a, área Público, commit `e84d835`, merge `4a4ea1c`, CI de `main` en verde). Ambos integrados en `main`.
