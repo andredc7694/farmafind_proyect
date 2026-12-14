@@ -269,3 +269,5 @@ Rama `feat/037-fase6a-panel`. Solo frontend. Auditoría por lectura de código y
 - Horario: «Hoy: …» según el día de Lima, con mensaje cuando no hay horario guardado.
 - 1100–1439 px: casillas de hora con ancho mínimo y vista semanal debajo; columnas de la tabla de inventario ajustadas entre 1100 y 1279 px. Calculado sobre el CSS, sin revisión visual.
 - Verificación: `npm run check` y `npm run build` (variables del CI) correctos; `npm run test:coverage` **183 archivos, 1096 correctas y 1 omitida**.
+- Horario sin guardar: «Guardar horario» visible desde el inicio para quien puede editar (decisión de Andre); con horario guardado no cambia.
+- Verificación: `check` y `build` correctos; `test:coverage` **183 archivos, 1098 correctas y 1 omitida**.

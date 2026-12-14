@@ -140,7 +140,8 @@ export function OpeningHoursEditor({ pharmacyId, canWrite = false, client = defa
           </div>
           <aside className="opening-weekly-summary"><h4>Vista semanal</h4>{days.map((day,index)=><div key={day.dia}><span>{DAY_NAMES[index]}</span><i><b style={{width:`${Math.min(100,minutesFor(day)/(24*60)*100)}%`}} /></i><strong>{formatDuration(minutesFor(day))}</strong></div>)}<p><strong>{formatDuration(weeklyMinutes)}</strong><span>{openDays} de 7 días abiertos</span></p></aside>
           </div>
-          {dirty && <div className="unsaved-bar"><strong>Cambios sin guardar</strong><div><button type="button" className="secondary-button" onClick={() => setDays(savedDays)}>Cancelar</button><button type="submit" disabled={busy || invalid}>{busy ? 'Guardando…' : 'Guardar horario'}</button></div></div>}
+          {/* Sin horario guardado, la semana sugerida se puede publicar tal cual. */}
+          {(dirty || !published) && <div className="unsaved-bar"><strong>{dirty ? 'Cambios sin guardar' : 'Horario sin publicar'}</strong><div>{dirty && <button type="button" className="secondary-button" onClick={() => setDays(savedDays)}>Cancelar</button>}<button type="submit" disabled={busy || invalid}>{busy ? 'Guardando…' : 'Guardar horario'}</button></div></div>}
         </form>
       ) : published && (
         <ul className="opening-hours-readonly">

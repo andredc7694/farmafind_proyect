@@ -3,7 +3,7 @@ import React from 'react';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { PharmacyPanel } from '../../src/pharmacies/PharmacyPanel.jsx';
 import { PharmacyReservations, formatRemaining } from '../../src/reservations/PharmacyReservations.jsx';
 import { StaffAdmin } from '../../src/identity/StaffAdmin.jsx';
@@ -97,6 +97,36 @@ describe('Spec 037 · Fase 6a: horario de hoy', () => {
     cleanup();
     render(<OpeningHoursEditor pharmacyId="a" canWrite client={hours([])} now={saturday} />);
     expect(await screen.findByText('La semana de abajo es una sugerencia sin publicar.')).toBeTruthy();
+  });
+});
+
+describe('Spec 037 · Fase 6a: publicar el horario', () => {
+  const week = Array.from({ length: 7 }, (_, index) => ({ dia: index + 1, cerrado: index === 6,
+    abre: index === 6 ? null : '08:00', cierra: index === 6 ? null : '21:00' }));
+  const save = () => screen.queryByRole('button', { name: 'Guardar horario' });
+
+  it('sin horario guardado publica la semana sugerida con un clic; quien solo lee no ve el botón', async () => {
+    const client = { read: vi.fn().mockResolvedValue({ version: 0, dias: [] }),
+      save: vi.fn().mockResolvedValue({ version: 1, dias: week }) };
+    render(<OpeningHoursEditor pharmacyId="a" canWrite client={client} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Guardar horario' }));
+    expect(screen.queryByRole('button', { name: 'Cancelar' })).toBeNull();
+    await waitFor(() => expect(client.save).toHaveBeenCalledWith('a', { version: 0, dias: week }));
+    await screen.findByText(/Horario guardado/);
+    expect(save()).toBeNull();
+    cleanup();
+    render(<OpeningHoursEditor pharmacyId="a" client={client} />);
+    await screen.findByText('Todavía no guardaste un horario.');
+    expect(save()).toBeNull();
+  });
+
+  it('con horario guardado el botón aparece solo al modificar algo', async () => {
+    render(<OpeningHoursEditor pharmacyId="a" canWrite client={{ read: vi.fn().mockResolvedValue({ version: 1, dias: week }) }} />);
+    await screen.findByText('Vista semanal');
+    expect(save()).toBeNull();
+    fireEvent.change(screen.getAllByLabelText('Abre')[0], { target: { value: '09:00' } });
+    expect(save()).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toBeTruthy();
   });
 });
 
