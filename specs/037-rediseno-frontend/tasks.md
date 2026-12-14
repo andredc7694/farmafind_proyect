@@ -181,6 +181,6 @@
 
 Resultado en `evidence.md`, sección 20. `T046` sigue pendiente: falta una corrida única en verde y `keyboard-037` no existe.
 
-- [ ] Verificar en un equipo sin carga: `f081` caso 8 y `f021` casos «ambigüedad» y «archivo que no se abre».
+- [x] Verificar en un equipo sin carga: `f081` caso 8 y `f021` casos «ambigüedad» y «archivo que no se abre» (3/3, `evidence.md` 20).
 - [ ] Backend: unificar el motivo de los movimientos de la importación directa para que el historial muestre los cambios.
 - [ ] Decidir si la importación directa debe permitir guardar perfiles de columnas.

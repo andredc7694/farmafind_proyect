@@ -340,7 +340,7 @@ Los ajustes de puertos son opcionales: sin variables `E2E_*` todo usa los valore
 
 ### Resultado
 
-**No hubo una corrida única con todo en verde.** «Pasa» = pasó con el código actual en alguna de las 8 corridas.
+**No hubo una corrida única con todo en verde.** «Pasa» = pasó con el código actual en alguna de las corridas.
 
 | Suite | Pasan | Observación |
 |---|---|---|
@@ -352,8 +352,8 @@ Los ajustes de puertos son opcionales: sin variables `E2E_*` todo usa los valore
 | fractional-sale | 1/1 | |
 | inventory-layout-037 | 1/1 | |
 | integrated-flow | 4/4 | La fase con Redis detenido no se corrió. |
-| f081-experience | 7/8 | El caso 8 (punto en el mapa) no se ha podido verificar tras su último ajuste. |
-| f021-import | 4/6 | «Ambigüedad» y «archivo que no se abre» sin verificar. Aparte, 2 fallos conocidos. |
+| f081-experience | 8/8 | El caso 8 se verificó aparte. |
+| f021-import | 6/6 | «Ambigüedad» y «archivo que no se abre» se verificaron aparte. Además, 2 fallos conocidos. |
 
 ### (c) Entorno
 
@@ -379,6 +379,8 @@ Fallos intermitentes por lentitud del equipo, por lo que se dejaron de repetir l
 
 Ambos quedan como casos `test.fail` en `f021-import`: se ejecutan y avisarán cuando se corrijan.
 
+Comparación con producción (`71c9768`), leyendo el código: los dos ocurren igual allí. El motivo de los movimientos y la consulta del historial son los mismos, y el botón «Guardar perfil» ya estaba solo en la rama no directa, inalcanzable para quien puede importar. En cambio, el fallo 1 (`/reservations`) **no** está en producción (`b842937` es posterior): desplegar `main` sin este PR lo introduciría.
+
 ### (a) Pruebas o datos desactualizados
 
 - Inicio de sesión: `/identity` lleva a `/mi-perfil`; «Personal», invitaciones y farmacia viven en el panel o en el perfil.
@@ -389,6 +391,10 @@ Ambos quedan como casos `test.fail` en `f021-import`: se ejecutan y avisarán cu
 - La vista directa muestra un motivo por fila: «precio y stock vacíos» se comprueba con dos filas.
 - Datos de prueba: reserva de suspensión sin `unidades_base`; el arnés F04.1 no configura la búsqueda, por lo que `f041` usa
   el fixture F08.1; permisos de perfil y datos de revisor añadidos.
+
+### Casos pendientes, corridos después
+
+Con el equipo sin otras tareas pesadas y en el mismo entorno desechable (borrado al terminar): `f081` caso 8, **1/1**; `f021` «ambigüedad» y «archivo que no se abre», **2/2**.
 
 ### Verificación sin navegador
 
