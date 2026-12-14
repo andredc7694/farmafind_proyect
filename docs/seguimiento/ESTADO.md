@@ -1,10 +1,11 @@
 # Estado del proyecto FarmaFind
 
-## Spec 037 · Fase 6a, limpieza final, en revisión · 2026-12-13
+## Spec 037 · Fase 6a completada · 2026-12-13
 
 - Rama `chore/037-fase6a-limpieza`: tres vistas sin ruta con sus pruebas y 48 reglas CSS sin uso. CSS compilado de 143.926 a 139.049 bytes.
 - Verificación real en `evidence.md`, sección 19: `check`, `build` y `test:coverage` (180 archivos, 1085 correctas y 1 omitida). Sin revisión visual ni E2E.
-- Por decidir: `scripts/f025/browser-public.mjs`, `assistant-client.js` y `style.css`.
+- `style.css` borrado. Andre aprobó visualmente el PR #75 (commit `154eba8`); el borrado posterior se verificó con pruebas y build.
+- Fase 6a completada (PR #70, #73, #74 y #75). Quedan para la Fase 6b: `browser-public.mjs`, `assistant-client.js`, los verificadores antiguos y la prueba intermitente de `f081/panel.test.jsx`. `T048` sigue pendiente.
 
 ## Spec 037 · Fase 6a, áreas Administración y Cuenta, aprobadas · 2026-12-13
 
@@ -25,6 +26,7 @@
 - Bundle JS principal supera 500 kB; revisar en la Fase 6b (división de código).
 - Catálogo: reemplazar el campo de identificador interno (UUID) de 'Ya existe' por un buscador de productos. Requiere su propio diseño.
 - E2E y verificadores antiguos que aún abren `/assistant` o `/assistant/conversation`, redirigidas desde el PR #68: `frontend/tests/assistant/f061.spec.js`, `scripts/integration/browser-local.mjs`, `scripts/demo/smoke.mjs`, `scripts/f08/run-f061-regression-linux.mjs`, `scripts/f061/run-browser-linux.mjs` y `scripts/f025/browser-public.mjs`. Revisar en la Fase 6b.
+- `frontend/src/assistant/assistant-client.js` sin uso y prueba intermitente en `f081/panel.test.jsx` («el trabajador ve solo sus tareas»). Fase 6b.
 
 ## Observación de cuenta en carga · 2026-12-13
 

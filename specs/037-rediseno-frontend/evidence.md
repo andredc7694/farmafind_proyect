@@ -323,3 +323,9 @@ Rama `chore/037-fase6a-limpieza`. Sin cambios de API, backend, datos ni permisos
 ### Worktrees retirados
 
 `git worktree remove` sin `--force` en los de `037-fase6a-publico`, `037-aprobaciones`, `037-fase6a-panel` y `037-fase6a-admin-cuenta` (limpios y ya fusionados). Quedaron uniones internas de `npm` colgando en tres carpetas; se quitaron las uniones y las carpetas vacías. Ramas remotas y copia de revisión sin tocar.
+
+### 19.1 Borrado de `style.css` (2026-12-13)
+
+- `rg` sin coincidencias fuera de documentos; `index.html` carga `main.jsx`, que importa `design/index.css`.
+- `check` y `build` correctos (CSS compilado sin cambio: 139.049 bytes).
+- `test:coverage`: primera corrida con 1 fallo en `f081/panel.test.jsx` (la prueba comprueba la llamada sin esperarla; sola pasa 7/7); segunda corrida: **180 archivos, 1085 correctas y 1 omitida**.

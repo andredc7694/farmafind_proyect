@@ -101,3 +101,9 @@ Ninguna de las dos aprobaciones es la aceptación humana final de la Spec 037 (`
 - Andre aprobó visualmente el PR #74 tras revisarlo en el navegador, en el commit `8471144` (Administración y Cuenta), y autorizó su integración mediante merge commit.
 - La corrección posterior de la última invitación (commit `4f0d7b6`) no la vio: quedó verificada solo con pruebas automáticas.
 - No es la aceptación humana final de la Spec 037 (`T048`), que sigue pendiente.
+
+## Aprobación visual de la Fase 6a · Limpieza final (PR #75) · 2026-12-13
+
+- Andre aprobó visualmente el PR #75 tras revisarlo en el navegador, en el commit `154eba8` (Inicio, Búsqueda, Mi perfil, panel y administración, en claro y oscuro), y autorizó su integración mediante merge commit.
+- El borrado posterior de `style.css` se verificó con pruebas y build, sin revisión visual.
+- Con esto queda completada la Fase 6a. No es la aceptación humana final de la Spec 037 (`T048`), que sigue pendiente.

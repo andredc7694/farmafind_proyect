@@ -164,9 +164,15 @@
 
 - [x] T059 Borrar `frontend/src/assistant/AssistantView.jsx` y `ConversationView.jsx` con sus pruebas (decisión de Andre, 2026-12-13). Condición previa: confirmar con `rg` que nadie los importa fuera de sus pruebas y que la redirección de `/assistant` a `/search` (PR #68) sigue en verde en `frontend/tests/app/assistant-redirect.test.jsx`. También `frontend/src/pharmacies/PharmacyDashboard.jsx` (decisión de Andre, PR #73), confirmando antes con `rg` que nadie lo importa.
 - [x] Estilos sin uso: 48 reglas y 61 selectores retirados de `screens.css` y `components.css`.
-- [ ] `scripts/f025/browser-public.mjs`: **no borrado**, lo usa `scripts/f025/run-browser-container.mjs`. Decisión de Andre pendiente.
-- [ ] Revisión visual de Andre del PR de limpieza. No autoaprobar.
+- [x] `frontend/src/style.css` borrado (decisión de Andre, 2026-12-13): `rg` no encontró quién lo importara; `check`, `build` y suite correctos.
+- [x] Revisión visual de Andre: aprobada el 2026-12-13 en el navegador (commit `154eba8`, PR #75).
+
+**Fase 6a completada** el 2026-12-13 (PR #70, #73, #74 y #75). `T046`–`T048` siguen pendientes.
 
 ## Fase 6b · Pendientes
 
+- [ ] `scripts/f025/browser-public.mjs` (lo usa `run-browser-container.mjs`): revisar junto con los verificadores antiguos.
+- [ ] `frontend/src/assistant/assistant-client.js` quedó sin uso: borrarlo con su prueba y ajustar el grupo `ui` de `scripts/f06/check.mjs`, que quedaría vacío. Confirmar antes con `rg`.
+- [ ] Verificadores y E2E antiguos que abren `/assistant` o `/assistant/conversation` (redirigidas desde el PR #68): `f061.spec.js`, `browser-local.mjs`, `demo/smoke.mjs`, `run-f061-regression-linux.mjs`, `f061/run-browser-linux.mjs` y `f025/browser-public.mjs`.
+- [ ] Estabilizar la prueba «el trabajador ve solo sus tareas» de `f081/panel.test.jsx`: a veces comprueba la llamada antes de que ocurra.
 - [ ] T060 Mostrar los estados en texto normal («Pendiente», «Confirmada», «Revocada») en vez de los códigos en mayúsculas de la cola de reservas y de Personal. Requiere actualizar las pruebas E2E. Incluye también «Mis reservas» del comprador, que muestra `PENDIENTE`, `CONFIRMADA`, etc. (lo comprueban `f04.spec.js`, `f08/reservations-integration.spec.js` y `f08/reservations.test.jsx`).
