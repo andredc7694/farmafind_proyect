@@ -90,3 +90,8 @@
 - Andre aprobó visualmente el PR #70 tras revisarlo en la copia local de revisión, en el commit `e84d835`, y autorizó su integración mediante merge commit (`4a4ea1c`).
 
 Ninguna de las dos aprobaciones es la aceptación humana final de la Spec 037 (`T048`), que sigue pendiente, ni cubre las demás áreas de la Fase 6a.
+
+## Aprobación visual de la Fase 6a · área Panel de farmacia (PR #73) · 2026-12-13
+
+- Andre aprobó visualmente el PR #73 tras revisarlo en la copia local de revisión, en el commit `8046974`, y autorizó su integración mediante merge commit.
+- No es la aceptación humana final de la Spec 037 (`T048`), que sigue pendiente, ni cubre las demás áreas de la Fase 6a.

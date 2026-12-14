@@ -150,8 +150,8 @@
 - [x] Interruptores de permisos, textos ilegibles al pasar el cursor, chips ámbar, botón nativo del selector de archivo y letra mínima de 14 px.
 - [x] Tamaños: menú lateral bajo 1024 px, burbuja FarmaIA, estados sin menú y columnas apiladas con FarmaIA abierta.
 - [x] Gráficos: ejes y leyenda a 14 px, total del anillo centrado y alto reservado al cargar.
-- [x] Textos: tiempo restante en «X h Y min», motivos sin códigos internos, horario del lunes real.
-- [ ] Revisión visual de Andre (375, 768, 1024–1279 y 1280 px; claro, oscuro y «Según el dispositivo»). No autoaprobar.
+- [x] Textos: tiempo restante en «X h Y min», motivos sin códigos internos, horario de hoy según Lima.
+- [x] Revisión visual de Andre: aprobada el 2026-12-13 en la copia local (commit `8046974`, PR #73).
 
 ## Limpieza final (no en el PR #70)
 
