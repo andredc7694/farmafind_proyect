@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { MailPlus } from 'lucide-react';
 import { createStaffClient } from './staff-client.js';
-import { ConfirmDialog } from '../design/Primitives.jsx';
+import { ConfirmDialog, EmptyState } from '../design/Primitives.jsx';
 import { StatusBadge } from '../design/StatusBadge.jsx';
 
 const client = createStaffClient();
@@ -11,11 +11,12 @@ const noop = () => {};
  * Invitaciones recibidas: la vinculación solo ocurre si la persona acepta (F011-FR-004).
  * Spec 037 (Fase 3 · T022): tarjeta limpia con confirmación destructiva en rojo al rechazar.
  */
-export function MyInvitations({ api = client, onAccepted = noop, initialInvitations, onInvitationsChange = noop }) {
+export function MyInvitations({ api = client, onAccepted = noop, initialInvitations, onInvitationsChange = noop, showEmpty = false }) {
   const [invitations, setInvitations] = useState(() => Array.isArray(initialInvitations) ? initialInvitations : []);
   const [busyId, setBusyId] = useState(null);
   const [declineTarget, setDeclineTarget] = useState(null);
   const [message, setMessage] = useState(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     if (Array.isArray(initialInvitations)) {
@@ -37,19 +38,20 @@ export function MyInvitations({ api = client, onAccepted = noop, initialInvitati
   }
 
   async function respond(id, action) {
-    setBusyId(id); setMessage(null);
+    setBusyId(id); setMessage(null); setFailed(false);
     try {
       await (action === 'accept' ? api.accept(id) : api.decline(id));
       replaceInvitations(await api.listMine());
       if (action === 'accept') { setMessage('Ya formas parte de la farmacia.'); onAccepted(); }
       else setMessage('Invitación rechazada.');
     } catch {
+      setFailed(true);
       setMessage('No se pudo completar la acción. La invitación pudo haber vencido o cambiado.');
       try { replaceInvitations(await api.listMine()); } catch { replaceInvitations([]); }
     } finally { setBusyId(null); }
   }
 
-  if (invitations.length === 0 && !message) return null;
+  if (invitations.length === 0 && !message && !showEmpty) return null;
 
   return (
     <section className="card" aria-labelledby="my-invitations-title">
@@ -57,7 +59,12 @@ export function MyInvitations({ api = client, onAccepted = noop, initialInvitati
         <MailPlus size={20} strokeWidth={2} aria-hidden="true" />
         <h2 id="my-invitations-title">Mis invitaciones</h2>
       </div>
-      {message && <p className="notice-ok" role="status">{message}</p>}
+      {message && <p className={failed ? 'notice-error' : 'notice-ok'} role={failed ? 'alert' : 'status'}>{message}</p>}
+      {invitations.length === 0 && showEmpty && (
+        <EmptyState title="No tienes invitaciones pendientes.">
+          Cuando una farmacia te invite, la invitación aparecerá aquí.
+        </EmptyState>
+      )}
       {invitations.length > 0 && (
         <ul className="application-list">
           {invitations.map(item => (

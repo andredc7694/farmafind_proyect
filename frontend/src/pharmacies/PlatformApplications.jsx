@@ -1,6 +1,8 @@
 import React,{useEffect,useRef,useState} from 'react';
 import { ConfirmDialog } from '../design/Primitives.jsx';
 import { ResponsiveTable } from '../design/ResponsiveTable.jsx';
+import { StatusBadge } from '../design/StatusBadge.jsx';
+import { SkeletonCard } from '../design/Skeleton.jsx';
 import { LazyChartCanvas } from '../design/charts/LazyChartCanvas.jsx';
 import {createPharmacyApplicationClient} from './application-client.js';
 
@@ -32,9 +34,12 @@ const actionsByState={
   EN_REVISION:['APROBAR','OBSERVAR','RECHAZAR'],
 };
 
+const badgeTones={pending:'warning',observed:'warning',review:'info',approved:'success',rejected:'danger',neutral:'neutral'};
+const documentTypes={'application/pdf':'PDF','image/jpeg':'Imagen JPG','image/png':'Imagen PNG'};
+
 export function StateBadge({estado}){
   const info=stateInfo[estado]??{label:estado,tone:'neutral'};
-  return <span className={`state-badge state-${info.tone}`}>{info.label}</span>;
+  return <StatusBadge tone={badgeTones[info.tone]}>{info.label}</StatusBadge>;
 }
 
 const sizeText=bytes=>bytes>=1048576?`${(bytes/1048576).toFixed(1)} MB`:`${Math.max(1,Math.round(bytes/1024))} KB`;
@@ -73,6 +78,7 @@ export function PlatformApplications(){
       <p>Revisa los datos que envió cada dueño y decide.</p></header>
     {message&&<p className={message.kind==='ok'?'notice-ok':'notice-error'} role={message.kind==='ok'?'status':'alert'}>{message.text}</p>}
     {listStatus==='ready'&&<LazyChartCanvas type="doughnut" title="Solicitudes por estado" subtitle={filter?'Solicitudes del filtro seleccionado':'Solicitudes visibles'} labels={legendOrder.map(estado=>stateInfo[estado].label)} datasets={[{label:'Solicitudes',data:legendOrder.map(estado=>items.filter(item=>item.estado===estado).length),colors:['amber','cyan','amber','jade','danger','neutral']}]} />}
+    {listStatus==='loading'&&<div className="chart-placeholder" aria-hidden="true"><SkeletonCard lines={2}/></div>}
     <section className="state-legend" aria-labelledby="legend-title">
       <h2 id="legend-title">¿Qué significa cada estado?</h2>
       <dl>{legendOrder.map(estado=><div key={estado}><dt><StateBadge estado={estado}/></dt><dd>{stateInfo[estado].text}</dd></div>)}</dl>
@@ -88,11 +94,11 @@ export function PlatformApplications(){
         {listStatus==='ready'&&!items.length&&<p>No hay solicitudes visibles{filter?' con este estado':''}.</p>}
         {listStatus==='denied'&&<p role="status">Tu cuenta no tiene permiso para revisar solicitudes.</p>}
         {listStatus==='error'&&<p role="status">No se pudo cargar la lista. Comprueba la conexión.</p>}
-        <ResponsiveTable className="applications-table" caption="Solicitudes de farmacias" rows={items} columns={[
+        {items.length>0&&<ResponsiveTable className="applications-table" caption="Solicitudes de farmacias" rows={items} columns={[
           {key:'nombreComercial',label:'Farmacia'},
           {key:'estado',label:'Estado',render:item=><StateBadge estado={item.estado}/>},
           {key:'action',label:'Detalle',render:item=><button type="button" className="secondary-button" aria-label={`Ver detalle de ${item.nombreComercial}`} aria-current={detail?.id===item.id?'true':undefined} disabled={detailStatus==='loading'} onClick={()=>void openDetail(item.id)}>Ver detalle</button>},
-        ]}/>
+        ]}/>}
 
       </section>
       {detailStatus==='loading'&&<p className="card review-detail" role="status">Cargando solicitud…</p>}
@@ -112,7 +118,7 @@ export function PlatformApplications(){
           <div><dt>Departamento</dt><dd>{detail.departamento||'—'}</dd></div>
         </dl>
         <h3>Documentos adjuntos</h3>
-        {detail.documentos?.length?<ul>{detail.documentos.map(doc=><li key={doc.id}>{doc.tipo} · {sizeText(doc.tamano)}</li>)}</ul>
+        {detail.documentos?.length?<ul>{detail.documentos.map(doc=><li key={doc.id}>{documentTypes[doc.tipo]??'Documento'} · {sizeText(doc.tamano)}</li>)}</ul>
           :<p className="card-hint">Sin documentos adjuntos.</p>}
         {allowed?<form className="decision-form" onSubmit={event=>event.preventDefault()}>
           <h3>Tu decisión</h3>
@@ -121,7 +127,7 @@ export function PlatformApplications(){
             onChange={event=>setReason(event.target.value)}/>
           <p id="review-reason-hint" className="card-hint">{reasonOk?'Listo: elige una acción.':'Escribe el motivo para activar los botones.'}</p>
           <div className="decision-actions">{allowed.map(accion=><div key={accion} className="decision-action">
-            <button type="button" className={`action-${actionInfo[accion].tone}`} aria-describedby={`help-${accion}`}
+            <button type="button" className={actionInfo[accion].tone==='secondary'?'secondary-button':`action-${actionInfo[accion].tone}`} aria-describedby={`help-${accion}`}
               disabled={busy||!reasonOk}
               onClick={()=>accion==='RECHAZAR'?setConfirmReject(true):void action(()=>client.decide(detail.id,accion,detail.version,reason))}>{actionInfo[accion].label}</button>
             <span id={`help-${accion}`} className="card-hint">{actionInfo[accion].text}</span>

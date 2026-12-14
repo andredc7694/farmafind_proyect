@@ -95,3 +95,9 @@ Ninguna de las dos aprobaciones es la aceptación humana final de la Spec 037 (`
 
 - Andre aprobó visualmente el PR #73 tras revisarlo en la copia local de revisión, en el commit `8046974`, y autorizó su integración mediante merge commit.
 - No es la aceptación humana final de la Spec 037 (`T048`), que sigue pendiente, ni cubre las demás áreas de la Fase 6a.
+
+## Aprobación visual de la Fase 6a · áreas Administración y Cuenta (PR #74) · 2026-12-13
+
+- Andre aprobó visualmente el PR #74 tras revisarlo en el navegador, en el commit `8471144` (Administración y Cuenta), y autorizó su integración mediante merge commit.
+- La corrección posterior de la última invitación (commit `4f0d7b6`) no la vio: quedó verificada solo con pruebas automáticas.
+- No es la aceptación humana final de la Spec 037 (`T048`), que sigue pendiente.

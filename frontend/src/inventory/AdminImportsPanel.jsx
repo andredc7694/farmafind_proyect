@@ -3,6 +3,7 @@ import { dateTime, productName } from './format.jsx';
 import { ConfirmDialog } from '../design/Primitives.jsx';
 import { ResponsiveTable } from '../design/ResponsiveTable.jsx';
 import { StatusBadge } from '../design/StatusBadge.jsx';
+import { SkeletonCard } from '../design/Skeleton.jsx';
 import { LazyChartCanvas } from '../design/charts/LazyChartCanvas.jsx';
 import { mapAdminImportsActivity } from '../design/charts/chart-mappers.js';
 
@@ -95,7 +96,7 @@ export function AdminImportsPanel({ client }) {
       subtitle="Hasta 8 importaciones más recientes de esta página" labels={activityLabels} datasets={activity.datasets}
       height={Math.max(220, activityLabels.length * 36 + 70)} emptyText="Sin actividad para graficar." />}
 
-    {!data ? <p role="status">Cargando importaciones…</p> : items.length === 0 ? (
+    {!data ? <><SkeletonCard lines={4} /><p role="status" className="visually-hidden">Cargando importaciones…</p></> : items.length === 0 ? (
       <p role="status">No hay importaciones confirmadas registradas.</p>
     ) : (
       <div className={`review-layout${detail ? ' has-detail' : ''}`}>

@@ -271,3 +271,29 @@ Rama `feat/037-fase6a-panel`. Solo frontend. Auditoría por lectura de código y
 - Verificación: `npm run check` y `npm run build` (variables del CI) correctos; `npm run test:coverage` **183 archivos, 1096 correctas y 1 omitida**.
 - Horario sin guardar: «Guardar horario» visible desde el inicio para quien puede editar (decisión de Andre); con horario guardado no cambia.
 - Verificación: `check` y `build` correctos; `test:coverage` **183 archivos, 1098 correctas y 1 omitida**.
+
+## 18. Fase 6a · Áreas Administración y Cuenta (2026-12-13)
+
+Rama `feat/037-fase6a-admin-cuenta`. Solo frontend. Auditoría por lectura de código y pruebas; **sin revisión visual ni E2E**. `AppShell.jsx`, `navigation.js`, `IdentityApp.jsx`, `AuthView.jsx`, `AccountMenu.jsx` y `ChartCanvas.jsx` no se tocaron.
+
+### Corregido
+
+- Al pasar el cursor, el menú de Mi perfil y los filtros de «Revisar ubicaciones» tomaban fondo degradado con texto oscuro.
+- Solicitudes: «Pedir corrección» se veía igual que «Aprobar»; el tipo de documento salía como `application/pdf`; tabla vacía bajo el mensaje de lista vacía; el gráfico desaparecía al filtrar.
+- Farmacias y ubicaciones: la pantalla se vaciaba al refrescar tras una acción; fechas con segundos.
+- Catálogo: aprobar y vincular en lote no pedían confirmación; la muestra quedaba abierta al cambiar la selección; «Vincular a sugeridos» podía ofrecerse sin ver toda la selección.
+- Cuenta: confirmación de «cerrar las demás sesiones» con texto en singular; «vence el» en reservas canceladas o entregadas; fallo de invitación mostrado en verde.
+- Sesiones entre 1100 y 1279 px con FarmaIA abierta: tarjetas en lugar de tabla (calculado sobre el CSS).
+- «Guardar datos» y «Guardar avisos» bajo 1024 px: la regla existente ya los deja sobre la franja de FarmaIA; sin cambios.
+
+### Resultados reales (Windows local, worktree fuera del repositorio)
+
+- `npm run check`: correcto.
+- `npm run build` con las variables del CI: correcto (aviso de chunk principal >500 kB).
+- `npm run test:coverage`: primera corrida con 2 fallos (comprobaciones del comportamiento anterior en `f011-invitations` y `platform-applications`, actualizadas sin quitar aserciones). Segunda corrida: **184 archivos, 1103 correctas y 1 omitida**.
+
+### 18.1 Decisiones de Andre sobre el PR #74 (2026-12-13)
+
+- «Ya existe» con identificador (UUID): se queda; la mejora (buscador de productos) queda en los pendientes técnicos de `ESTADO.md`.
+- Última invitación: la sección sigue abierta, muestra el resultado y un estado vacío; la entrada del menú se va al salir. Prueba añadida en `f011-profile.test.jsx`.
+- Verificación real: `check` y `build` correctos; `test:coverage` **184 archivos, 1104 correctas y 1 omitida**. Sin revisión visual de este último cambio.

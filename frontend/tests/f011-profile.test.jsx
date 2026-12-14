@@ -190,4 +190,24 @@ describe('F01.1 US5: pantalla «Mi perfil»', () => {
     expect(await screen.findByText('Farmacia Alfa')).toBeTruthy();
     expect(invitationApi.listMine).not.toHaveBeenCalled();
   });
+
+  it('al responder la última invitación se queda en la sección, muestra el resultado y la entrada se va al salir', async () => {
+    const pending = [{ id: 'invite-1', pharmacyName: 'Farmacia Alfa', expiresAt: '2026-12-31T00:00:00.000Z' }];
+    const invitationApi = { listMine: vi.fn().mockResolvedValue([]), accept: vi.fn().mockResolvedValue(null), decline: vi.fn() };
+    function Host() {
+      const [invitations, setInvitations] = React.useState(pending);
+      return <Profile api={api} memberships={[]} invitations={invitations}
+        invitationApi={invitationApi} onInvitationsChange={setInvitations} />;
+    }
+    const api = makeApi();
+    render(<Host />);
+    fireEvent.click(await screen.findByRole('button', { name: /Mis invitaciones/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Aceptar' }));
+    expect(await screen.findByText('Ya formas parte de la farmacia.')).toBeTruthy();
+    expect(document.getElementById('profile-invitations').hidden).toBe(false);
+    expect(screen.getByText('No tienes invitaciones pendientes.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Mis invitaciones/ }).getAttribute('aria-current')).toBe('page');
+    fireEvent.click(screen.getByRole('button', { name: /Datos personales/ }));
+    expect(screen.queryByRole('button', { name: /Mis invitaciones/ })).toBeNull();
+  });
 });

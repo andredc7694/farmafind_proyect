@@ -132,6 +132,8 @@ describe('F02.2 · pantallas de propuestas, revisión por lotes, segundo factor 
     fireEvent.click(screen.getByRole('button', { name: /^Correcta$/i }));
     await waitFor(() => expect(approveBatch.disabled).toBe(false));
     fireEvent.click(approveBatch);
+    expect(screen.getByRole('dialog').textContent).toContain('Se aprobarán 1 propuestas');
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, aprobar' }));
     await waitFor(() => expect(screen.getByText(/2 vinculadas solas en otras farmacias/i)).toBeTruthy());
   });
 

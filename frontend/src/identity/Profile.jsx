@@ -7,6 +7,7 @@ import { ConfirmDialog } from '../design/Primitives.jsx';
 import { ResponsiveTable } from '../design/ResponsiveTable.jsx';
 import { MyInvitations } from './MyInvitations.jsx';
 import { hasPharmacyAccount } from '../app/navigation.js';
+import { dateTime } from '../inventory/format.jsx';
 
 const defaultClient = createProfileClient();
 const minimum = 12;
@@ -209,12 +210,13 @@ export function Profile({
     : identityName.slice(0, 1).toLocaleUpperCase('es-PE');
   const lastAccess = sessions.find(item => item.current)?.lastUsedAt;
   const hasPharmacy = hasPharmacyAccount(memberships);
-  const activeSection = section === 'invitations' && invitations.length === 0 ? 'datos' : section;
+  // La sección sigue abierta al responder la última invitación; su entrada del menú se va al salir de ella.
+  const activeSection = section;
   const groups = [
     { title: 'Mi cuenta', items: profileSections.map(item => ({ ...item, count: item.id === 'sesiones' ? sessions.length : null })) },
     { title: 'Actividad', items: [
       ...(showReservations ? [{ id: 'reservations', label: 'Mis reservas', icon: CalendarDays, href: '/reservations' }] : []),
-      ...(invitations.length ? [{ id: 'invitations', label: 'Mis invitaciones', icon: MailPlus, count: invitations.length }] : []),
+      ...(invitations.length || activeSection === 'invitations' ? [{ id: 'invitations', label: 'Mis invitaciones', icon: MailPlus, count: invitations.length }] : []),
     ] },
     { title: 'Accesos', items: [
       ...(hasPharmacy ? [{ id: 'pharmacy', label: 'Panel de farmacia', icon: Store, href: '/farmacias/panel' }] : []),
@@ -227,10 +229,10 @@ export function Profile({
         {item.current ? 'Esta sesión' : 'Otra sesión'}
       </StatusBadge>
     ) },
-    { key: 'createdAt', label: 'Inicio', render: item => new Date(item.createdAt).toLocaleString('es-PE') },
+    { key: 'createdAt', label: 'Inicio', render: item => dateTime(item.createdAt) },
     { key: 'action', label: 'Acción', render: item => !item.current && (
       <button type="button" className="ff-btn ff-btn--danger" disabled={busy}
-        onClick={() => setClosing({ action: () => closeOne(item.id), title: 'Cerrar sesión' })}>Cerrar</button>
+        onClick={() => setClosing({ action: () => closeOne(item.id), title: 'Cerrar sesión', text: 'Confirma que quieres cerrar la sesión seleccionada.' })}>Cerrar</button>
     ) },
   ];
 
@@ -338,7 +340,7 @@ export function Profile({
               <dl className="profile-readonly-data" aria-label="Datos de la cuenta">
                 {mfaRequirement && <div><dt>Segundo factor</dt><dd>{mfaRequirement === 'ACTIVE' ? 'Activado' : 'No activado'}</dd></div>}
                 {profile.createdAt && <div><dt>Cuenta creada</dt><dd>{new Date(profile.createdAt).toLocaleDateString('es-PE')}</dd></div>}
-                {lastAccess && <div><dt>Último acceso</dt><dd>{new Date(lastAccess).toLocaleString('es-PE')}</dd></div>}
+                {lastAccess && <div><dt>Último acceso</dt><dd>{dateTime(lastAccess)}</dd></div>}
               </dl>
             )}
           </section>
@@ -468,7 +470,7 @@ export function Profile({
             <ResponsiveTable columns={sessionColumns} rows={sessions} />
             <div className="card-actions">
               {sessions.some(item => !item.current) && (
-                <button type="button" className="ff-btn ff-btn--danger" disabled={busy} onClick={() => setClosing({ action: closeOthers, title: 'Cerrar las demás sesiones' })}>
+                <button type="button" className="ff-btn ff-btn--danger" disabled={busy} onClick={() => setClosing({ action: closeOthers, title: 'Cerrar las demás sesiones', text: 'Se cerrarán todas tus demás sesiones. Esta seguirá abierta.' })}>
                   Cerrar las demás sesiones
                 </button>
               )}
@@ -518,6 +520,7 @@ export function Profile({
         </div>
         <div id="profile-invitations" role="region" aria-label="Mis invitaciones" hidden={activeSection !== 'invitations'}>
           <MyInvitations
+            showEmpty
             api={invitationApi}
             initialInvitations={invitations}
             onInvitationsChange={onInvitationsChange}
@@ -528,7 +531,7 @@ export function Profile({
       <ConfirmDialog
         open={Boolean(closing)}
         title={closing?.title}
-        description="Confirma que quieres cerrar la sesión seleccionada."
+        description={closing?.text}
         variant="danger"
         confirmLabel="Sí, cerrar"
         onCancel={() => setClosing(null)}

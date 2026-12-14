@@ -10,6 +10,7 @@ import { ConfirmDialog } from '../design/Primitives.jsx';
 import { ResponsiveTable } from '../design/ResponsiveTable.jsx';
 import { StatusBadge } from '../design/StatusBadge.jsx';
 import { Tabs } from '../design/Tabs.jsx';
+import { SkeletonCard } from '../design/Skeleton.jsx';
 import { LazyChartCanvas } from '../design/charts/LazyChartCanvas.jsx';
 import { mapCatalogProposalsByPharmacy } from '../design/charts/chart-mappers.js';
 
@@ -36,6 +37,7 @@ export function CatalogReview({ client = defaultClient }) {
   const [summary, setSummary] = useState(null);
   const [detailId, setDetailId] = useState(null);
   const [confirmReject, setConfirmReject] = useState(false);
+  const [batchConfirm, setBatchConfirm] = useState(null); // 'APROBAR' | 'VINCULAR'
 
   const loadList = useCallback(async (currentFilters = filters, currentPage = page) => {
     setError('');
@@ -89,14 +91,22 @@ export function CatalogReview({ client = defaultClient }) {
   const selectableAll = data?.seleccionablesIds ?? [];
   const totalPages = Math.max(1, data?.paginacion?.totalPaginas ?? 1);
 
-  const toggleOne = id => setSelected(prev => {
-    const next = new Set(prev);
-    if (next.has(id)) next.delete(id); else if (next.size < 1000) next.add(id);
-    return next;
-  });
-  const selectPage = () => setSelected(new Set(selectableOnPage));
-  const selectFiltered = () => setSelected(new Set(selectableAll.slice(0, 1000)));
-  const clearSelection = () => { setSelected(new Set()); setReview(null); };
+  // Una muestra o un rechazo por lote valen solo para la selección con la que se abrieron.
+  const dropBatchState = () => {
+    setReview(null);
+    setRejectMode(prev => (prev && !prev.single ? null : prev));
+  };
+  const toggleOne = id => {
+    dropBatchState();
+    setSelected(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else if (next.size < 1000) next.add(id);
+      return next;
+    });
+  };
+  const selectPage = () => { dropBatchState(); setSelected(new Set(selectableOnPage)); };
+  const selectFiltered = () => { dropBatchState(); setSelected(new Set(selectableAll.slice(0, 1000))); };
+  const clearSelection = () => { dropBatchState(); setSelected(new Set()); };
 
   const openDetail = id => {
     setDetailId(id);
@@ -112,7 +122,7 @@ export function CatalogReview({ client = defaultClient }) {
     setFilters(prev => ({ ...prev, [key]: value }));
     setPage(0);
     setSelected(new Set());
-    setReview(null);
+    dropBatchState();
     closeDetail();
   };
 
@@ -160,7 +170,9 @@ export function CatalogReview({ client = defaultClient }) {
   const sampleComplete = Boolean(review && review.muestra.length > 0 && review.muestra.every(m => m.resultado === 'CORRECTA'));
   const sampleHasError = Boolean(review && review.muestra.some(m => m.resultado === 'INCORRECTA'));
   const batchIds = [...selected];
-  const allHaveSuggestion = Boolean(review && batchIds.length > 0 && rows.filter(r => selected.has(r.id)).every(r => r.medicamentoSugeridoId));
+  // Cada seleccionada debe estar a la vista con sugerido: si alguna es de otra página, no se ofrece vincular.
+  const allHaveSuggestion = Boolean(review && batchIds.length > 0
+    && batchIds.every(id => rows.find(r => r.id === id)?.medicamentoSugeridoId));
 
   const detail = rows.find(r => r.id === detailId) ?? null;
   const byPharmacy = mapCatalogProposalsByPharmacy(counts.porFarmacia);
@@ -310,11 +322,11 @@ export function CatalogReview({ client = defaultClient }) {
       </li>)}</ul>
       <div className="action-row">
         <button type="button" disabled={busy || !sampleComplete}
-          onClick={() => void runDecision({ propuestaIds: batchIds, accion: 'APROBAR', revisionId: review.revisionId })}>
+          onClick={() => setBatchConfirm('APROBAR')}>
           Aprobar selección ({batchIds.length})
         </button>
         {allHaveSuggestion && <button type="button" className="secondary-button" disabled={busy || !sampleComplete}
-          onClick={() => void runDecision({ propuestaIds: batchIds, accion: 'VINCULAR', revisionId: review.revisionId })}>
+          onClick={() => setBatchConfirm('VINCULAR')}>
           Vincular a sugeridos ({batchIds.length})
         </button>}
         <button type="button" className="secondary-button" disabled={busy} onClick={() => setReview(null)}>Cancelar muestra</button>
@@ -323,7 +335,7 @@ export function CatalogReview({ client = defaultClient }) {
 
     {rejectMode && !rejectMode.single && <section className="surface-card" aria-labelledby="reject-title">{rejectForm}</section>}
 
-    {!data ? <p role="status">Cargando propuestas…</p> : rows.length === 0 ? <p role="status">No hay propuestas con los filtros actuales.</p> : <>
+    {!data ? <><SkeletonCard lines={4} /><p role="status" className="visually-hidden">Cargando propuestas…</p></> : rows.length === 0 ? <p role="status">No hay propuestas con los filtros actuales.</p> : <>
       <div className={`review-layout${detail ? ' has-detail' : ''}`}>
         <section className="review-list" aria-label="Lista de propuestas">
           <ResponsiveTable caption="Propuestas de productos nuevos" rows={rows} columns={columns} />
@@ -375,6 +387,18 @@ export function CatalogReview({ client = defaultClient }) {
       onConfirm={() => {
         setConfirmReject(false);
         if (rejectMode) void runDecision({ propuestaIds: rejectMode.ids, accion: 'RECHAZAR', motivo: rejectReason.trim() });
+      }} />
+    <ConfirmDialog open={Boolean(batchConfirm && review)} busy={busy}
+      title={batchConfirm === 'VINCULAR' ? 'Vincular selección' : 'Aprobar selección'}
+      description={batchConfirm === 'VINCULAR'
+        ? `Se vincularán ${batchIds.length} propuestas a sus productos sugeridos.`
+        : `Se aprobarán ${batchIds.length} propuestas y sus productos entrarán al catálogo.`}
+      confirmLabel={batchConfirm === 'VINCULAR' ? 'Sí, vincular' : 'Sí, aprobar'}
+      onCancel={() => setBatchConfirm(null)}
+      onConfirm={() => {
+        const accion = batchConfirm;
+        setBatchConfirm(null);
+        if (review) void runDecision({ propuestaIds: batchIds, accion, revisionId: review.revisionId });
       }} />
   </main>;
 }

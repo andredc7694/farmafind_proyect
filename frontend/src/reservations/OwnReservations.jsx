@@ -3,6 +3,7 @@ import { Clock } from 'lucide-react';
 import { describePreference } from './preference.js';
 import { formatReservationSummary } from '../shared/fractional-format.js';
 import { ConfirmDialog, EmptyState } from '../design/Primitives.jsx';
+import { dateTime } from '../inventory/format.jsx';
 import { StatusBadge } from '../design/StatusBadge.jsx';
 
 /**
@@ -34,12 +35,12 @@ export function OwnReservations({ items, onCancel, busy, showHeading = true }) {
                 </div>
                 <p className="reservation-qty">{levelSummary ?? `${item.quantity} unidad(es)`}</p>
                 {item.pickupPreference && <p className="field-hint">{describePreference(item.pickupPreference)}</p>}
-                {item.pickupExpiresAt && (
+                {item.pickupExpiresAt && ['PENDIENTE', 'CONFIRMADA', 'EXPIRADA'].includes(item.state) && (
                   <p className="reservation-expiry">
                     <Clock size={14} strokeWidth={2} aria-hidden="true" />
                     <span>
-                      Esta reserva vence el{' '}
-                      <time dateTime={item.pickupExpiresAt}>{new Date(item.pickupExpiresAt).toLocaleString('es-PE')}</time>
+                      {item.state === 'EXPIRADA' ? 'Esta reserva venció el' : 'Esta reserva vence el'}{' '}
+                      <time dateTime={item.pickupExpiresAt}>{dateTime(item.pickupExpiresAt)}</time>
                     </span>
                   </p>
                 )}

@@ -153,10 +153,17 @@
 - [x] Textos: tiempo restante en «X h Y min», motivos sin códigos internos, horario de hoy según Lima.
 - [x] Revisión visual de Andre: aprobada el 2026-12-13 en la copia local (commit `8046974`, PR #73).
 
+## Fase 6a · Pulido de las áreas Administración y Cuenta · 2026-12-13
+
+- [x] Administración: hover legible en los filtros de ubicaciones, chips con `StatusBadge`, tipo de documento legible, fechas sin segundos y recargas sin vaciar la pantalla.
+- [x] Catálogo: aprobar y vincular en lote piden confirmación; cambiar la selección descarta la muestra y el rechazo por lote abiertos.
+- [x] Cuenta: hover legible en el menú de Mi perfil, sesiones como tarjetas entre 1100 y 1279 px con FarmaIA abierta, vencimiento solo en reservas abiertas o expiradas y fallos de invitación anunciados como error.
+- [x] Revisión visual de Andre: aprobada el 2026-12-13 en el navegador (commit `8471144`, PR #74). La corrección posterior de la última invitación quedó verificada solo con pruebas.
+
 ## Limpieza final (no en el PR #70)
 
 - [ ] T059 Borrar `frontend/src/assistant/AssistantView.jsx` y `ConversationView.jsx` con sus pruebas (decisión de Andre, 2026-12-13). Condición previa: confirmar con `rg` que nadie los importa fuera de sus pruebas y que la redirección de `/assistant` a `/search` (PR #68) sigue en verde en `frontend/tests/app/assistant-redirect.test.jsx`. También `frontend/src/pharmacies/PharmacyDashboard.jsx` (decisión de Andre, PR #73), confirmando antes con `rg` que nadie lo importa.
 
 ## Fase 6b · Pendientes
 
-- [ ] T060 Mostrar los estados en texto normal («Pendiente», «Confirmada», «Revocada») en vez de los códigos en mayúsculas de la cola de reservas y de Personal. Requiere actualizar las pruebas E2E.
+- [ ] T060 Mostrar los estados en texto normal («Pendiente», «Confirmada», «Revocada») en vez de los códigos en mayúsculas de la cola de reservas y de Personal. Requiere actualizar las pruebas E2E. Incluye también «Mis reservas» del comprador, que muestra `PENDIENTE`, `CONFIRMADA`, etc. (lo comprueban `f04.spec.js`, `f08/reservations-integration.spec.js` y `f08/reservations.test.jsx`).
