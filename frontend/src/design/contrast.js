@@ -40,6 +40,8 @@ export const requiredPairs = [
   ['amber-ink', 'amber-tint', 4.5], ['amber-ink', 'surface', 4.5],
   ['danger', 'surface', 4.5], ['danger', 'canvas', 4.5], ['danger', 'danger-tint', 4.5], ['on-danger', 'danger', 4.5],
   ['neutral-ink', 'neutral-bg', 4.5],
+  // Acento de FarmaIA
+  ['farmaia-accent', 'surface-elevated', 4.5], ['farmaia-accent', 'farmaia-accent-tint', 4.5],
   // Compatibilidad y controles
   ['petrol', 'surface', 4.5], ['emerald', 'surface', 3], ['emerald-dark', 'surface', 4.5], ['emerald-dark', 'mint', 4.5],
   ['on-accent', 'emerald', 4.5],

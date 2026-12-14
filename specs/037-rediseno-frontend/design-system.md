@@ -163,3 +163,14 @@ frontend/src/design/
 - Guardar el valor inicial y mostrar una barra fija «Tienes cambios sin guardar» solo cuando el formulario está modificado. La barra ofrece «Descartar» y «Guardar cambios»; descartar restaura los valores iniciales. Mantener validaciones y llamadas existentes.
 - El patrón se aplica a perfil privado, configuración, precio mínimo por unidad y ajustes de reservas. Claro y oscuro usan exclusivamente los tokens de superficie, borde, tinta y estado ya definidos.
 - Texto de formularios y tablas: mínimo 14 px; acciones táctiles: mínimo 44 px.
+
+## 10. Acento oficial de FarmaIA
+
+Decisión de Andre (2026-12-13): el violeta de Inicio se queda como color de acento de FarmaIA (aprobado en el PR #63). Es un acento de marca, no un quinto color semántico: no comunica estados.
+
+| Token CSS | Modo Claro | Modo Oscuro y sistema oscuro | Uso |
+|---|---|---|---|
+| `--farmaia-accent` | `#7c3aed` | `#c4b5fd` | Icono de FarmaIA en accesos rápidos; icono y borde del paso 3 de «Cómo funciona» |
+| `--farmaia-accent-tint` | `#f1ebfe` | `#333e63` | Fondo de esos iconos |
+
+El contraste del acento sobre su fondo y sobre `--surface-elevated` es de al menos 4.5:1 en ambos modos; lo verifica `frontend/tests/f081/contrast.test.js`. La burbuja conserva sus colores actuales.

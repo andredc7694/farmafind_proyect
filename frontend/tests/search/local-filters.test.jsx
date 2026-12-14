@@ -30,6 +30,26 @@ describe('Filtros locales de resultados', () => {
     expect(screen.getByText('Farmacia a')).toBeTruthy(); expect(screen.queryByText('Farmacia b')).toBeNull();
     expect(search).toHaveBeenCalledTimes(1);
   });
+  it('en celular ofrece los filtros plegados antes de la lista y siguen filtrando', async () => {
+    window.matchMedia = query => ({ matches: query === '(max-width: 760px)', addEventListener() {}, removeEventListener() {} });
+    try {
+      const search=vi.fn().mockResolvedValue({ofertas:[makeOffer('a','tableta',20),makeOffer('b','jarabe',80)],aviso:'Referencial'});
+      const { container } = render(<PublicSearch client={{search}} />);
+      fireEvent.change(screen.getByLabelText('Nombre comercial o principio activo'),{target:{value:'medicamento'}});
+      fireEvent.click(screen.getByRole('button',{name:'Buscar'}));
+      // El nombre también sale en la tabla oculta del gráfico (carga diferida): se busca el título de la tarjeta.
+      const card = name => screen.queryByRole('heading', { name });
+      await screen.findByRole('heading', { name: 'Farmacia a' });
+      const panels = screen.getAllByText('Filtros de búsqueda');
+      expect(panels).toHaveLength(1);
+      const panel = panels[0].closest('details');
+      expect(panel.open).toBe(false);
+      expect(panel.closest('.results-map-column')).toBeNull();
+      expect(panel.compareDocumentPosition(container.querySelector('.results-list')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      fireEvent.click(within(panel).getByRole('button',{name:'Jarabe'}));
+      expect(card('Farmacia a')).toBeNull(); expect(card('Farmacia b')).toBeTruthy();
+    } finally { delete window.matchMedia; }
+  });
   it('omite controles sin datos y recupera la ubicación enviada por Inicio', async () => {
     window.history.replaceState(null,'','/search?auto=1&q=medicamento&lat=-13.159&lon=-74.224&origen=gps');
     const offer=makeOffer('a',null,20); delete offer.precioUnitarioRefCentavos;

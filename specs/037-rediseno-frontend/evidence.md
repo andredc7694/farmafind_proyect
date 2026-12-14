@@ -198,3 +198,44 @@ Build de producción ejecutado con `VITE_APP_MODE=bootstrap` y `VITE_PUBLIC_SEAR
 - Hipótesis 1 confirmada: `AppShell` inicializaba sesión y permisos como vacíos; mientras las llamadas estaban pendientes, `adminNavigationFor(actor)` devolvía `[]` y el retorno temprano mostraba el layout centrado. Ahora hay estado explícito de carga de sesión/permisos; el shell conserva el diseño lateral y `SidebarLayout` presenta cuatro filas skeleton accesibles hasta conocer los permisos. Solo usa el layout centrado después de finalizar la carga sin enlaces autorizados.
 - Hipótesis 2 confirmada: los enlaces laterales eran `<a href>` y provocaban una navegación completa. El frontend no incluye router ni mecanismo común de navegación cliente (solo `history.replaceState` para corregir URL); no se cambió el enrutamiento por exceder el alcance visual y requerir una decisión aparte.
 - `frontend/tests/pharmacies/platform-navigation.test.jsx`: **6/6**; cubre sidebar+skeleton mientras la sesión y los permisos están pendientes, y ausencia del menú tras carga completa sin permisos. `npm run test:coverage`: **181/181 archivos, 1.070 aprobadas y 1 omitida**; frontend **79/79, 414/414**. `npm run check`: **OK**, 415 archivos JS y TypeScript estricto. Build frontend `VITE_APP_MODE=bootstrap`: **OK**, JS principal 623,21 kB (184,09 kB gzip), CSS 131,25 kB (27,87 kB gzip); aviso informativo de chunk principal >500 kB. Sin E2E/Playwright. CI remoto del nuevo commit pendiente.
+
+## 16. Fase 6a · Área Público (2026-12-13)
+
+Rama `feat/037-fase6a-publico`. Solo frontend. Auditoría por lectura de código y pruebas; **sin revisión visual ni E2E**. Las maquetas no están en el repositorio: por indicación de Andre, la referencia es el estado de `main` y no se cambió la composición.
+
+### Corregido
+
+- Burbuja FarmaIA: por debajo de 1280 px es solo el icono; entre 1024 y 1279 px tiene margen propio y, abierta, queda bajo la barra superior y el contenido se aparta y se apila.
+- Mapa: sus capas ya no se superponen a la barra ni a la burbuja; «Reservar» del globo tenía texto azul sobre fondo azul; controles y atribución usan tokens y letra de 14 px; marcadores con tokens.
+- Búsqueda: al pasar el cursor, las opciones de blíster y tableta, los filtros de presentación, «Más buscados» y «Usar mi ubicación» quedaban con texto ilegible.
+- Tema «Según el dispositivo» en oscuro (`data-theme="system"`): los iconos de Inicio y el mapa mostraban los colores del modo claro.
+- Campos de «¿Dónde buscas?» abiertos desde Inicio sin estilo propio; letra menor de 14 px en sugerencias, lema de la marca y etiqueta de tarjeta del asistente; textos de accesos rápidos que se salían de su tarjeta.
+
+### Resultados reales (Windows local, worktree fuera del repositorio)
+
+- `npm run check`: correcto (416 archivos).
+- `npm run build` con `VITE_APP_MODE=bootstrap` y `VITE_PUBLIC_SEARCH_PATH=/api/v1/busquedas` (como el CI): correcto.
+- `npm run test:coverage`: **182 archivos, 1069 pruebas correctas y 1 omitida**.
+- `npx vitest run tests/bootstrap`: **11 archivos, 87 pruebas correctas**.
+- Con el worktree dentro de `.cache`, la prueba «rechaza directorios fuera de .cache» de `f011-mailbox` fallaba por la ubicación; fuera del repositorio pasa.
+
+### Pendiente o por decidir (Andre)
+
+- Inicio usa violeta (icono de FarmaIA y paso 3), fuera de la paleta Arctic Cyan; aprobado en el PR #63, no se cambió.
+- En celular, la vista de lista oculta la columna del mapa y con ella «Filtros de búsqueda» (presentación, rango de precio y abiertas). Es de composición; no se cambió.
+- `AssistantView.jsx` y `ConversationView.jsx` no tienen ruta en la aplicación (solo pruebas usan la segunda). No se borraron.
+- `AuthView.jsx` e `IdentityApp.jsx` no se editaron (PR #69). Los estilos de margen de la burbuja también alcanzan a Mi perfil: revisar al integrar #69.
+
+### 16.1 Decisiones de Andre y segunda tanda (2026-12-13)
+
+- Violeta: queda como acento de FarmaIA con `--farmaia-accent` y `--farmaia-accent-tint`; contraste ≥ 4.5:1 en claro y oscuro comprobado por la prueba de contraste. Esto cierra el punto del violeta de la lista anterior.
+- Filtros en celular (≤ 760 px): en la vista de lista van antes de los resultados, plegados. En escritorio no cambian.
+- Botón de FarmaIA bajo 1024 px: franja inferior propia con margen equivalente en el contenido; lo que se desplaza pasa detrás de la franja, no bajo un botón flotante. A 1280 px o más sigue flotante con su texto, como antes.
+- `CLAUDE.md`: los worktrees se crean fuera del repositorio. `AGENTS.md` conserva la indicación anterior.
+- Verificación real: `npm run check` correcto; build con las variables del CI correcto; `npm run test:coverage` **182 archivos, 1071 correctas y 1 omitida**; `tests/bootstrap` **87 correctas**. Sin revisión visual ni E2E.
+
+### 16.2 Integración de main con el PR #69 (2026-12-13)
+
+- Merge normal de `main` (incluye #69 y #71). Conflictos solo en `ESTADO.md`, `screens.css`, `tasks.md` y `evidence.md`: se conservaron ambos lados. La tarea de limpieza pasa de T055 a **T059** porque #69 ya usa T055–T058.
+- Mi perfil: el margen de la burbuja, la franja inferior y la barra de cambios sin guardar le aplican; con la burbuja abierta entre 1024 y 1279 px el formulario pasa a una columna. Comprobado por lectura de CSS, sin revisión visual.
+- `AGENTS.md` ya indica, como `CLAUDE.md`, que los worktrees van fuera del repositorio.

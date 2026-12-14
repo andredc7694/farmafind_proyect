@@ -4,7 +4,7 @@ Lee primero [CLAUDE.md](CLAUDE.md), [estado del proyecto](docs/seguimiento/ESTAD
 
 ## Trabajo y Git
 
-- Todo trabajo va en un worktree `.cache/wt-<rama>`. Nunca trabajes en la carpeta principal: desde ella se sirve la DEMO (puertos 5173/3000).
+- Todo trabajo va en un worktree **fuera del repositorio** (p. ej. `c:\Users\andre\Desktop\farmafind-wt-<rama>`), no en `.cache`: la prueba `f011-mailbox` exige que las carpetas «de fuera de .cache» estén realmente fuera, y dentro falla. Nunca trabajes en la carpeta principal: desde ella se sirve la DEMO (puertos 5173/3000).
 - `main` está protegida. Integra solo por PR con **merge commit**, únicamente si está `MERGEABLE`, `CLEAN`, CI está verde y no hay secretos. Sin force push, rebase ni squash.
 - Al terminar, actualiza `main` en la carpeta principal solo mediante fast-forward y retira el worktree cuando corresponda.
 - Agrupa commits por tareas relacionadas. Ejecuta solo las pruebas afectadas y registra resultados reales.
