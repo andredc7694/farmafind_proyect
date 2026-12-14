@@ -79,3 +79,14 @@
 - Andre autorizó implementar la mejora descrita en su mensaje del 2026-12-13: Mi perfil como centro de cuenta, navegación agrupada, visibilidad por datos y capacidades existentes, menú desplegable simplificado, corrección del panel administrativo vacío y pruebas/documentación/PR abierto.
 - Rama autorizada: `feat/037-mi-cuenta-hub`, basada en `main` después de los merges de PR #65 y #66. Solo frontend y documentación de Spec 037; sin cambios API, backend, datos, permisos, lógica de guardado, producción, DEMO ni despliegue.
 - La revisión visual y aceptación siguen pendientes de Andre; esta autorización no las sustituye y no autoriza fusionar el PR nuevo.
+
+## Aprobación visual del hub «Mi cuenta» (PR #69) · 2026-12-13
+
+- Andre aprobó visualmente el PR #69 tras revisarlo en la copia local de revisión, en el commit `9bcbd0b`: Mi perfil como centro de cuenta, con la barra superior sin «Mis reservas».
+- El PR se integró en `main`. Cubre `T058`.
+
+## Aprobación visual de la Fase 6a · área Público (PR #70) · 2026-12-13
+
+- Andre aprobó visualmente el PR #70 tras revisarlo en la copia local de revisión, en el commit `e84d835`, y autorizó su integración mediante merge commit (`4a4ea1c`).
+
+Ninguna de las dos aprobaciones es la aceptación humana final de la Spec 037 (`T048`), que sigue pendiente, ni cubre las demás áreas de la Fase 6a.
