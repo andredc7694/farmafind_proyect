@@ -87,7 +87,7 @@ export function OpeningHoursEditor({ pharmacyId, canWrite = false, client = defa
       {state === 'error' && <StatusNotice kind="error">No se pudo cargar el horario.</StatusNotice>}
       {state === 'ready' && (canWrite ? (
         <form onSubmit={save} className="opening-hours-form">
-          <div className="opening-hours-toolbar"><button type="button" className="secondary-button opening-hours-toolbar__copy" onClick={() => copyDay(0, [1, 2, 3, 4])}>Copiar lunes a días hábiles</button><span>Lunes a viernes 8:00–21:00</span></div>
+          <div className="opening-hours-toolbar"><button type="button" className="secondary-button opening-hours-toolbar__copy" onClick={() => copyDay(0, [1, 2, 3, 4])}>Copiar lunes a días hábiles</button><span>Lunes: {describeDay(days[0])}</span></div>
           <div className="opening-hours-editor">
           <div className="opening-hours-grid">
             {days.map((day, index) => (

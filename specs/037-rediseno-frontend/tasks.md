@@ -145,6 +145,14 @@
 - [x] Mapa, opciones al pasar el cursor, tema del dispositivo en oscuro, campos del diálogo de ubicación y letra mínima de 14 px.
 - [ ] Revisión visual de Andre (375, 768, 1024–1279 y 1280 px; claro y oscuro). No autoaprobar.
 
+## Fase 6a · Pulido del área Panel de farmacia · 2026-12-13
+
+- [x] Interruptores de permisos, textos ilegibles al pasar el cursor, chips ámbar, botón nativo del selector de archivo y letra mínima de 14 px.
+- [x] Tamaños: menú lateral bajo 1024 px, burbuja FarmaIA, estados sin menú y columnas apiladas con FarmaIA abierta.
+- [x] Gráficos: ejes y leyenda a 14 px, total del anillo centrado y alto reservado al cargar.
+- [x] Textos: tiempo restante en «X h Y min», motivos sin códigos internos, horario del lunes real.
+- [ ] Revisión visual de Andre (375, 768, 1024–1279 y 1280 px; claro, oscuro y «Según el dispositivo»). No autoaprobar.
+
 ## Limpieza final (no en el PR #70)
 
 - [ ] T059 Borrar `frontend/src/assistant/AssistantView.jsx` y `ConversationView.jsx` con sus pruebas (decisión de Andre, 2026-12-13). Condición previa: confirmar con `rg` que nadie los importa fuera de sus pruebas y que la redirección de `/assistant` a `/search` (PR #68) sigue en verde en `frontend/tests/app/assistant-redirect.test.jsx`.

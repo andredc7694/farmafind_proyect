@@ -10,7 +10,10 @@ const InnerChartCanvas = lazy(() =>
  */
 export function LazyChartCanvas(props) {
   return (
-    <Suspense fallback={<SkeletonCard lines={2} />}>
+    <Suspense fallback={(
+      // Reserva el alto de la tarjeta final para que la página no salte al cargar Chart.js.
+      <div style={{ minHeight: `${(props.height ?? 220) + 100}px` }}><SkeletonCard lines={2} /></div>
+    )}>
       <InnerChartCanvas {...props} />
     </Suspense>
   );

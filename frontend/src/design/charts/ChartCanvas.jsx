@@ -95,6 +95,7 @@ export function ChartCanvas({
   const titleId = useId();
   const canvasRef = useRef(null);
   const chartRef = useRef(null);
+  const centerRef = useRef(null);
   const [themeRevision, setThemeRevision] = useState(0);
 
   const hasData = labels.length > 0 && datasets.some(ds => (ds.data ?? []).some(v => Number(v) > 0));
@@ -144,8 +145,19 @@ export function ChartCanvas({
     });
 
     const isDoughnut = type === 'doughnut';
+    // El total del anillo se centra en el área dibujada: la leyenda puede ocupar una o varias líneas.
+    const centerPlugin = {
+      id: 'ffCenterLabel',
+      afterLayout: instance => {
+        const node = centerRef.current;
+        if (!node || !instance.chartArea) return;
+        node.style.top = `${instance.chartArea.top}px`;
+        node.style.bottom = `${instance.height - instance.chartArea.bottom}px`;
+      },
+    };
     const chart = new Chart(ctx, {
       type,
+      plugins: isDoughnut ? [centerPlugin] : [],
       data: { labels, datasets: themedDatasets },
       options: {
         responsive: true,
@@ -162,7 +174,7 @@ export function ChartCanvas({
               boxWidth: 12,
               boxHeight: 12,
               padding: 14,
-              font: { family: "'Inter Variable', Inter, system-ui, sans-serif", size: 13, weight: 600 },
+              font: { family: "'Inter Variable', Inter, system-ui, sans-serif", size: 14, weight: 600 },
             },
           },
           tooltip: {
@@ -186,14 +198,14 @@ export function ChartCanvas({
             stacked,
             beginAtZero: true,
             grid: { color: horizontal ? theme.line : 'transparent' },
-            ticks: { color: theme.muted, font: { size: 12 }, ...(integerAxis && horizontal ? { precision: 0 } : {}) },
+            ticks: { color: theme.muted, font: { size: 14 }, ...(integerAxis && horizontal ? { precision: 0 } : {}) },
             border: { display: false },
           },
           y: {
             stacked,
             beginAtZero: true,
             grid: { color: horizontal ? 'transparent' : theme.line },
-            ticks: { color: theme.ink, font: { size: 12, weight: 600 }, ...(integerAxis && !horizontal ? { precision: 0 } : {}) },
+            ticks: { color: theme.ink, font: { size: 14, weight: 600 }, ...(integerAxis && !horizontal ? { precision: 0 } : {}) },
             border: { display: false },
           },
         },
@@ -223,7 +235,7 @@ export function ChartCanvas({
               aria-label={`${title}: ${labels.map((lbl, i) => `${lbl} ${datasets.map(ds => valueFormatter(ds.data?.[i] ?? 0)).join('/')}`).join(', ')}`}
             />
             {type === 'doughnut' && centerLabel && (
-              <div className="ff-chart-card__center" aria-hidden="true">
+              <div ref={centerRef} className="ff-chart-card__center" aria-hidden="true">
                 <strong>{centerLabel.value}</strong>
                 {centerLabel.label && <span>{centerLabel.label}</span>}
               </div>

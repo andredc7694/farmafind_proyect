@@ -4,6 +4,7 @@ import { createStaffClient } from './staff-client.js';
 import { ConfirmDialog, EmptyState, StatusNotice } from '../design/Primitives.jsx';
 import { StatusBadge } from '../design/StatusBadge.jsx';
 import { SkeletonCard } from '../design/Skeleton.jsx';
+import { Tabs } from '../design/Tabs.jsx';
 
 const client = createStaffClient();
 
@@ -211,7 +212,9 @@ export function StaffAdmin({ pharmacyId, api = client }) {
   }
 
   if (status === 'loading') return <><SkeletonCard lines={3} /><p role="status" className="visually-hidden">Comprobando acceso al personal…</p></>;
-  if (status === 'denied') return null;
+  if (status === 'denied') {
+    return <StatusNotice kind="warning">No se pudo mostrar el personal. Puede que tu cuenta no tenga permiso o que haya un problema de conexión.</StatusNotice>;
+  }
 
   return (
     <section className="page-stack" aria-labelledby="staff-admin-title">
@@ -254,7 +257,8 @@ export function StaffAdmin({ pharmacyId, api = client }) {
       {addOpen && <div className="staff-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setAddOpen(false); }}><section ref={addDialog} className="staff-add-modal surface-card" role="dialog" aria-modal="true" aria-labelledby="staff-add-title">
         <header><div><UserPlus size={22} aria-hidden="true"/><h3 id="staff-add-title">Agregar persona</h3></div><button type="button" className="ff-icon-button" aria-label="Cerrar" onClick={() => setAddOpen(false)}>×</button></header>
         <p>Crea una nueva cuenta o invita a un usuario por correo.</p>
-        <div role="tablist" aria-label="Tipo de alta" className="staff-add-tabs"><button role="tab" aria-selected={addTab==='create'} onClick={() => setAddTab('create')} type="button">Crear cuenta nueva</button>{api.invite && <button role="tab" aria-selected={addTab==='invite'} onClick={() => setAddTab('invite')} type="button">Invitar por correo</button>}</div>
+        <Tabs variant="underline" ariaLabel="Tipo de alta" activeId={addTab} onChange={setAddTab}
+          tabs={[{ id: 'create', label: 'Crear cuenta nueva' }, ...(api.invite ? [{ id: 'invite', label: 'Invitar por correo' }] : [])]} />
         {addTab==='create' ? <form className="stacked-form" onSubmit={submit}>
         <div className="section-title-row">
           <UserPlus size={18} strokeWidth={2} aria-hidden="true" />

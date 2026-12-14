@@ -1613,3 +1613,102 @@ main.page-stack.reservations-page {
 
 /* Filtros de búsqueda: en celular se despliegan desde su título, también en la vista de lista. */
 .search-local-filters summary { min-height: 44px; }
+
+/* Spec 037 · Fase 6a (área Panel de farmacia). Solo reglas acotadas al panel. */
+
+/* Cargando, sin sesión, sin tareas, error y farmacia suspendida: con margen, no pegados a los bordes. */
+.pharmacy-panel--state { width: min(960px, calc(100% - 40px)); margin: 2rem auto; }
+.pharmacy-panel.page-stack { display: grid; gap: 1.2rem; }
+
+/* Al pasar el cursor, el nombre del producto heredaba el degradado primario y no se leía. */
+.pharmacy-panel .inv-product-link:hover:not(:disabled) { background: transparent; color: var(--primary-hover); }
+
+/* Interruptores de permisos: la regla general de casillas los aplastaba. */
+.pharmacy-panel .staff-switch input[type='checkbox'] { width: 38px; height: 22px; min-height: 0; margin: 0; padding: 0; }
+
+/* Botón nativo gris del selector de archivo. */
+.pharmacy-panel input[type='file']::file-selector-button {
+  margin-right: 0.75rem;
+  padding: 0.4rem 0.9rem;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.pharmacy-panel input[type='file']:hover::file-selector-button { color: var(--cyan-ink); background: var(--cyan-tint); border-color: var(--primary); }
+
+/* Letra mínima de 14 px y objetivos táctiles de 44 px. */
+.pharmacy-panel small,
+.pharmacy-panel code { font-size: max(var(--text-xs), 14px); }
+.pharmacy-panel .staff-cap-help { width: 22px; height: 22px; font-size: var(--text-xs); }
+.pharmacy-panel .staff-templates button { min-height: 44px; }
+.pharmacy-panel .opening-copy-day { width: 44px; }
+@media (min-width: 1100px) {
+  .pharmacy-panel .opening-day { grid-template-columns: minmax(76px, .65fr) minmax(118px, 1fr) minmax(160px, 1.6fr) 92px 44px; }
+}
+
+/* Icono y texto de una etiqueta en la misma línea. */
+.pharmacy-panel label:has(> svg) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+
+/* Selector y botón «Actualizar» de la cola, alineados. */
+.pharmacy-panel .input-with-action { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-end; }
+.pharmacy-panel .input-with-action > .form-field { flex: 1 1 14rem; }
+
+/* Cifras de la vista previa: número y nombre en líneas separadas. */
+.pharmacy-panel .direct-preview-results .summary-strip > .surface-card { display: grid; gap: 0.2rem; padding: 1rem; }
+.pharmacy-panel .direct-preview-results .ff-kpi__value { font-size: var(--text-xl); }
+
+/* Los chips largos bajan de línea en vez de salirse de la tarjeta. */
+.pharmacy-panel .ff-badge { white-space: normal; }
+
+/* Tokens del tema: sombra inexistente, velo del detalle, punto del mapa y check del paso completado. */
+.pharmacy-panel .unsaved-bar,
+.pharmacy-panel .staff-actions-menu__items { box-shadow: var(--shadow); }
+.pharmacy-panel .inv-detail-overlay { background: var(--backdrop-scrim); }
+.pharmacy-panel .point-marker { background: var(--primary); border-color: var(--surface); box-shadow: 0 0 0 2px var(--primary); }
+.pharmacy-panel .ff-stepper__item--done .ff-stepper__bullet { color: var(--surface); }
+.pharmacy-panel .location-status__timeline li:not(.is-done) svg { visibility: hidden; }
+
+@media (min-width: 1100px) and (max-width: 1279px) {
+  .pharmacy-panel .inv-table-wrap th,
+  .pharmacy-panel .inv-table-wrap td { padding-inline: 0.5rem; }
+}
+
+/* Menú lateral bajo 1024 px: la barra «Menú» queda debajo de la cabecera y el cajón cerrado no recibe foco. */
+@media (max-width: 1023px) {
+  .pharmacy-panel .ff-sidebar-mobilebar { top: 65px; }
+  .pharmacy-panel .ff-sidebar { visibility: hidden; transition: transform var(--dur-base) var(--ease-out), visibility 0s linear var(--dur-base); }
+  .pharmacy-panel .ff-sidebar-layout.is-mobile-open .ff-sidebar { visibility: visible; transition: transform var(--dur-base) var(--ease-out), visibility 0s; }
+  body:has(.chat-toggle) .pharmacy-panel .ff-sidebar { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+}
+
+/* La burbuja de FarmaIA no tapa botones del panel ni la barra de cambios sin guardar. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  body:has(.chat-toggle) .pharmacy-panel .ff-sidebar-main__body { padding-right: 76px; }
+}
+@media (min-width: 1280px) {
+  body:has(.chat-toggle) .pharmacy-panel .unsaved-bar { bottom: 5.5rem; }
+}
+
+/* Con FarmaIA abierta el contenido queda angosto: columnas apiladas y tablas con desplazamiento propio. */
+@media (min-width: 1024px) and (max-width: 1599px) {
+  body[data-chat='open'] .pharmacy-panel .form-pattern-layout,
+  body[data-chat='open'] .pharmacy-panel .opening-hours-editor { grid-template-columns: minmax(0, 1fr); }
+  body[data-chat='open'] .pharmacy-panel .inv-table-wrap { overflow-x: auto; }
+  body[data-chat='open'] .pharmacy-panel .inv-table-wrap table { table-layout: auto; }
+  body[data-chat='open'] .pharmacy-panel .opening-day { grid-template-columns: minmax(0, 1fr) auto; padding: .65rem .75rem; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+  body[data-chat='open'] .pharmacy-panel .opening-day__name { grid-column: 1; grid-row: 1; }
+  body[data-chat='open'] .pharmacy-panel .opening-copy-day { grid-column: 2; grid-row: 1; }
+  body[data-chat='open'] .pharmacy-panel .opening-day .opening-toggle { grid-column: 1; grid-row: 2; }
+  body[data-chat='open'] .pharmacy-panel .opening-day__times { grid-column: 1 / -1; grid-row: 3; }
+  body[data-chat='open'] .pharmacy-panel .opening-day__total { grid-column: 2; grid-row: 2; }
+  body[data-chat='open'] .pharmacy-panel .staff-table-header { display: none; }
+  body[data-chat='open'] .pharmacy-panel .staff-member-card { grid-template-columns: minmax(0, 1fr) auto; }
+  body[data-chat='open'] .pharmacy-panel .staff-person { grid-column: 1 / -1; }
+  body[data-chat='open'] .pharmacy-panel .staff-permission-chips,
+  body[data-chat='open'] .pharmacy-panel .staff-member-state { grid-column: 1; }
+  body[data-chat='open'] .pharmacy-panel .staff-actions-menu { grid-column: 2; grid-row: 2 / 4; }
+}

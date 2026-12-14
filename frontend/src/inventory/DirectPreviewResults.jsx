@@ -50,7 +50,7 @@ export function DirectPreviewResults({ preview }) {
       render: row => (
         <div className="inv-stock-cell">
           <StatusBadge status={row.estado}>{STATUS_LABELS[row.estado] ?? row.estado}</StatusBadge>
-          {row.porCompletar && <StatusBadge tone="warning" className="status-badge">Por completar</StatusBadge>}
+          {row.porCompletar && <StatusBadge tone="warning">Por completar</StatusBadge>}
         </div>
       ),
     },

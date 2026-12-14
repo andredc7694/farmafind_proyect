@@ -17,6 +17,11 @@
 - PR #69 ya abierto. La carpeta de revisión `.cache/wt-review-037-fase5c-tanda-b` estaba limpia y se cambió a esta rama, conservando la rama anterior; tras el primer cambio HTTPS `127.0.0.1:5443` devolvió «conexión inesperada de recepción». No se reinició el backend ni se tocó PostgreSQL/Redis. Tras cada push se hará `git pull` allí y se verificará HTTPS de nuevo.
 - Revisión de Andre: hipótesis confirmada; durante la carga, AppShell confundía permisos pendientes con una lista autorizada vacía. Ahora mantiene el shell lateral con skeleton hasta terminar las consultas; solo lo oculta al completar la carga sin accesos. Los enlaces laterales son `<a href>` y hacen recarga completa; no hay router cliente en el proyecto, por lo que no se amplía el enrutamiento. Pruebas: caso específico **6/6**; `test:coverage` **181 archivos, 1.070 aprobadas y 1 omitida** (frontend 79/79, 414/414), `check` **OK** (415 JS) y build frontend **OK** (aviso informativo de chunk >500 kB). CI del nuevo commit pendiente.
 
+## Spec 037 · Fase 6a, área Panel de farmacia, en revisión · 2026-12-13
+
+- Rama `feat/037-fase6a-panel` (worktree fuera del repositorio). Solo frontend: interruptores de permisos, textos al pasar el cursor, chips, menú lateral y burbuja FarmaIA, gráficos a 14 px y textos del panel.
+- Verificación real en `specs/037-rediseno-frontend/evidence.md`, sección 17: `test:coverage` 183 archivos, 1092 correctas y 1 omitida. Sin revisión visual ni E2E; revisión de Andre pendiente.
+
 ## Spec 037 · Fase 6a, área Público, en revisión · 2026-12-13
 
 - Rama `feat/037-fase6a-publico` (worktree fuera del repositorio), commit `797c1e7`. Solo frontend: burbuja FarmaIA sin cubrir contenido, mapa, textos al pasar el cursor, tema «Según el dispositivo» en oscuro, campos de «¿Dónde buscas?» y letra mínima de 14 px.
