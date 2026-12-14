@@ -1,5 +1,11 @@
 # Estado del proyecto FarmaFind
 
+## Spec 037 · Fase 6a, limpieza final, en revisión · 2026-12-13
+
+- Rama `chore/037-fase6a-limpieza`: tres vistas sin ruta con sus pruebas y 48 reglas CSS sin uso. CSS compilado de 143.926 a 139.049 bytes.
+- Verificación real en `evidence.md`, sección 19: `check`, `build` y `test:coverage` (180 archivos, 1085 correctas y 1 omitida). Sin revisión visual ni E2E.
+- Por decidir: `scripts/f025/browser-public.mjs`, `assistant-client.js` y `style.css`.
+
 ## Spec 037 · Fase 6a, áreas Administración y Cuenta, aprobadas · 2026-12-13
 
 - Rama `feat/037-fase6a-admin-cuenta` (worktree fuera del repositorio). Solo frontend: textos al pasar el cursor, confirmación en las acciones masivas del catálogo, cargas sin saltos, fechas legibles, sesiones con FarmaIA abierta y avisos veraces.
@@ -18,6 +24,7 @@
 - Navegación sin recarga completa en los paneles (no hay router cliente; cada enlace del menú lateral recarga la página). Evaluar después de la Fase 6.
 - Bundle JS principal supera 500 kB; revisar en la Fase 6b (división de código).
 - Catálogo: reemplazar el campo de identificador interno (UUID) de 'Ya existe' por un buscador de productos. Requiere su propio diseño.
+- E2E y verificadores antiguos que aún abren `/assistant` o `/assistant/conversation`, redirigidas desde el PR #68: `frontend/tests/assistant/f061.spec.js`, `scripts/integration/browser-local.mjs`, `scripts/demo/smoke.mjs`, `scripts/f08/run-f061-regression-linux.mjs`, `scripts/f061/run-browser-linux.mjs` y `scripts/f025/browser-public.mjs`. Revisar en la Fase 6b.
 
 ## Observación de cuenta en carga · 2026-12-13
 

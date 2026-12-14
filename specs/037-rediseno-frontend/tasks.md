@@ -162,7 +162,10 @@
 
 ## Limpieza final (no en el PR #70)
 
-- [ ] T059 Borrar `frontend/src/assistant/AssistantView.jsx` y `ConversationView.jsx` con sus pruebas (decisión de Andre, 2026-12-13). Condición previa: confirmar con `rg` que nadie los importa fuera de sus pruebas y que la redirección de `/assistant` a `/search` (PR #68) sigue en verde en `frontend/tests/app/assistant-redirect.test.jsx`. También `frontend/src/pharmacies/PharmacyDashboard.jsx` (decisión de Andre, PR #73), confirmando antes con `rg` que nadie lo importa.
+- [x] T059 Borrar `frontend/src/assistant/AssistantView.jsx` y `ConversationView.jsx` con sus pruebas (decisión de Andre, 2026-12-13). Condición previa: confirmar con `rg` que nadie los importa fuera de sus pruebas y que la redirección de `/assistant` a `/search` (PR #68) sigue en verde en `frontend/tests/app/assistant-redirect.test.jsx`. También `frontend/src/pharmacies/PharmacyDashboard.jsx` (decisión de Andre, PR #73), confirmando antes con `rg` que nadie lo importa.
+- [x] Estilos sin uso: 48 reglas y 61 selectores retirados de `screens.css` y `components.css`.
+- [ ] `scripts/f025/browser-public.mjs`: **no borrado**, lo usa `scripts/f025/run-browser-container.mjs`. Decisión de Andre pendiente.
+- [ ] Revisión visual de Andre del PR de limpieza. No autoaprobar.
 
 ## Fase 6b · Pendientes
 

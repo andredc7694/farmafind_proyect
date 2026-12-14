@@ -297,3 +297,29 @@ Rama `feat/037-fase6a-admin-cuenta`. Solo frontend. Auditoría por lectura de c�
 - «Ya existe» con identificador (UUID): se queda; la mejora (buscador de productos) queda en los pendientes técnicos de `ESTADO.md`.
 - Última invitación: la sección sigue abierta, muestra el resultado y un estado vacío; la entrada del menú se va al salir. Prueba añadida en `f011-profile.test.jsx`.
 - Verificación real: `check` y `build` correctos; `test:coverage` **184 archivos, 1104 correctas y 1 omitida**. Sin revisión visual de este último cambio.
+
+## 19. Fase 6a · Limpieza final (2026-12-13)
+
+Rama `chore/037-fase6a-limpieza`. Sin cambios de API, backend, datos ni permisos.
+
+### Retirado
+
+- `AssistantView.jsx`, `ConversationView.jsx` y `PharmacyDashboard.jsx`: `rg` solo encontraba importaciones desde sus propias pruebas. Con ellas salen `assistant-view.test.jsx`, `conversation-view.test.jsx` y `f08/assistant.test.jsx` (11 pruebas; 8 de ellas también se contaban en el grupo `f061`). Tarjetas, enlace a reservar, errores y contexto siguen cubiertos en `tests/f081/chat-bubble*`.
+- `scripts/f06/check.mjs`: se quita la prueba borrada del grupo `ui`.
+- CSS: 48 reglas y 61 selectores cuyas clases no aparecen en ningún JS, JSX ni HTML de `frontend` ni de `scripts`. CSS compilado: **143.926 → 139.049 bytes** (−4.877, 3,4 %).
+
+### Conservado
+
+- Clases armadas en tiempo de ejecución (`ff-btn--*`, `ff-badge--*`, `status-*`, `view-*`, `offer-option-item--*`, etc.) y las de Leaflet.
+- `scripts/f025/browser-public.mjs`: referenciado por `run-browser-container.mjs`.
+- `assistant-client.js` (quedó sin uso al borrar `AssistantView`) y `style.css` (solo un `@import`, nadie lo importa): fuera de la lista autorizada.
+
+### Resultados reales (Windows local, worktree fuera del repositorio)
+
+- `npm run check`: correcto (412 archivos). `npm run build` con las variables del CI: correcto. `npm run test:f06:ui`: correcto.
+- `npm run test:coverage`: **180 archivos, 1085 correctas y 1 omitida**, incluida `assistant-redirect` (2/2).
+- Sin revisión visual ni E2E.
+
+### Worktrees retirados
+
+`git worktree remove` sin `--force` en los de `037-fase6a-publico`, `037-aprobaciones`, `037-fase6a-panel` y `037-fase6a-admin-cuenta` (limpios y ya fusionados). Quedaron uniones internas de `npm` colgando en tres carpetas; se quitaron las uniones y las carpetas vacías. Ramas remotas y copia de revisión sin tocar.
