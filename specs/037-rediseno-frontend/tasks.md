@@ -137,13 +137,13 @@
 - [x] T055 [US3] Convertir `Mi perfil` en el centro de cuenta con identidad, navegación agrupada y panel de datos personales, seguridad, sesiones, avisos e invitaciones; conservar los componentes y guardado existentes. Redirigir la ruta antigua de cuenta autenticada a `Mi perfil`.
 - [x] T056 [US1] Limitar el menú desplegable a Mi perfil, Mis reservas, Panel de farmacia según membresía y Administración según capacidades; enlazar Administración a la primera ruta devuelta por `adminNavigationFor` y ocultar el menú lateral administrativo vacío.
 - [ ] T057 [US3] Agregar pruebas de visibilidad, precarga del perfil, contadores disponibles, rutas, menú desplegable y diseño responsivo; ejecutar solo pruebas afectadas, `npm run check` y build del frontend; registrar evidencia, crear commits, abrir PR y verificar CI 4/4. Local: 3 archivos afectados 23/23, suite `test:coverage` 181 archivos/1.069 pruebas + 1 omitida, frontend 79/79/413, check y build OK. PR #69 abierto; CI de las correcciones pendiente. La aceptación visual queda pendiente de Andre.
-- [ ] T058 **Aceptación visual humana de Andre** en la copia de revisión, en claro, oscuro y 375 px. No autoaprobar.
+- [x] T058 **Aceptación visual humana de Andre** en la copia de revisión, en claro, oscuro y 375 px. No autoaprobar. Aprobado por Andre el 2026-12-13 (PR #69, commit `9bcbd0b`).
 
 ## Fase 6a · Pulido del área Público · 2026-12-13
 
 - [x] Burbuja FarmaIA: icono bajo 1280 px y espacio propio entre 1024 y 1279 px.
 - [x] Mapa, opciones al pasar el cursor, tema del dispositivo en oscuro, campos del diálogo de ubicación y letra mínima de 14 px.
-- [ ] Revisión visual de Andre (375, 768, 1024–1279 y 1280 px; claro y oscuro). No autoaprobar.
+- [x] Revisión visual de Andre (375, 768, 1024–1279 y 1280 px; claro y oscuro). No autoaprobar. Aprobado por Andre el 2026-12-13 (PR #70, commit `e84d835`).
 
 ## Fase 6a · Pulido del área Panel de farmacia · 2026-12-13
 

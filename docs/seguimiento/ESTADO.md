@@ -1,5 +1,11 @@
 # Estado del proyecto FarmaFind
 
+## Spec 037 · Aprobaciones visuales de los PR #69 y #70 · 2026-12-13
+
+- Andre revisó en la copia local de revisión y aprobó: PR #69 (Mi cuenta como hub, barra superior sin «Mis reservas», commit `9bcbd0b`) y PR #70 (Fase 6a, área Público, commit `e84d835`, merge `4a4ea1c`, CI de `main` en verde). Ambos integrados en `main`.
+- Pendientes: las demás áreas de la Fase 6a y la aceptación humana final de la Spec 037 (`T048`). Sin despliegue.
+- Rama `docs/037-aprobaciones-69-70`: solo documentación.
+
 ## Pendientes técnicos
 
 - Navegación sin recarga completa en los paneles (no hay router cliente; cada enlace del menú lateral recarga la página). Evaluar después de la Fase 6.
