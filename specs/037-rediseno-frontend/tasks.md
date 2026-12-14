@@ -158,7 +158,7 @@
 - [x] Administración: hover legible en los filtros de ubicaciones, chips con `StatusBadge`, tipo de documento legible, fechas sin segundos y recargas sin vaciar la pantalla.
 - [x] Catálogo: aprobar y vincular en lote piden confirmación; cambiar la selección descarta la muestra y el rechazo por lote abiertos.
 - [x] Cuenta: hover legible en el menú de Mi perfil, sesiones como tarjetas entre 1100 y 1279 px con FarmaIA abierta, vencimiento solo en reservas abiertas o expiradas y fallos de invitación anunciados como error.
-- [ ] Revisión visual de Andre (375, 768, 1024–1279 y 1280 px; claro y oscuro). No autoaprobar.
+- [x] Revisión visual de Andre: aprobada el 2026-12-13 en el navegador (commit `8471144`, PR #74). La corrección posterior de la última invitación quedó verificada solo con pruebas.
 
 ## Limpieza final (no en el PR #70)
 

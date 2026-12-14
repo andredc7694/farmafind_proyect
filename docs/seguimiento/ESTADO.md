@@ -1,11 +1,11 @@
 # Estado del proyecto FarmaFind
 
-## Spec 037 · Fase 6a, áreas Administración y Cuenta, en revisión · 2026-12-13
+## Spec 037 · Fase 6a, áreas Administración y Cuenta, aprobadas · 2026-12-13
 
 - Rama `feat/037-fase6a-admin-cuenta` (worktree fuera del repositorio). Solo frontend: textos al pasar el cursor, confirmación en las acciones masivas del catálogo, cargas sin saltos, fechas legibles, sesiones con FarmaIA abierta y avisos veraces.
 - Verificación real en `specs/037-rediseno-frontend/evidence.md`, sección 18: `check` y `build` correctos; `test:coverage` 184 archivos, 1103 correctas y 1 omitida. Sin revisión visual ni E2E.
 - Decisiones de Andre sobre el PR #74: el UUID de «Ya existe» se queda (mejora anotada en pendientes técnicos) y al responder la última invitación la sección sigue abierta, con su resultado.
-- Pendiente: revisión visual de Andre. Después, limpieza final (PR B). `T048` sigue pendiente.
+- Andre aprobó visualmente el PR #74 el 2026-12-13 (commit `8471144`); la corrección posterior de la última invitación quedó verificada solo con pruebas. Sigue la limpieza final (PR B). `T048` sigue pendiente.
 
 ## Spec 037 · Aprobaciones visuales de los PR #69 y #70 · 2026-12-13
 
