@@ -57,6 +57,18 @@ for (const mode of ['CLARO', 'OSCURO']) {
       const serious = await scan(page, name, mode);
       expect.soft(serious.map(v => v.id), `${name} (${mode})`).toEqual([]);
     }
+    // Spec 037 (búsqueda v2): resultados con tarjetas, bandeja y diálogo de comparación.
+    await open(page, '/search?q=paracetamol&auto=1'); await setTheme(page, mode);
+    await expect(page.locator('.offer').nth(1)).toBeVisible({ timeout: 15000 });
+    expect.soft((await scan(page, 'resultados de búsqueda', mode)).map(v => v.id), `resultados (${mode})`).toEqual([]);
+    const compare = page.getByLabel('Comparar', { exact: true });
+    await compare.nth(0).check(); await compare.nth(1).check();
+    const openComparison = page.getByRole('button', { name: 'Ver comparación' });
+    await openComparison.click();
+    await expect(page.getByRole('dialog', { name: 'Comparación de ofertas' })).toBeVisible();
+    expect.soft((await scan(page, 'comparación de ofertas', mode)).map(v => v.id), `comparación (${mode})`).toEqual([]);
+    await page.keyboard.press('Escape');
+    await expect(openComparison).toBeFocused();
     await context.close();
   });
   test(`axe: cliente y propietario en tema ${mode}`, async ({ browser }) => {

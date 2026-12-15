@@ -65,7 +65,7 @@ describe('F03.1 · horario de hoy en hora de Lima (T006)', () => {
 
 describe('F03.1 · tarjeta (T009)', () => {
   it('muestra farmacia, producto, precio, distancia, horario, dirección y Reservar; sin ubicación verificada lo avisa', () => {
-    const props = { comparables: [], gapCents: 0, compared: false, compareDisabled: false, onCompare: () => {}, selected: false, onSelect: vi.fn(), showMapButton: true,
+    const props = { comparables: [], gapCents: 0, compared: false, onCompare: () => {}, selected: false, onSelect: vi.fn(), showMapButton: true,
       now: new Date('2026-11-26T15:00:00Z'), days: [{ dia: 4, cerrado: false, abre: '08:00', cierra: '20:00' }] };
     render(<ul><OfferCard offer={offer('a', 'Alfa', 1250, { latitud: -13.16, longitud: -74.22 }, { distanciaKm: 1.234 })} {...props} /></ul>);
     for (const text of ['Alfa', 'S/ 12.50', 'A 1.2 km aprox.', 'Abierto hasta 20:00', 'Jr. Alfa 1']) expect(screen.getByText(text)).toBeTruthy();
@@ -125,8 +125,8 @@ describe('F03.1 · página completa (T007, T008, T010)', () => {
     await waitFor(() => expect(fake.log.markers).toHaveLength(3));
     expect(screen.getByText(/no tu posición/)).toBeTruthy();
     fireEvent.click(fake.log.markers[2].element); // Gamma desde el mapa → se resalta en la lista
-    await waitFor(() => expect(document.querySelector('li.offer.is-selected h2').textContent).toBe('Gamma'));
-    const betaCard = screen.getByRole('heading', { name: 'Beta' }).closest('li');
+    await waitFor(() => expect(document.querySelector('li.offer.is-selected .offer-pharmacy').textContent).toBe('Gamma'));
+    const betaCard = screen.getByText('Beta', { selector: '.offer-pharmacy' }).closest('li.offer');
     fireEvent.click(within(betaCard).getByRole('button', { name: 'Ver farmacia' })); // desde la lista → se resalta en el mapa
     await waitFor(() => expect(fake.log.markers[1].element.classList.contains('is-selected')).toBe(true));
     expect(betaCard.getAttribute('aria-current')).toBe('true');

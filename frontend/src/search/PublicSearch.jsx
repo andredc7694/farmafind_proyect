@@ -1,20 +1,19 @@
-import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, BarChart3, ChevronDown, Filter, List, Map, MapPin, SlidersHorizontal, Store } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowRight, ChevronDown, Filter, List, Map, MapPin, SlidersHorizontal, Store } from 'lucide-react';
 import { createPublicSearchClient } from './search-client.js';
 import { EmptyState } from '../design/Primitives.jsx';
 import { SkeletonCard } from '../design/Skeleton.jsx';
-import { mapOfferPriceComparison } from '../design/charts/chart-mappers.js';
-import { DosageFormIllustration } from '../design/illustrations/DosageFormIllustration.jsx';
 import { HeroIllustration } from '../design/illustrations/BrandIllustrations.jsx';
 
-const LazyChartCanvas = lazy(() => import('../design/charts/ChartCanvas.jsx').then(mod => ({ default: mod.ChartCanvas })));
 import { SuggestBox } from './SuggestBox.jsx';
 import { comparableFor, priceGapCents } from './comparable.js';
 import { usePublicOpeningHours } from '../geolocation/OpeningHours.jsx';
 import { forgetFilters, parseFilters, readRememberedFilters, rememberFilters, serializeFilters } from './filters-state.js';
 import { cityLocation, forgetCity, readRememberedCity, rememberCity, searchLocation } from './search-location.js';
-import { OfferCard, money } from './OfferCard.jsx';
-import { formatSaleOption, formatUnitRefPrice } from '../shared/fractional-format.js';
+import { OfferCard } from './OfferCard.jsx';
+import { offerKey } from './offer-view.js';
+import { PriceRange } from './PriceRange.jsx';
+import { CompareDialog, CompareTray, MAX_COMPARED } from './Comparison.jsx';
 import { ResultsMap } from './ResultsMap.jsx';
 import { PharmacyExplorer } from './PharmacyExplorer.jsx';
 import { WhereDialog } from './WhereDialog.jsx';
@@ -30,7 +29,7 @@ const ORDER_LABELS = {
   disponibilidad: 'Disponibilidad',
 };
 
-const NARROW_SCREEN = '(max-width: 760px)';
+const NARROW_SCREEN = '(max-width: 900px)';
 
 /** Mismo corte que la hoja de estilos: en celular los filtros locales van antes de la lista. */
 function useNarrowScreen() {
@@ -93,7 +92,12 @@ export function PublicSearch({ client = createPublicSearchClient(), geoClient, l
   const [message, setMessage] = useState('');
   const [view, setView] = useState(start.view);
   const [selectedId, setSelectedId] = useState(null);
-  const [selectedOffers, setSelectedOffers] = useState([]);
+  const [compared, setCompared] = useState([]);
+  const [levels, setLevels] = useState({});
+  const [comparing, setComparing] = useState(false);
+  const [overLimit, setOverLimit] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [listMinHeight, setListMinHeight] = useState(0);
   const [formFilter, setFormFilter] = useState('');
   const [priceLow, setPriceLow] = useState(null);
   const [priceHigh, setPriceHigh] = useState(null);
@@ -102,6 +106,9 @@ export function PublicSearch({ client = createPublicSearchClient(), geoClient, l
   const hours = usePublicOpeningHours(result?.ofertas?.map(offer => offer.farmacia.id) ?? []);
   const opener = useRef(null);
   const initialSearch = useRef(false);
+  const lastRequest = useRef(null);
+  const searchRun = useRef(0);
+  const list = useRef(null);
 
   useEffect(() => {
     if (!initialSearch.current && start.query.trim() && new URLSearchParams(window.location.search).get('auto') === '1') {
@@ -114,17 +121,21 @@ export function PublicSearch({ client = createPublicSearchClient(), geoClient, l
     const current = { query, minimum, maximum, order, location, ...overrides };
     if (!current.query.trim()) { setMessage('Escribe el nombre comercial o el principio activo.'); return; }
     setStatus('loading'); setMessage('');
+    const run = ++searchRun.current;
+    setLoadingMore(false); setComparing(false);
     try {
-      const data = await client.search({
+      const request = {
         q: current.query,
         precioMinCentavos: current.minimum === '' ? '' : Math.round(Number(current.minimum) * 100),
         precioMaxCentavos: current.maximum === '' ? '' : Math.round(Number(current.maximum) * 100),
         orden: current.order,
         latitud: current.location?.latitude,
         longitud: current.location?.longitude,
-        pagina: page,
-      });
-      setResult(data); setSelectedOffers([]); setSelectedId(null); setFormFilter(''); setPriceLow(null); setPriceHigh(null); setOnlyOpen(false); setStatus('ready');
+      };
+      const data = await client.search({ ...request, pagina: page });
+      if (run !== searchRun.current) return;
+      lastRequest.current = request;
+      setResult(data); setCompared([]); setOverLimit(false); setLevels({}); setListMinHeight(0); setSelectedId(null); setFormFilter(''); setPriceLow(null); setPriceHigh(null); setOnlyOpen(false); setStatus('ready');
       publishSearchContext({ term: current.query, place: current.location });
       const filters = { query: current.query, minimum: current.minimum, maximum: current.maximum, order: current.order };
       if (typeof window !== 'undefined' && window.history?.replaceState) {
@@ -132,8 +143,37 @@ export function PublicSearch({ client = createPublicSearchClient(), geoClient, l
         window.history.replaceState(null, '', text ? `${window.location.pathname}?${text}` : window.location.pathname);
       }
       if (remember) rememberFilters(filters);
-    } catch (error) { setResult(null); setMessage(error.message); setStatus('error'); }
+    } catch (error) { if (run !== searchRun.current) return; setResult(null); setMessage(error.message); setStatus('error'); }
   }
+
+  /** «Mostrar más»: la siguiente página de la API se añade a la lista con la misma consulta. */
+  async function loadMore() {
+    const run = searchRun.current;
+    setLoadingMore(true); setMessage('');
+    try {
+      const data = await client.search({ ...lastRequest.current, pagina: result.paginacion.pagina + 1 });
+      if (run !== searchRun.current) return;
+      setResult(previous => {
+        const known = new Set(previous.ofertas.map(offerKey));
+        return { ...previous, paginacion: data.paginacion, ofertas: [...previous.ofertas, ...data.ofertas.filter(offer => !known.has(offerKey(offer)))] };
+      });
+    } catch (error) { if (run === searchRun.current) setMessage(error.message); }
+    if (run === searchRun.current) setLoadingMore(false);
+  }
+
+  /** Al filtrar, la lista conserva el alto necesario para que la página no se desplace sola. */
+  function keepPagePosition() {
+    const top = list.current?.getBoundingClientRect().top;
+    if (top !== undefined) setListMinHeight(Math.max(0, Math.ceil(window.innerHeight - top)));
+  }
+  function filterLocally(apply) { keepPagePosition(); apply(); }
+  function toggleCompare(key) {
+    // Máximo tres: una cuarta no se marca y la bandeja lo explica.
+    if (!compared.includes(key) && compared.length >= MAX_COMPARED) { setOverLimit(true); return; }
+    setOverLimit(false);
+    setCompared(current => (current.includes(key) ? current.filter(value => value !== key) : [...current, key]));
+  }
+  function clearCompared() { setOverLimit(false); setCompared([]); }
 
   function openDialog(thenOrder) { opener.current = typeof document !== 'undefined' ? document.activeElement : null; setDialog({ thenOrder }); }
   function closeDialog() { setDialog(null); opener.current?.focus?.(); }
@@ -169,32 +209,32 @@ export function PublicSearch({ client = createPublicSearchClient(), geoClient, l
   const foldForm = value => String(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const availableForms = wantedForms.filter(label => forms.some(form => foldForm(form) === foldForm(label)));
   const unitPrices = offers.map(offer => offer.precioUnitarioRefCentavos).filter(value => typeof value === 'number' && Number.isFinite(value) && value >= 0);
-  const minPrice = unitPrices.length ? Math.min(...unitPrices) : 0;
-  const maxPrice = unitPrices.length ? Math.max(...unitPrices) : 0;
+  const priceSteps = [...new Set(unitPrices)].sort((a, b) => a - b);
+  const minPrice = priceSteps[0] ?? 0;
+  const maxPrice = priceSteps[priceSteps.length - 1] ?? 0;
   const hasHours = offers.some(offer => describeToday(hours[offer.farmacia.id], now) !== 'Horario no publicado');
-  const visibleOffers = offers.map((offer, index) => ({ offer, index })).filter(({ offer }) => {
+  const visibleOffers = offers.filter(offer => {
     if (formFilter && foldForm(offer.medicamento?.formaFarmaceutica) !== foldForm(formFilter)) return false;
     const price = offer.precioUnitarioRefCentavos;
     if ((priceLow !== null || priceHigh !== null) && (typeof price !== 'number' || !Number.isFinite(price) || price < (priceLow ?? minPrice) || price > (priceHigh ?? maxPrice))) return false;
     if (onlyOpen && !describeToday(hours[offer.farmacia.id], now).startsWith('Abierto')) return false;
     return true;
   });
-  const resultsChart = useMemo(() => mapOfferPriceComparison(result?.ofertas ?? []), [result]);
-  const comparedOffers = useMemo(
-    () => (result ? selectedOffers.map(index => result.ofertas[index]).filter(Boolean) : []),
-    [result, selectedOffers],
-  );
-  const comparedChart = useMemo(() => mapOfferPriceComparison(comparedOffers), [comparedOffers]);
+  const comparedItems = compared
+    .map(key => offers.find(offer => offerKey(offer) === key))
+    .filter(Boolean)
+    .map(offer => ({ key: offerKey(offer), offer, level: levels[offerKey(offer)] }));
+  const mapped = mappablePharmacies(visibleOffers).length;
+  const pages = result?.paginacion;
+  const remaining = pages ? Math.max(0, (pages.total ?? offers.length) - offers.length) : 0;
+  const nextBatch = Math.min(pages?.tamano ?? 20, remaining);
 
   const localFilters = (availableForms.length > 0 || unitPrices.length > 0 || hasHours) && (
     <details key={narrow ? 'celular' : 'escritorio'} className="surface-card search-local-filters" open={!narrow}><summary><Filter size={18} aria-hidden="true" />Filtros de búsqueda<ChevronDown size={18} aria-hidden="true" /></summary>
-      <p>Aplican solo a los resultados mostrados de esta página.</p>
-      {availableForms.length > 0 && <fieldset><legend>Presentación</legend><div className="home-popular"><button type="button" aria-pressed={!formFilter} onClick={() => setFormFilter('')}>Todas</button>{availableForms.map(form => <button type="button" key={form} aria-pressed={formFilter === form} onClick={() => setFormFilter(form)}>{form[0].toUpperCase() + form.slice(1)}</button>)}</div></fieldset>}
-      {unitPrices.length > 0 && minPrice < maxPrice && <fieldset><legend>Rango de precio por unidad</legend>
-        <label>Mínimo: {money(priceLow ?? minPrice)}<input type="range" min={minPrice} max={maxPrice} value={priceLow ?? minPrice} onChange={event => setPriceLow(Math.min(Number(event.target.value), priceHigh ?? maxPrice))} /></label>
-        <label>Máximo: {money(priceHigh ?? maxPrice)}<input type="range" min={minPrice} max={maxPrice} value={priceHigh ?? maxPrice} onChange={event => setPriceHigh(Math.max(Number(event.target.value), priceLow ?? minPrice))} /></label>
-      </fieldset>}
-      {hasHours && <label><input type="checkbox" checked={onlyOpen} onChange={event => setOnlyOpen(event.target.checked)} /> Solo farmacias abiertas</label>}
+      <p>Aplican solo a los resultados ya cargados.</p>
+      {availableForms.length > 0 && <fieldset><legend>Presentación</legend><div className="home-popular"><button type="button" aria-pressed={!formFilter} onClick={() => filterLocally(() => setFormFilter(''))}>Todas</button>{availableForms.map(form => <button type="button" key={form} aria-pressed={formFilter === form} onClick={() => filterLocally(() => setFormFilter(form))}>{form[0].toUpperCase() + form.slice(1)}</button>)}</div></fieldset>}
+      {minPrice < maxPrice && <PriceRange values={priceSteps} low={priceLow} high={priceHigh} onCommit={(low, high) => filterLocally(() => { setPriceLow(low); setPriceHigh(high); })} />}
+      {hasHours && <label><input type="checkbox" checked={onlyOpen} onChange={event => { const checked = event.target.checked; filterLocally(() => setOnlyOpen(checked)); }} /> Solo farmacias abiertas</label>}
     </details>
   );
   const filtersAboveList = narrow && view === 'lista';
@@ -354,27 +394,6 @@ export function PublicSearch({ client = createPublicSearchClient(), geoClient, l
             </p>
           )}
 
-          {resultsChart.labels.length >= 2 && (
-            <details className="search-price-chart">
-              <summary>
-                <BarChart3 size={16} strokeWidth={2} aria-hidden="true" />
-                <span>Comparar precios de referencia en gráfico ({resultsChart.labels.length})</span>
-              </summary>
-              <Suspense fallback={<SkeletonCard lines={3} />}>
-                <LazyChartCanvas
-                  type="bar"
-                  horizontal
-                  integerAxis={false}
-                  title="Precio de referencia por farmacia (S/)"
-                  subtitle="Comparación con los resultados visibles de esta página; la opción más económica se resalta en verde jade."
-                  labels={resultsChart.labels}
-                  datasets={resultsChart.datasets}
-                  height={Math.max(170, resultsChart.labels.length * 42)}
-                />
-              </Suspense>
-            </details>
-          )}
-
           {result.ofertas.length === 0 ? (
             result.coincidencia === 'FALTA_NOMBRE' ? (
               <EmptyState title="Falta el nombre del medicamento" illustration="search">
@@ -389,29 +408,33 @@ export function PublicSearch({ client = createPublicSearchClient(), geoClient, l
             <>
             {filtersAboveList && localFilters}
             <div className={`results-layout view-${view}`}>
-              <ul className="offer-grid results-list">
-                {visibleOffers.map(({ offer, index }) => (
-                  <OfferCard
-                    key={`${offer.medicamento.id}-${offer.farmacia.id}-${index}`}
-                    offer={offer}
-                    days={hours[offer.farmacia.id]}
-                    now={now}
-                    comparables={comparableFor(offer, result.ofertas)}
-                    gapCents={priceGapCents(offer, result.ofertas)}
-                    compared={selectedOffers.includes(index)}
-                    compareDisabled={!selectedOffers.includes(index) && selectedOffers.length >= 3}
-                    onCompare={() => setSelectedOffers(current => (current.includes(index) ? current.filter(value => value !== index) : [...current, index]))}
-                    selected={selectedId === offer.farmacia.id}
-                    onSelect={selectPharmacy}
-                    showMapButton
-                  />
-                ))}
-                {visibleOffers.length === 0 && <li>No hay resultados de esta página que coincidan con los filtros.</li>}
+              <ul ref={list} className="offer-grid results-list" style={listMinHeight ? { minHeight: listMinHeight } : undefined}>
+                {visibleOffers.map(offer => {
+                  const key = offerKey(offer);
+                  return (
+                    <OfferCard
+                      key={key}
+                      offer={offer}
+                      days={hours[offer.farmacia.id]}
+                      now={now}
+                      comparables={comparableFor(offer, result.ofertas)}
+                      gapCents={priceGapCents(offer, result.ofertas)}
+                      level={levels[key]}
+                      onLevelChange={level => setLevels(current => ({ ...current, [key]: level }))}
+                      compared={compared.includes(key)}
+                      onCompare={() => toggleCompare(key)}
+                      selected={selectedId === offer.farmacia.id}
+                      onSelect={selectPharmacy}
+                      showMapButton
+                    />
+                  );
+                })}
+                {visibleOffers.length === 0 && <li>No hay resultados cargados que coincidan con los filtros.</li>}
               </ul>
               <div className="results-map-column">
-                  <div className="surface-card search-map-intro search-map-compact"><Store aria-hidden="true" /><div><h2>Explorar farmacias</h2><p>Horarios y cómo llegar.</p></div><button type="button" aria-label="Explorar mapa" onClick={() => setView('mapa')}><ArrowRight aria-hidden="true" /></button></div>
+                  <div className="surface-card search-map-intro search-map-compact"><Store aria-hidden="true" /><div><h2>Farmacias en el mapa</h2><p>{mapped > 0 ? `${mapped} en los resultados` : 'Horarios y cómo llegar.'}</p></div><button type="button" aria-label="Explorar mapa" onClick={() => setView('mapa')}><ArrowRight aria-hidden="true" /></button></div>
                   <ResultsMap
-                    offers={visibleOffers.map(item => item.offer)}
+                    offers={visibleOffers}
                     hours={hours}
                     selectedId={selectedId}
                     onSelect={selectFromMap}
@@ -419,9 +442,7 @@ export function PublicSearch({ client = createPublicSearchClient(), geoClient, l
                     userPoint={location}
                     {...(loadLeaflet ? { loadLeaflet } : {})}
                   />
-                  {mappablePharmacies(visibleOffers.map(item => item.offer)).length > 0 && <p className="search-map-footer">{mappablePharmacies(visibleOffers.map(item => item.offer)).length} farmacias en los resultados · <button type="button" className="link-button" onClick={() => setView('mapa')}>Ver mapa</button></p>}
                   {!filtersAboveList && localFilters}
-                  <aside className="surface-card search-map-intro"><h3>Consejos de búsqueda</h3><p>Compara presentación y precio por unidad. La disponibilidad es referencial.</p></aside>
                 </div>
             </div>
             </>
@@ -429,64 +450,14 @@ export function PublicSearch({ client = createPublicSearchClient(), geoClient, l
 
           {result.ofertas.length > 0 && <p className="search-reference-warning">Información referencial. Confirma precio y disponibilidad con la farmacia. “c/u” divide el precio para comparar; pagas el de la opción que eliges.</p>}
 
-          {comparedOffers.length > 1 && (
-            <section aria-label="Comparación de ofertas" className="comparison-panel">
-              <h2>Comparación de ofertas</h2>
-              <p>Precios y disponibilidad referenciales publicados; confirma los datos con la farmacia.</p>
-              {comparedChart.labels.length >= 2 && (
-                <Suspense fallback={<SkeletonCard lines={3} />}>
-                  <LazyChartCanvas
-                    type="bar"
-                    horizontal
-                    integerAxis={false}
-                    title="Comparador de precio por unidad (referencia)"
-                    labels={comparedChart.labels}
-                    datasets={comparedChart.datasets}
-                    height={Math.max(150, comparedChart.labels.length * 46)}
-                  />
-                </Suspense>
-              )}
-              <div className="comparison-list">
-                {comparedOffers.map((offer, idx) => {
-                  const opts = Array.isArray(offer.opcionesVenta) && offer.opcionesVenta.length > 0 ? offer.opcionesVenta : null;
-                  return (
-                    <article className="surface-card comparison-card" key={`${offer.medicamento.id}-${offer.farmacia.id}-${idx}`}>
-                      <div className="comparison-card-head">
-                        <DosageFormIllustration formaFarmaceutica={offer.medicamento.formaFarmaceutica} size={38} />
-                        <div>
-                          <h3>{offer.medicamento.nombreComercial}</h3>
-                          <p>{offer.farmacia.nombre}</p>
-                        </div>
-                      </div>
-                      {opts ? (
-                        <ul className="offer-options-list">
-                          {opts.map(o => <li key={o.nivel} className="offer-option-item">{formatSaleOption(o)}</li>)}
-                        </ul>
-                      ) : (
-                        <strong>{money(offer.precioReferencialCentavos)}</strong>
-                      )}
-                      {offer.precioUnitarioRefCentavos !== undefined && offer.precioUnitarioRefCentavos !== null && (
-                        <p className="offer-unit-ref"><small>{formatUnitRefPrice(offer.precioUnitarioRefCentavos)}</small></p>
-                      )}
-                      <p className="offer-meta">Revisado {new Date(offer.ultimaRevision).toLocaleString('es-PE')}</p>
-                    </article>
-                  );
-                })}
-              </div>
-            </section>
+          {pages && pages.pagina < pages.totalPaginas && remaining > 0 && (
+            <button type="button" className="ff-btn ff-btn--secondary results-more" disabled={loadingMore} onClick={() => void loadMore()}>
+              {loadingMore ? 'Cargando…' : `Mostrar ${nextBatch} más (${remaining} ${remaining === 1 ? 'restante' : 'restantes'})`}
+            </button>
           )}
 
-          {result.paginacion && (
-            <nav className="result-pagination" aria-label="Páginas de resultados">
-              <button type="button" disabled={status === 'loading' || result.paginacion.pagina <= 1} onClick={() => void runSearch(result.paginacion.pagina - 1)}>
-                Anterior
-              </button>
-              <span>Página {result.paginacion.pagina} de {Math.max(1, result.paginacion.totalPaginas)}</span>
-              <button type="button" disabled={status === 'loading' || result.paginacion.pagina >= result.paginacion.totalPaginas} onClick={() => void runSearch(result.paginacion.pagina + 1)}>
-                Siguiente
-              </button>
-            </nav>
-          )}
+          {comparedItems.length > 0 && <CompareTray items={comparedItems} overLimit={overLimit} onRemove={toggleCompare} onClear={clearCompared} onOpen={() => setComparing(true)} />}
+          {comparing && comparedItems.length > 1 && <CompareDialog items={comparedItems} onClose={() => setComparing(false)} />}
         </section>
       )}
     </main>

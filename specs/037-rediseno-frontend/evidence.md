@@ -401,3 +401,51 @@ Con el equipo sin otras tareas pesadas y en el mismo entorno desechable (borrado
 - `npm run check`: correcto (417 archivos JS y TypeScript estricto).
 - `npm run test:coverage`: **181 archivos, 1087 correctas y 1 omitida**. La primera corrida falló porque la prueba nueva no cargaba (error del propio archivo), corregido.
 - `npm run build` con las variables del CI: correcto.
+
+## 21. Búsqueda v2 (2026-12-14)
+
+Rama `feat/037-busqueda-v2` desde `main` (`541c158`), en un árbol fuera del repositorio. Solo frontend; sin cambios de API,
+base de datos, permisos, cálculo de precios ni lógica de reserva. Maqueta aprobada: `maquetas/busqueda-v2.html`.
+
+### Verificación sin contenedores
+
+- `npm run check`: correcto (421 archivos JS y TypeScript estricto).
+- `npm run build` con las variables del CI: correcto (aviso previo de tamaño de paquete).
+- `npm run verify:contracts`: correcto.
+- `npm run test:coverage`: **182 archivos, 1092 correctas y 1 omitida**.
+- Pruebas actualizadas porque describían la tarjeta anterior (sin quitar comprobaciones): `f031/busqueda-mapa`, `f08/public-search`,
+  `f081/search-ui`, `search/fractional-search`, `search/local-filters`, `search/public-redesign-037`. Nueva: `search/busqueda-v2`.
+
+### Revisión en navegador con datos ficticios interceptados (Chrome sin ventana)
+
+1440 claro y oscuro, 1180 claro, 768 oscuro y 375 claro: sin solapes en las tarjetas, sin desplazamiento horizontal, sin letra
+menor de 14 px y sin errores de página. A 1440 y 1180, dos tarjetas por fila; a 768 y 375, una. Al arrastrar la barra de precio
+la lista no cambia; al soltar pasa de 20 a 6 tarjetas y la posición de la página no varía. Las teselas del mapa estaban
+bloqueadas, así que el mapa se vio en gris.
+
+### E2E en entorno desechable (método de la sección 20)
+
+| Suite | Resultado | Observación |
+|---|---|---|
+| f041-reservations | 4/4 | |
+| fractional-sale | 1/1 | Textos de la tarjeta actualizados. |
+| f081-experience | 8/8 | En la repetición. La primera corrida falló en el caso 7. |
+| a11y | 4/4 | En la tercera corrida. Ahora analiza también resultados y el diálogo de comparación. |
+
+**No hubo una corrida única con las cuatro en verde.** `f041` y `fractional-sale` corrieron antes del último ajuste de CSS
+(colores de la atribución del mapa).
+
+- (b) Error real corregido: atribución del mapa de resultados en modo oscuro sin contraste (el CSS de Leaflet empataba en
+  prioridad y dejaba fondo blanco). Lo detectó el análisis nuevo de resultados.
+- (c) Entorno: `f081` caso 7, `Identidad de tu cuenta` no apareció en 10 s con la pantalla aún en blanco.
+- (c) Intermitente, sin cambios de este trabajo en esa pantalla: en la segunda corrida `a11y` marcó `color-contrast` en el menú
+  lateral del panel de farmacia en oscuro; pasó en la primera y en la tercera.
+- Contenedores `ff-e2e-037-*` borrados al terminar. No se usó 55431.
+
+### 21.1 Cambios tras las decisiones de Andre
+
+- Retirado el gráfico plegado de precios; al intentar marcar una cuarta oferta no se marca y la bandeja avisa.
+- Copia de revisión: 30 ofertas ficticias (10 medicamentos en 3 boticas de prueba) cargadas con la importación directa de la app
+  (Excel ficticio), sin SQL. Horario de prueba: una botica abierta 24 horas y otra de 06:00 a 07:00, puestos por la API.
+  No se cambiaron precios mínimos ni productos anteriores.
+- Las E2E no se repitieron tras estos dos cambios.

@@ -76,7 +76,7 @@ describe('Spec 037 Fase 2 · Parte pública y Mapa integrado en /search (T011–
     expect(redirectLegacyMapPath('/search', '', '')).toBeNull();
   });
 
-  it('OfferCard + PublicSearch: ilustración SVG por forma, venta fraccionada, gráfico G-01, horario semanal y OpenStreetMap', async () => {
+  it('OfferCard + PublicSearch: ilustración SVG por forma, venta fraccionada, comparación, horario semanal y OpenStreetMap', async () => {
     const data = {
       consulta: 'paracetamol',
       ofertas: [
@@ -95,20 +95,20 @@ describe('Spec 037 Fase 2 · Parte pública y Mapa integrado en /search (T011–
     expect(await screen.findByText('Botica San Martín')).toBeTruthy();
     expect(container.querySelector('[data-dosage-kind="tablet"]')).toBeTruthy();
     expect(container.querySelector('[data-dosage-kind="bottle"]')).toBeTruthy();
-    expect(screen.getByText('Equivale a S/ 0.35 c/u (referencia)')).toBeTruthy();
-    expect(screen.getByText('Caja x100: S/ 35.00')).toBeTruthy();
-    expect(screen.getAllByRole('link', { name: /Ver destino en OpenStreetMap/ })).toHaveLength(2);
+    expect(screen.getByText('S/ 0.35 c/u')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Caja x100: S/ 35.00' })).toBeTruthy();
+    expect(screen.getAllByRole('link', { name: 'Cómo llegar (abre OpenStreetMap)' })).toHaveLength(2);
 
-    const collapsible = container.querySelector('details.search-price-chart');
-    expect(collapsible).toBeTruthy();
-    expect(collapsible.textContent).toContain('Comparar precios de referencia en gráfico (2)');
+    // Spec 037 (búsqueda v2): el gráfico plegado que repetía los nombres de farmacia se retiró.
+    expect(container.querySelector('details.search-price-chart')).toBeNull();
 
     const checkboxes = screen.getAllByLabelText('Comparar');
     fireEvent.click(checkboxes[0]);
     fireEvent.click(checkboxes[1]);
-    const panel = screen.getByRole('region', { name: 'Comparación de ofertas' });
-    expect((await within(panel).findAllByText('Comparador de precio por unidad (referencia)')).length).toBeGreaterThanOrEqual(1);
-    expect(within(panel).getByRole('table')).toBeTruthy();
+    const tray = screen.getByRole('region', { name: 'Comparación' });
+    fireEvent.click(within(tray).getByRole('button', { name: 'Ver comparación' }));
+    const compareDialog = screen.getByRole('dialog', { name: 'Comparación de ofertas' });
+    expect(within(compareDialog).getAllByRole('listitem')).toHaveLength(2);
   });
 
   it('OfferCard con horario semanal: despliega los 7 días además del estado de hoy', () => {
@@ -120,7 +120,6 @@ describe('Spec 037 Fase 2 · Parte pública y Mapa integrado en /search (T011–
           comparables={[]}
           gapCents={0}
           compared={false}
-          compareDisabled={false}
           onCompare={() => {}}
           selected={false}
           onSelect={() => {}}
@@ -131,7 +130,7 @@ describe('Spec 037 Fase 2 · Parte pública y Mapa integrado en /search (T011–
     );
     expect(screen.getByText(/Lunes: 08:00 a 20:00/)).toBeTruthy();
     expect(screen.getByText(/Domingo: Cerrado/)).toBeTruthy();
-    expect(screen.getByRole('link', { name: /Ver destino en OpenStreetMap/ }).getAttribute('href')).toContain('mlat=-13.1631');
+    expect(screen.getByRole('link', { name: 'Cómo llegar (abre OpenStreetMap)' }).getAttribute('href')).toContain('mlat=-13.1631');
   });
 
   it('PublicSearch vista Mapa sin medicamento: usa endpoints F07, ofrece radio 5/10/20 km (sin lat/lon manuales), distancia lineal y OpenStreetMap', async () => {

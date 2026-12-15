@@ -19,27 +19,31 @@ describe('Filtros locales de resultados', () => {
     fireEvent.click(screen.getByRole('button',{name:'Buscar'}));
     await screen.findByText('Farmacia a');
     const panel=screen.getByText('Filtros de búsqueda').closest('details');
-    expect(within(panel).getByText(/solo a los resultados mostrados/)).toBeTruthy();
+    expect(within(panel).getByText(/solo a los resultados ya cargados/)).toBeTruthy();
     fireEvent.click(within(panel).getByRole('button',{name:'Jarabe'}));
     expect(screen.queryByText('Farmacia a')).toBeNull(); expect(screen.getByText('Farmacia b')).toBeTruthy();
     fireEvent.click(within(panel).getByRole('button',{name:'Todas'}));
-    fireEvent.change(within(panel).getByLabelText(/Máximo/),{target:{value:'30'}});
+    // La barra trabaja sobre los precios presentes (índices). Arrastrar no filtra; soltar sí.
+    fireEvent.input(within(panel).getByLabelText('Precio por unidad máximo'),{target:{value:'0'}});
+    expect(screen.getByText('Farmacia b')).toBeTruthy();
+    expect(within(panel).getByText('S/ 0.20 – S/ 0.20')).toBeTruthy();
+    fireEvent.change(within(panel).getByLabelText('Precio por unidad máximo'),{target:{value:'0'}});
     expect(screen.getByText('Farmacia a')).toBeTruthy(); expect(screen.queryByText('Farmacia b')).toBeNull();
-    fireEvent.change(within(panel).getByLabelText(/Máximo/),{target:{value:'80'}});
+    fireEvent.change(within(panel).getByLabelText('Precio por unidad máximo'),{target:{value:'1'}});
     fireEvent.click(within(panel).getByLabelText('Solo farmacias abiertas'));
     expect(screen.getByText('Farmacia a')).toBeTruthy(); expect(screen.queryByText('Farmacia b')).toBeNull();
     expect(search).toHaveBeenCalledTimes(1);
   });
   it('en celular ofrece los filtros plegados antes de la lista y siguen filtrando', async () => {
-    window.matchMedia = query => ({ matches: query === '(max-width: 760px)', addEventListener() {}, removeEventListener() {} });
+    window.matchMedia = query => ({ matches: query === '(max-width: 900px)', addEventListener() {}, removeEventListener() {} });
     try {
       const search=vi.fn().mockResolvedValue({ofertas:[makeOffer('a','tableta',20),makeOffer('b','jarabe',80)],aviso:'Referencial'});
       const { container } = render(<PublicSearch client={{search}} />);
       fireEvent.change(screen.getByLabelText('Nombre comercial o principio activo'),{target:{value:'medicamento'}});
       fireEvent.click(screen.getByRole('button',{name:'Buscar'}));
       // El nombre también sale en la tabla oculta del gráfico (carga diferida): se busca el título de la tarjeta.
-      const card = name => screen.queryByRole('heading', { name });
-      await screen.findByRole('heading', { name: 'Farmacia a' });
+      const card = name => screen.queryByText(name, { selector: '.offer-pharmacy' });
+      await screen.findByText('Farmacia a', { selector: '.offer-pharmacy' });
       const panels = screen.getAllByText('Filtros de búsqueda');
       expect(panels).toHaveLength(1);
       const panel = panels[0].closest('details');
@@ -58,6 +62,6 @@ describe('Filtros locales de resultados', () => {
     await waitFor(()=>expect(search).toHaveBeenCalledWith(expect.objectContaining({latitud:-13.159,longitud:-74.224})));
     expect(window.location.search).not.toContain('lat=');
     expect(await screen.findByText('Farmacia a')).toBeTruthy();
-    expect(screen.queryByText('Presentación')).toBeNull(); expect(screen.queryByText('Rango de precio por unidad')).toBeNull();
+    expect(screen.queryByText('Presentación')).toBeNull(); expect(screen.queryByRole('slider')).toBeNull();
   });
 });

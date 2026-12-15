@@ -144,7 +144,7 @@ describe('F02.2 · pantallas de propuestas, revisión por lotes, segundo factor 
       farmacia: { id: 'f1', nombre: 'Farmacia Alfa', direccion: 'Jr. Lima 10', ubicacion: null },
       precioReferencialCentavos: 850, disponibilidadReferencial: 'DISPONIBLE', ultimaRevision: '2026-11-29T10:00:00Z', distanciaKm: null,
     };
-    const { container } = render(<ul><OfferCard offer={offer} comparables={[]} gapCents={0} compared={false} compareDisabled={false}
+    const { container } = render(<ul><OfferCard offer={offer} comparables={[]} gapCents={0} compared={false}
       onCompare={() => {}} selected={false} onSelect={() => {}} showMapButton={false} now={new Date()} /></ul>);
     expect(container.textContent).toContain('Panadol');
     expect(container.textContent).toContain('Sierra Farma');

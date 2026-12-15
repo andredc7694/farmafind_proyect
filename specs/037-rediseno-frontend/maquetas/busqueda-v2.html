@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maqueta búsqueda FarmaFind</title>
+<meta name="claude:search" content="Maqueta interactiva de la página de búsqueda de medicamentos de FarmaFind con tarjetas de precio compactas, filtros con una barra de precio de dos manijas, botón para ver más resultados y una bandeja para comparar ofertas en una tabla. Fondo oscuro azul con acento cian, estilo de aplicación web de farmacia.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f7fa,#0b1420);--card:light-dark(#ffffff,#152233);--card2:light-dark(#eef4f8,#1b2b3f);--ink:light-dark(#0d1b2a,#e8f1f8);--muted:light-dark(#4a5d70,#9db0c3);--line:light-dark(#d5e1ea,#26384d);--cy:light-dark(#0284c7,#38bdf8);--cybg:light-dark(#e0f2fe,#0e3047);--gr:light-dark(#047857,#34d399);--grbg:light-dark(#d1fae5,#0d3a2d);--am:light-dark(#b45309,#fbbf24);--ambg:light-dark(#fef3c7,#3a2c0b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit}
+button{cursor:pointer;border-radius:10px;padding:9px 14px;border:1px solid var(--line);background:transparent;color:var(--ink);font-weight:600;min-height:40px}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+.pri{background:var(--cy);border-color:var(--cy);color:light-dark(#fff,#04121d)}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600;padding:2px 9px;border-radius:999px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;justify-content:space-between;align-items:center;padding:12px 24px;border-bottom:1px solid var(--line);background:var(--card)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px}
+.logo i{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#2dd4bf,#38bdf8);display:grid;place-items:center;color:#fff;font-style:normal;font-size:20px}
+.logo b{color:var(--cy)}
+.nav{display:flex;gap:6px;font-size:14px;color:var(--muted)}
+.nav span{padding:8px 12px;border-radius:10px}.nav .on{background:var(--cybg);color:var(--cy);font-weight:600}
+.note{max-width:1400px;margin:10px auto 0;padding:0 24px;font-size:13px;color:var(--muted)}
+@media(max-width:760px){.nav span:not(.on){display:none}}
+</style>
+<header class="top"><div class="logo"><i>+</i>farma<b>find</b></div><nav class="nav"><span>Inicio</span><span class="on">Buscar medicamentos</span><span>Registrar mi farmacia</span><span>Mi cuenta</span></nav></header>
+<p class="note">Maqueta de propuesta con datos de ejemplo tomados de tus capturas. No está conectada a la web real.</p>
+
+<style>
+.wrap{max-width:1400px;margin:0 auto;padding:12px 24px 140px}
+.sbar{display:flex;gap:10px;margin:8px 0 12px}
+.sbar input{flex:1;padding:11px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.tools .g{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tools .on{background:var(--cybg);border-color:var(--cy);color:var(--cy)}
+.count{color:var(--muted);font-size:14px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:22px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.side{order:-1}}
+</style>
+<main class="wrap">
+<div class="sbar"><input value="AM" aria-label="Nombre comercial o principio activo"><button class="pri">Buscar</button></div>
+<div class="tools">
+<div class="g"><button class="on">Más barato</button><button>Más cercano</button><span class="count" id="cnt"></span></div>
+<div class="g"><button class="on">Lista</button><button>Mapa</button></div>
+</div>
+<div class="grid">
+
+<style>
+.list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:1180px){.list{grid-template-columns:minmax(0,1fr)}}
+.lvs{grid-column:2/4;display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.lvs button{min-height:34px;padding:4px 10px;font-size:13px;border-radius:9px;font-weight:600;color:var(--muted)}
+.lvs button b{color:var(--ink);margin-left:4px}
+.lvs .on{background:var(--cybg);border-color:var(--cy);color:var(--cy)}
+.lvs .on b{color:var(--cy)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:4px 14px}
+.card.sel{border-color:var(--cy);box-shadow:0 0 0 1px var(--cy)}
+.ico{width:44px;height:44px;border-radius:12px;background:var(--cybg);color:var(--cy);display:grid;place-items:center;grid-row:span 2}
+.nm{font-weight:700;font-size:17px;text-transform:capitalize}
+.pres{color:var(--muted);font-size:14px}
+.price{text-align:right;grid-row:span 2}
+.price b{font-size:22px;font-weight:800;display:block;line-height:1.1}
+.price small{color:var(--gr);font-weight:600;font-size:13px}
+.price span{display:block;color:var(--muted);font-size:13px}
+.meta{grid-column:2/4;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:13.5px;color:var(--muted);margin-top:6px}
+.meta strong{color:var(--ink)}
+.ok{background:var(--grbg);color:var(--gr)}.cl{background:var(--ambg);color:var(--am)}
+.acts{grid-column:1/4;display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);align-items:center}
+.acts a{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:10px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;font-size:14px;min-height:40px}
+.cmp{margin-left:auto;display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14px;cursor:pointer;padding:8px 10px;border-radius:10px}
+.cmp input{width:18px;height:18px;accent-color:var(--cy)}
+.more{margin-top:12px;width:100%;padding:12px}
+@media(max-width:560px){.card{grid-template-columns:40px minmax(0,1fr)}.price{grid-column:2;grid-row:auto;text-align:left}.meta{grid-column:1/3}.acts{grid-column:1/3}.cmp{margin-left:0}}
+</style>
+<section>
+<div class="list" id="list"></div>
+<button class="more" id="more"></button>
+</section>
+
+<style>
+.side{display:flex;flex-direction:column;gap:14px;position:sticky;top:12px}
+@media(max-width:900px){.side{position:static}}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.box h3{margin:0 0 10px;font-size:15px}
+.map{height:150px;border-radius:10px;background:repeating-linear-gradient(45deg,var(--card2) 0 12px,var(--bg) 12px 24px);display:grid;place-items:center;color:var(--muted);font-size:13px}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.pills button{min-height:34px;padding:5px 12px;font-size:13px;border-radius:999px}
+.pills .on{background:var(--cybg);border-color:var(--cy);color:var(--cy)}
+.lbl{font-size:13px;font-weight:600;margin-bottom:6px;display:flex;justify-content:space-between}
+.rng{position:relative;height:30px}
+.rng input{position:absolute;inset:0;width:100%;appearance:none;background:none;pointer-events:none;margin:0}
+.rng input::-webkit-slider-thumb{appearance:none;pointer-events:auto;width:20px;height:20px;border-radius:50%;background:var(--cy);border:3px solid var(--card);cursor:pointer}
+.rng input::-moz-range-thumb{pointer-events:auto;width:16px;height:16px;border-radius:50%;background:var(--cy);border:3px solid var(--card);cursor:pointer}
+.trk{position:absolute;left:0;right:0;top:13px;height:4px;border-radius:4px;background:var(--line)}
+.fill{position:absolute;top:13px;height:4px;border-radius:4px;background:var(--cy)}
+.hint{font-size:12.5px;color:var(--muted);margin:4px 0 12px}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px}
+</style>
+<aside class="side">
+<div class="box"><h3>Farmacias en el mapa</h3><div class="map">Mapa (igual que hoy)</div></div>
+<div class="box">
+<h3>Filtros</h3>
+<div class="lbl">Presentación</div>
+<div class="pills" id="pres"><button class="on" data-p="">Todas</button><button data-p="Tableta">Tableta</button><button data-p="Cápsula">Cápsula</button></div>
+<div class="lbl"><span>Precio por unidad</span><span id="rv"></span></div>
+<div class="rng"><div class="trk"></div><div class="fill" id="fill"></div>
+<input type="range" id="lo" min="20" max="30" value="20" step="1" aria-label="Precio mínimo">
+<input type="range" id="hi" min="20" max="30" value="30" step="1" aria-label="Precio máximo"></div>
+<p class="hint">Una sola barra con dos manijas. La lista se actualiza al soltar, sin mover la página.</p>
+<label class="chk"><input type="checkbox" id="open">Solo farmacias abiertas</label>
+</div>
+</aside>
+</div>
+</main>
+
+<style>
+.tray{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(760px,calc(100% - 24px));background:var(--card);border:1px solid var(--cy);border-radius:16px;padding:12px 14px;display:none;gap:12px;align-items:center;flex-wrap:wrap;box-shadow:0 10px 30px rgba(0,0,0,.35);z-index:5}
+.tray.on{display:flex}
+.tray .t{font-weight:700}
+.minis{display:flex;gap:6px;flex-wrap:wrap;flex:1}
+.mini{background:var(--card2);border-radius:999px;padding:4px 6px 4px 12px;font-size:13px;display:inline-flex;gap:6px;align-items:center}
+.mini button{min-height:26px;padding:0 8px;border:0;font-size:15px}
+.dlg{position:fixed;inset:0;background:rgba(3,10,18,.6);display:none;align-items:flex-start;justify-content:center;padding:40px 12px;overflow:auto;z-index:6}
+.dlg.on{display:flex}
+.pane{background:var(--card);border:1px solid var(--line);border-radius:16px;width:min(900px,100%);padding:20px}
+.pane header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+.pane h2{margin:0;font-size:22px}
+.pane p{color:var(--muted);margin:0 0 14px;font-size:14px}
+.rows{display:flex;flex-direction:column;gap:8px}
+.row{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:12px}
+.row.best{border-color:var(--gr);background:var(--grbg)}
+.row .n{font-weight:700;text-transform:capitalize}
+.row .s{font-size:13px;color:var(--muted)}
+.bar{height:8px;border-radius:6px;background:var(--line);margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--cy);border-radius:6px}
+.row.best .bar i{background:var(--gr)}
+.u{text-align:right}
+.u b{font-size:18px}
+.diff{font-size:12.5px;color:var(--am);font-weight:600}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) auto}.row>div:nth-child(2){grid-column:1/3;order:3}}
+</style>
+<div class="tray" id="tray" role="region" aria-label="Comparación"><span class="t" id="tt"></span><div class="minis" id="minis"></div><button id="clr">Quitar todo</button><button class="pri" id="see">Ver comparación</button></div>
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="ch"><div class="pane"><header><h2 id="ch">Comparación de ofertas</h2><button id="cls" aria-label="Cerrar">Cerrar</button></header><p>Ordenadas por precio por unidad. Precios referenciales; confirma con la farmacia.</p><div class="rows" id="rows"></div></div></div>
+
+<script>
+{
+const D=[
+["Topiramato","50 mg · Tableta","FARMA YES","Av. 9 de Diciembre 290","Tableta","8/12",false,[["Caja x30",30,6.31]]],
+["Loperamida","2 mg · Cápsula · Cordillera Pharma","FARMA_7","Ramón Castilla","Cápsula","1/12",false,[["Caja x100",100,22.20],["Blíster x10",10,2.40],["Unidad",1,0.25]]],
+["Trimetoprima + sulfametoxazol","160/800 mg · Tableta · Laboratorios Pacífico","FARMA_7","Ramón Castilla","Tableta","1/12",false,[["Caja x30",30,7.10],["Blíster x10",10,2.50]]],
+["Levetiracetam","500 mg · Tableta","FARMA YES","Av. 9 de Diciembre 290","Tableta","8/12",true,[["Caja x10",10,3.18]]],
+["Topiramato","50 mg · Tableta","FARMA YES","Av. 9 de Diciembre 290","Tableta","8/12",true,[["Caja x50",50,13.91]]],
+["Loperamida","2 mg · Cápsula · Laboratorios Túpac","FARMA YES","Av. 9 de Diciembre 290","Cápsula","1/12",true,[["Caja x20",20,5.60],["Unidad",1,0.30]]],
+["Glibenclamida","5 mg · Tableta · Glibear · Nova Salud Labs","FARMA_7","Ramón Castilla","Tableta","1/12",false,[["Caja x30",30,8.70],["Blíster x10",10,3.00],["Unidad",1,0.30]]],
+["Amoxicilina","500 mg · Cápsula","FARMA YES","Av. 9 de Diciembre 290","Cápsula","8/12",true,[["Caja x100",100,29.50],["Blíster x10",10,3.20],["Unidad",1,0.33]]],
+["Amlodipino","10 mg · Tableta","FARMA_7","Ramón Castilla","Tableta","1/12",false,[["Caja x30",30,8.40]]],
+["Ambroxol","30 mg · Tableta","FARMA YES","Av. 9 de Diciembre 290","Tableta","8/12",true,[["Caja x20",20,5.80],["Blíster x10",10,3.00]]]
+].map((r,i)=>({id:i,nm:r[0],pres:r[1],ph:r[2],ad:r[3],t:r[4],up:r[5],open:r[6],lv:r[7],u:r[7][0][2]/r[7][0][1]}));
+const L={};const cur=d=>d.lv[L[d.id]||0];
+const $=s=>document.getElementById(s);
+const S={pres:"",lo:.20,hi:.30,open:false,shown:6,cmp:new Set()};
+const pill='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="1.6"/><circle cx="15" cy="9" r="1.6"/><circle cx="9" cy="15" r="1.6"/><circle cx="15" cy="15" r="1.6"/></svg>';
+const cap='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="8" width="20" height="8" rx="4" transform="rotate(-35 12 12)"/></svg>';
+const pin='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>';
+const sol=x=>"S/ "+x.toFixed(2);
+const flt=()=>D.filter(d=>(!S.pres||d.t===S.pres)&&d.u>=S.lo-1e-9&&d.u<=S.hi+1e-9&&(!S.open||d.open)).sort((a,b)=>a.u-b.u);
+function card(d){const c=cur(d);const k=L[d.id]||0;return `<article class="card${S.cmp.has(d.id)?" sel":""}" data-id="${d.id}">
+<div class="ico">${d.t==="Cápsula"?cap:pill}</div>
+<div><div class="nm">${d.nm}</div><div class="pres">${d.pres}</div></div>
+<div class="price"><b>${sol(c[2])}</b><small>${c[1]>1?sol(c[2]/c[1])+" c/u":"precio por unidad"}</small><span>${c[0]}</span></div>
+${d.lv.length>1?`<div class="lvs" role="group" aria-label="Cómo comprar">${d.lv.map((l,i)=>`<button data-l="${i}" class="${i===k?"on":""}" aria-pressed="${i===k}">${l[0]}<b>${sol(l[2])}</b></button>`).join("")}</div>`:`<div class="lvs"><span class="chip" style="background:var(--card2);color:var(--muted)">Solo se vende por ${d.lv[0][0].toLowerCase()}</span></div>`}
+<div class="meta"><strong>${d.ph}</strong><span class="chip ok">Disponible</span><span class="chip ${d.open?"ok":"cl"}">${d.open?"Abierto ahora":"Cerrado ahora"}</span><span>${d.ad}</span><span>Actualizado el ${d.up}</span></div>
+<div class="acts"><button class="pri">Reservar ${c[0].toLowerCase()}</button><button>Ver farmacia</button><a href="https://www.openstreetmap.org/search?query=${encodeURIComponent(d.ad+" Ayacucho")}" rel="noopener">${pin}Cómo llegar</a>
+<label class="cmp"><input type="checkbox" data-c="${d.id}" ${S.cmp.has(d.id)?"checked":""}>Comparar</label></div></article>`}
+function draw(){const f=flt();$("cnt").textContent=f.length+" resultados de ejemplo (en la web eran 188)";$("list").innerHTML=f.slice(0,S.shown).map(card).join("")||'<p class="count">Ningún resultado con esos filtros.</p>';const m=$("more");const r=f.length-S.shown;m.style.display=r>0?"block":"none";m.textContent="Mostrar "+Math.min(r,20)+" más ("+r+" restantes)";tray()}
+function tray(){const c=[...S.cmp].map(i=>D[i]);$("tray").classList.toggle("on",c.length>0);$("tt").textContent="Comparando "+c.length;$("minis").innerHTML=c.map(d=>`<span class="mini">${d.nm} · ${d.ph}<button data-r="${d.id}" aria-label="Quitar">×</button></span>`).join("")}
+function cmpView(){const c=[...S.cmp].map(i=>{const d=D[i],l=cur(d);return{...d,l,cu:l[2]/l[1]}}).sort((a,b)=>a.cu-b.cu);const min=c[0].cu,max=c[c.length-1].cu;$("rows").innerHTML=c.map((d,i)=>`<div class="row${i===0?" best":""}"><div><div class="n">${d.nm}</div><div class="s">${d.ph} · ${d.pres}</div></div><div>${i===0?'<span class="chip ok">Más barato por unidad</span>':`<span class="diff">+${sol(d.cu-min)} c/u (+${Math.round((d.cu-min)/min*100)} %)</span>`}<div class="bar"><i style="width:${Math.max(8,d.cu/max*100)}%"></i></div></div><div class="u"><b>${sol(d.cu)}</b><div class="s">c/u · ${d.l[0]} a ${sol(d.l[2])}</div></div></div>`).join("");$("dlg").classList.add("on");$("cls").focus()}
+function rv(){const lo=+$("lo").value,hi=+$("hi").value;$("rv").textContent=sol(lo/100)+" – "+sol(hi/100);$("fill").style.left=(lo-20)*10+"%";$("fill").style.right=(30-hi)*10+"%"}
+$("lo").addEventListener("input",()=>{if(+$("lo").value>+$("hi").value)$("lo").value=$("hi").value;rv()});
+$("hi").addEventListener("input",()=>{if(+$("hi").value<+$("lo").value)$("hi").value=$("lo").value;rv()});
+for(const k of["lo","hi"])$(k).addEventListener("change",()=>{S.lo=+$("lo").value/100;S.hi=+$("hi").value/100;draw()});
+$("pres").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.pres=b.dataset.p;for(const x of $("pres").children)x.classList.toggle("on",x===b);draw()});
+$("open").addEventListener("change",e=>{S.open=e.target.checked;draw()});
+$("more").addEventListener("click",()=>{S.shown+=20;draw()});
+$("list").addEventListener("change",e=>{const c=e.target.dataset.c;if(c===undefined)return;const i=+c;e.target.checked?S.cmp.add(i):S.cmp.delete(i);e.target.closest(".card").classList.toggle("sel",e.target.checked);tray()});
+$("list").addEventListener("click",e=>{const b=e.target.closest(".lvs button");if(!b)return;const id=+b.closest(".card").dataset.id;L[id]=+b.dataset.l;draw()});
+$("minis").addEventListener("click",e=>{const r=e.target.dataset.r;if(r===undefined)return;S.cmp.delete(+r);draw()});
+$("clr").addEventListener("click",()=>{S.cmp.clear();draw()});
+$("see").addEventListener("click",()=>{if(S.cmp.size)cmpView()});
+$("cls").addEventListener("click",()=>$("dlg").classList.remove("on"));
+$("dlg").addEventListener("click",e=>{if(e.target.id==="dlg")$("dlg").classList.remove("on")});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")$("dlg").classList.remove("on")});
+S.cmp.add(1);S.cmp.add(2);
+rv();draw();
+}
+</script>
+</body>
+</html>

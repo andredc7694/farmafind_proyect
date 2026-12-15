@@ -59,10 +59,11 @@ test('Spec 036c · flujo completo: inventario desglosado, mínimo, búsqueda pú
   await page.goto(`${BASE}/search`);
   await page.getByLabel(/Nombre comercial o principio activo/i).fill('paracetamol');
   await page.getByRole('button', { name: /^Buscar$/i }).click();
-  await expect(page.getByText('Caja x100: S/ 40.00')).toBeVisible({ timeout: 15000 });
-  await expect(page.getByText('Blíster x10: S/ 5.00')).toBeVisible();
-  await expect(page.getByText('Tableta: S/ 1.50')).toBeVisible();
-  await expect(page.getByText('Equivale a S/ 0.40 c/u (referencia)')).toBeVisible();
+  // Spec 037 (búsqueda v2): cada forma es un botón con su precio y bajo el precio grande va «S/ X c/u».
+  await expect(page.getByRole('button', { name: 'Caja x100: S/ 40.00' })).toBeVisible({ timeout: 15000 });
+  await expect(page.getByRole('button', { name: 'Blíster x10: S/ 5.00' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Tableta: S/ 1.50' })).toBeVisible();
+  await expect(page.locator('.offer').first().getByText('S/ 0.40 c/u', { exact: true })).toBeVisible();
   await expect(page.getByText('24 cajas + 5 tabletas')).toHaveCount(0);
 
   // 3) FarmaIA: comparación muestra opciones reales y equivalencia referencial
