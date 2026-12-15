@@ -1,11 +1,20 @@
 # Estado del proyecto FarmaFind
 
+## Spec 037 · Despliegue de la corrección del mapa · 2026-12-15
+
+- Andre autorizó el despliegue y confirmó el resultado en el navegador. Frontend desplegado: `39436af396b17192a75e2c0695f2ac32614fe456` (PR #80); nginx inició a las 01:36:43 del 15/12/2026 (America/Lima). La aceptación final `T048` sigue pendiente.
+- Respaldo previo `pg_dump -Fc` verificado con `pg_restore --list` (1.322 líneas) y copia local con SHA-256 coincidente: `7d4041fecb738cf1408ef16435ddbab053a161ebbb38bd7edbfdc0d07a01fdeb`.
+- Solo se reconstruyó y recreó nginx. Los seis servicios quedaron saludables; API 1, API 2, notifications, PostgreSQL y Redis conservaron tiempos de ejecución de 5 o 6 días. Sin migraciones ni cambios de entorno.
+- Pruebas de humo: frontend HTTPS 200, archivo JavaScript de la nueva compilación 200, API `/health` con estado `ok` y registros recientes de nginx sin errores graves. La compilación mantuvo el aviso del bundle JavaScript superior a 500 kB.
+- DEMO actualizada por fast-forward y copia manual de revisión detenida sin borrar contenedores ni datos, tras la confirmación de Andre.
+
+
 ## Spec 037 · Corrección del mapa de búsqueda (PR #80) · 2026-12-15
 
 - Andre aprobó visualmente el commit `b0e6150` en la copia de revisión y autorizó la integración con merge commit. Rama `fix/037-mapa-busqueda`. Solo frontend.
 - Qué se corrigió: `invalidateSize()` con `ResizeObserver` (se desconecta al desmontar) en el mapa de la barra lateral, la vista «Mapa», las páginas de farmacia y el selector de punto; las etiquetas de precio que chocan se apilan hacia arriba (sin librerías nuevas).
 - Pruebas ejecutadas: suite completa con cobertura (frontend: 183 archivos, 1096 aprobadas y 1 omitida), `npm run check` y `npm run build` correctos; prueba nueva `frontend/tests/f031/mapa-tamano-etiquetas.test.jsx`.
-- **No desplegado:** producción sigue en `f4ab0c2` hasta que Andre autorice un nuevo despliegue de frontend.
+- Desplegado posteriormente en producción y confirmado por Andre; ver registro superior.
 
 ## Spec 037 · Despliegue de búsqueda a producción · 2026-12-15
 
@@ -14,7 +23,7 @@
 - Solo se reconstruyó y recreó nginx. Los seis servicios quedaron saludables; API 1, API 2, notifications, PostgreSQL y Redis conservaron tiempos de ejecución de 5 o 6 días. Sin migraciones ni cambios de entorno.
 - Pruebas de humo: frontend HTTPS 200, archivo JavaScript de la nueva compilación 200, API `/health` con estado `ok` y registros recientes de nginx sin errores graves.
 - Pendiente: la compilación advierte que el bundle JavaScript principal supera 500 kB.
-- Defecto conocido confirmado por Andre: el mapa de la búsqueda solo pinta la parte superior (gris abajo) y los precios de farmacias cercanas se superponen; corrección en curso.
+- La observación del mapa de este despliegue se corrigió en el PR #80 y Andre confirmó el despliegue posterior.
 
 
 ## Spec 037 · Búsqueda v2 · aprobada · 2026-12-14
