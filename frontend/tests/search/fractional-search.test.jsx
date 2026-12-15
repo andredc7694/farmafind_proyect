@@ -29,16 +29,16 @@ describe('Spec 036c · T032 Búsqueda pública y FarmaIA con opciones reales y r
     };
     render(<ul><OfferCard offer={offer} comparables={[]} gapCents={0} compared={false} compareDisabled={false} onCompare={() => {}} selected={false} onSelect={() => {}} /></ul>);
 
-    expect(screen.getByText('Caja x100: S/ 20.00')).toBeTruthy();
     const box = screen.getByRole('button', { name: 'Caja x100: S/ 20.00' });
     const blister = screen.getByRole('button', { name: 'Blíster x10: S/ 1.00' });
     expect(blister.getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByText('Equivale a S/ 0.10 c/u (referencia)')).toBeTruthy();
+    expect(screen.getByText('S/ 0.10 c/u')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Reservar blíster x10' })).toBeTruthy();
     fireEvent.click(box);
     expect(box.getAttribute('aria-pressed')).toBe('true');
     expect(blister.getAttribute('aria-pressed')).toBe('false');
-    expect(screen.getByText('Equivale a S/ 0.20 c/u (referencia)')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Reservar' }).getAttribute('href')).toContain('saleLevel=ENVASE');
+    expect(screen.getByText('S/ 0.20 c/u')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Reservar caja x100' }).getAttribute('href')).toContain('saleLevel=ENVASE');
     expect(screen.queryByText(/Tableta:/i)).toBeNull();
   });
 

@@ -169,14 +169,18 @@ export function PublicOpeningHours({ days, now = new Date(), summaryLabel = null
   );
 }
 
-/** Pide los horarios públicos de una lista de farmacias (máximo 50) sin bloquear la vista. */
+/** Pide los horarios públicos de una lista de farmacias, en tandas de 50 (límite de la API), sin bloquear la vista. */
 export function usePublicOpeningHours(pharmacyIds, client = defaultClient) {
   const [hours, setHours] = useState({});
   const key = [...new Set(pharmacyIds)].sort().join(',');
   useEffect(() => {
     let current = true;
     if (!key) { setHours({}); return undefined; }
-    client.publicHours(key.split(',')).then(value => { if (current) setHours(value); }).catch(() => { if (current) setHours({}); });
+    const ids = key.split(',');
+    const batches = Array.from({ length: Math.ceil(ids.length / 50) }, (_, index) => ids.slice(index * 50, index * 50 + 50));
+    Promise.all(batches.map(batch => client.publicHours(batch)))
+      .then(values => { if (current) setHours(Object.assign({}, ...values)); })
+      .catch(() => { if (current) setHours({}); });
     return () => { current = false; };
   }, [key, client]);
   return hours;

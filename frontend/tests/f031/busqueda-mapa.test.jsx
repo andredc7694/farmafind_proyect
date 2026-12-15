@@ -125,8 +125,8 @@ describe('F03.1 · página completa (T007, T008, T010)', () => {
     await waitFor(() => expect(fake.log.markers).toHaveLength(3));
     expect(screen.getByText(/no tu posición/)).toBeTruthy();
     fireEvent.click(fake.log.markers[2].element); // Gamma desde el mapa → se resalta en la lista
-    await waitFor(() => expect(document.querySelector('li.offer.is-selected h2').textContent).toBe('Gamma'));
-    const betaCard = screen.getByRole('heading', { name: 'Beta' }).closest('li');
+    await waitFor(() => expect(document.querySelector('li.offer.is-selected .offer-pharmacy').textContent).toBe('Gamma'));
+    const betaCard = screen.getByText('Beta', { selector: '.offer-pharmacy' }).closest('li.offer');
     fireEvent.click(within(betaCard).getByRole('button', { name: 'Ver farmacia' })); // desde la lista → se resalta en el mapa
     await waitFor(() => expect(fake.log.markers[1].element.classList.contains('is-selected')).toBe(true));
     expect(betaCard.getAttribute('aria-current')).toBe('true');

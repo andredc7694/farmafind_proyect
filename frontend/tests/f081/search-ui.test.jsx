@@ -68,7 +68,7 @@ describe('F08.1 búsqueda unificada', () => {
     await search();
     expect(await screen.findByText(/S\/ 2\.00 más que el más bajo/)).toBeTruthy();
     expect(screen.getByText(/También en: Beta \(S\/ 10\.00\)/)).toBeTruthy();
-    expect(screen.getByText('Es el precio más bajo de esta página.', { exact: false })).toBeTruthy();
+    expect(screen.getByText('Es el precio más bajo de los resultados cargados.', { exact: false })).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Ver farmacias en el mapa' })).toBeNull();
     const toggle = screen.getByRole('group', { name: 'Vista de resultados' });
     expect(within(toggle).getByRole('button', { name: 'Lista' }).getAttribute('aria-pressed')).toBe('true');

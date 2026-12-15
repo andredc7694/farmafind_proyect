@@ -163,6 +163,7 @@
 ## Limpieza final (no en el PR #70)
 
 - [x] T059 Borrar `frontend/src/assistant/AssistantView.jsx` y `ConversationView.jsx` con sus pruebas (decisión de Andre, 2026-12-13). Condición previa: confirmar con `rg` que nadie los importa fuera de sus pruebas y que la redirección de `/assistant` a `/search` (PR #68) sigue en verde en `frontend/tests/app/assistant-redirect.test.jsx`. También `frontend/src/pharmacies/PharmacyDashboard.jsx` (decisión de Andre, PR #73), confirmando antes con `rg` que nadie lo importa.
+  - Nota 2026-12-14 (búsqueda v2): al quitar la sección «Comparación de ofertas» quedan sin uso las reglas `.comparison-panel`, `.comparison-list` y `.comparison-card*`; la tarjeta nueva deja sin uso `.offer-header`, `.offer-product`, `.offer-identity`, `.offer-unit-ref`, `.offer-option-item--envase` y `.search-map-footer`. **No se borraron**; pendiente de decisión de Andre. `ChartCanvas` y `mapOfferPriceComparison` siguen en uso por el gráfico superior.
 - [x] Estilos sin uso: 48 reglas y 61 selectores retirados de `screens.css` y `components.css`.
 - [x] `frontend/src/style.css` borrado (decisión de Andre, 2026-12-13): `rg` no encontró quién lo importara; `check`, `build` y suite correctos.
 - [x] Revisión visual de Andre: aprobada el 2026-12-13 en el navegador (commit `154eba8`, PR #75).
@@ -184,3 +185,12 @@ Resultado en `evidence.md`, sección 20. `T046` sigue pendiente: falta una corri
 - [x] Verificar en un equipo sin carga: `f081` caso 8 y `f021` casos «ambigüedad» y «archivo que no se abre» (3/3, `evidence.md` 20).
 - [ ] Backend: unificar el motivo de los movimientos de la importación directa para que el historial muestre los cambios.
 - [ ] Decidir si la importación directa debe permitir guardar perfiles de columnas.
+
+## Búsqueda v2 · maqueta `maquetas/busqueda-v2.html` · 2026-12-14
+
+Encargo de Andre: las dos etapas en un solo PR (rama `feat/037-busqueda-v2`). Solo frontend.
+
+- [x] T061 [US2] Tarjeta de oferta compacta con forma de compra elegida, «Cómo llegar» y reserva por nivel sin cambios de cálculo ni de envío.
+- [x] T062 [US2] Lista que baja con la página (dos por fila), «Mostrar 20 más» con la paginación de la API, barra de precio de dos manijas que filtra al soltar y página hasta 1400 px.
+- [x] T063 [US2] Bandeja «Comparando N» y diálogo de comparación por precio por unidad, en lugar de la sección y el gráfico del final.
+- [ ] T064 **Aceptación visual humana de Andre** en la copia de revisión. No autoaprobar.
