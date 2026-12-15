@@ -64,7 +64,12 @@ async function login(page, who, mfaSecret = null) {
     await page.getByLabel('Código de verificación').fill(totp(mfaSecret));
     await page.getByRole('button', { name: 'Verificar' }).click();
   }
-  await expect(page.getByRole('heading', { name: 'Sesión activa' })).toBeVisible();
+  if (who === admin && !mfaSecret) {
+    // Rol de plataforma sin segundo factor: el alta se exige al entrar.
+    await expect(page.getByRole('heading', { name: 'Verificación en dos pasos' })).toBeVisible();
+    return;
+  }
+  await expect(page.getByRole('region', { name: 'Identidad de tu cuenta' })).toBeVisible();
 }
 
 const state = { adminSecret: null };
@@ -73,22 +78,20 @@ const reactivateReason = 'Subsanacion documentada y aprobada en inspeccion E2E';
 
 test('admin con 2FA suspende farmacia activa y cancela sus reservas abiertas', async ({ page }) => {
   await login(page, admin);
-  // Activar 2FA en /mi-perfil
-  await open(page, '/mi-perfil');
-  await expect(page.getByRole('heading', { name: 'Mi perfil' })).toBeVisible();
-  await page.getByRole('button', { name: /Configurar segundo factor|Activar segundo factor/i }).click();
+  // Activar 2FA en la pantalla que aparece al entrar.
   const secretEl = page.locator('code').first();
   await expect(secretEl).toBeVisible();
   state.adminSecret = (await secretEl.textContent()).trim();
   await page.getByLabel(/Primer código generado|Código de 6 dígitos/i).fill(totp(state.adminSecret));
   await page.getByRole('button', { name: /^Activar$|Confirmar/i }).last().click();
-  await expect(page.getByText(/Segundo factor activo|activado/i)).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Identidad de tu cuenta' })).toBeVisible();
 
   await open(page, '/admin/farmacias/estado');
   await expect(page.getByRole('heading', { name: 'Gestión de estado de farmacias' })).toBeVisible();
   await page.getByRole('button', { name: new RegExp(pharmacyName) }).click();
   await page.getByLabel(/Motivo obligatorio/i).fill(suspendReason);
   await page.getByRole('button', { name: 'Suspender farmacia' }).click();
+  await page.getByRole('button', { name: 'Confirmar suspensión' }).click();
 
   await expect(page.getByText('Farmacia suspendida. Reservas abiertas canceladas: 1.')).toBeVisible();
   await expect(page.getByText(suspendReason)).toBeVisible();
@@ -115,6 +118,7 @@ test('admin con 2FA reactiva la farmacia suspendida y vuelve a estado Activa', a
   await page.getByRole('button', { name: new RegExp(pharmacyName) }).click();
   await page.getByLabel(/Motivo obligatorio/i).fill(reactivateReason);
   await page.getByRole('button', { name: 'Reactivar farmacia' }).click();
+  await page.getByRole('button', { name: 'Confirmar reactivación' }).click();
 
   await expect(page.getByText('Farmacia reactivada correctamente.')).toBeVisible();
   await expect(page.getByText(reactivateReason)).toBeVisible();

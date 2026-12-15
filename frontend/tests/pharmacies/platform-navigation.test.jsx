@@ -43,7 +43,7 @@ describe('F02.5 navegación de plataforma', () => {
     const sidebar = await screen.findByRole('complementary', { name: 'Menú lateral de Administración' });
     expect((await within(sidebar).findByRole('link', { name: 'Revisar solicitudes' })).getAttribute('aria-current')).toBe('page');
     expect(within(sidebar).getByRole('link', { name: 'Volver al sitio público' }).getAttribute('href')).toBe('/');
-    fireEvent.click(within(sidebar).getByRole('button', { name: 'Colapsar menú lateral' }));
+    fireEvent.click(within(sidebar).getByRole('button', { name: 'Contraer menú lateral' }));
     expect(sidebar.closest('.ff-sidebar-layout').classList.contains('is-collapsed')).toBe(true);
     fireEvent.click(within(sidebar).getByRole('button', { name: 'Expandir menú lateral' }));
     expect(sidebar.closest('.ff-sidebar-layout').classList.contains('is-collapsed')).toBe(false);

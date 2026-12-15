@@ -179,6 +179,14 @@ export function IdentityApp({
 
   const showAccessLayout = status !== 'authenticated' || securityGate;
 
+  // /reservations: con sesión normal muestra solo las reservas; sin sesión, el acceso en la misma URL (conserva la oferta).
+  if (reservationsMode && status === 'loading') {
+    return <main className="page-stack reservations-page"><p role="status">Cargando reservas…</p></main>;
+  }
+  if (reservationsMode && status === 'authenticated' && !securityGate) {
+    return <main className="page-stack reservations-page"><ReservationsView /></main>;
+  }
+
   return (
     <main className={showAccessLayout ? "page-stack identity-shell access-page" : "page-stack identity-shell"}>
       <h1 className={showAccessLayout && !reservationsMode ? "visually-hidden" : undefined}>{pageTitle}</h1>
@@ -247,13 +255,6 @@ export function IdentityApp({
           status={pharmacyStatus}
           onSelect={selectPharmacy}
           emptyNotice={inventoryMode || locationMode ? 'Esta área es para cuentas que trabajan en una farmacia. Tu cuenta todavía no tiene ninguna.' : null}
-        />
-      )}
-
-      {status === 'authenticated' && !securityGate && reservationsMode && (
-        <ReservationsView
-          pharmacyId={activePharmacyId}
-          capabilities={pharmacies.find(item => item.pharmacyId === activePharmacyId)?.delegationCodes ?? []}
         />
       )}
 

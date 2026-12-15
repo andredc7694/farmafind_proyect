@@ -22,14 +22,19 @@ async function login(page, account) {
   await form.getByLabel('Contraseña').fill(account.password);
   await form.getByRole('button', { name: 'Iniciar sesión' }).click();
 }
+async function openQueue(page) {
+  await expect(page.getByRole('heading', { name: 'Mis reservas' })).toBeVisible(); // sesión iniciada
+  await page.goto('/farmacias/panel?seccion=reservas');
+}
 const status = (page, url) => page.evaluate(async target => (await fetch(target, { credentials: 'same-origin' })).status, url);
 async function newPage(browser) { const context = await browser.newContext({ baseURL: 'http://127.0.0.1:5173', serviceWorkers: 'block' }); return { context, page: await context.newPage() }; }
 const cards = page => page.locator('[data-reservation-id]');
 
 test('el cliente reserva con preferencia; la cola de la farmacia se actualiza sola y confirmar fija el vencimiento de siempre', async ({ browser }) => {
   const staff = await newPage(browser); shared.staff = staff;
+  // Spec 037: la cola de la farmacia vive en el panel; /reservations es solo para las reservas propias.
   await open(staff.page); await login(staff.page, owner);
-  await staff.page.getByRole('button', { name: 'Farmacia Alfa' }).click();
+  await openQueue(staff.page);
   await expect(staff.page.getByRole('heading', { name: 'Centro de atención' })).toBeVisible();
   await expect(staff.page.getByText('No hay reservas de esta farmacia en este momento.')).toBeVisible();
   await expect(staff.page.getByText(/Se actualiza sola cada 30 s/)).toBeVisible();
@@ -87,8 +92,9 @@ test('entregar y cancelar cierran reservas; el historial y el CSV muestran solo 
   // La segunda cliente cancela su reserva pendiente.
   await shared.second.page.reload();
   await shared.second.page.getByRole('button', { name: 'Cancelar reserva' }).click();
+  await shared.second.page.getByRole('button', { name: 'Sí, cancelar reserva' }).click();
   await expect(shared.second.page.getByText('CANCELADA')).toBeVisible();
-  await staff.getByRole('tab', { name: 'Historial' }).click();
+  await staff.getByRole('navigation', { name: 'Secciones de la farmacia' }).getByRole('button', { name: 'Historial' }).click();
   await expect(staff.locator('.reservation-queue li')).toHaveCount(2, { timeout: 20000 });
   await expect(staff.locator('.reservation-queue li .ff-badge', { hasText: /^Entregada$/ })).toHaveCount(1);
   await expect(staff.locator('.reservation-queue li .ff-badge', { hasText: /^Cancelada$/ })).toHaveCount(1);
@@ -111,7 +117,7 @@ test('entregar y cancelar cierran reservas; el historial y el CSV muestran solo 
 test('aislamiento Alfa/Beta: otra farmacia y un cliente no ven la cola, el historial ni la exportación', async ({ browser }) => {
   const other = await newPage(browser);
   await open(other.page); await login(other.page, ownerB);
-  await other.page.getByRole('button', { name: 'Farmacia Beta' }).click();
+  await openQueue(other.page);
   await expect(other.page.getByRole('heading', { name: 'Centro de atención' })).toBeVisible();
   await expect(other.page.getByText('No hay reservas de esta farmacia en este momento.')).toBeVisible();
   await expect(cards(other.page)).toHaveCount(0);

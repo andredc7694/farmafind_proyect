@@ -15,12 +15,18 @@ import { createLocalIdentityApp } from '../../backend/dist/identity-app.js';
 import { Argon2PasswordHasher } from '../../backend/dist/modules/usuarios/infrastructure/argon2-password.js';
 
 const root = process.cwd();
-const pgName = `ff-f025-susp-pg-${randomBytes(4).toString('hex')}`;
-const redisName = `ff-f025-susp-redis-${randomBytes(4).toString('hex')}`;
-const pgPort = 55431;
-const redisPort = 56389;
-const apiPort = 3001;
-const webPort = 5174;
+// pharmaciesTest exige el puerto nominal 55431: ver scripts/037/e2e-ports.mjs.
+const withPort = (value, port) => { const url = new URL(value); url.port = String(port); return url.toString(); };
+// Puertos y prefijo opcionales (spec 037); sin variables E2E_* se usan los de siempre.
+const prefix = process.env.E2E_CONTAINER_PREFIX;
+const pgName = `${prefix ?? 'ff-f025-susp'}-pg-${randomBytes(4).toString('hex')}`;
+const redisName = `${prefix ?? 'ff-f025-susp'}-redis-${randomBytes(4).toString('hex')}`;
+const pgPort = Number(process.env.E2E_PG_PORT ?? '55431');
+const redisPort = Number(process.env.E2E_REDIS_PORT ?? '56389');
+const apiPort = Number(process.env.E2E_API_PORT ?? '3001');
+const webPort = Number(process.env.E2E_WEB_PORT ?? '5174');
+// El navegador (en contenedor) siempre ve la web en 5174; el puente la lleva a `webPort`.
+const browserOrigin = 'http://127.0.0.1:5174';
 const dbName = `farmafind_f01_test_${randomBytes(6).toString('hex')}`;
 const pgPass = `pg_${randomBytes(18).toString('hex')}`;
 const authPass = `au_${randomBytes(18).toString('hex')}`;
@@ -149,8 +155,8 @@ async function seedFixture(adminUrl) {
     )).rows[0].id;
     await client.query(
       `INSERT INTO f04.reserva(usuario_id, farmacia_id, inventario_id, medicamento_id, cantidad,
-         estado, respuesta_expira_en)
-       VALUES ($1, $2, $3, $4, 2, 'PENDIENTE', now() + interval '30 minutes')`,
+         unidades_base, estado, respuesta_expira_en)
+       VALUES ($1, $2, $3, $4, 2, 2, 'PENDIENTE', now() + interval '30 minutes')`,
       [clientId, pharmacyId, invId, medId]
     );
   } finally {
@@ -165,14 +171,14 @@ try {
   await ensureFree(webPort);
 
   docker(
-    'run', '-d', '--rm', '--name', pgName,
+    'run', '-d', '--rm', '--name', pgName, ...(prefix ? ['--tmpfs', '/var/lib/postgresql'] : []),
     '-e', `POSTGRES_PASSWORD=${pgPass}`,
     '-p', `127.0.0.1:${pgPort}:5432`,
     'postgres:18.6-bookworm',
     '-c', 'cluster_name=farmafind-f025-test'
   );
   docker(
-    'run', '-d', '--rm', '--name', redisName,
+    'run', '-d', '--rm', '--name', redisName, ...(prefix ? ['--tmpfs', '/data'] : []),
     '-p', `127.0.0.1:${redisPort}:6379`,
     'redis:7-alpine'
   );
@@ -222,9 +228,9 @@ try {
   const runtimeUrl = `postgresql://ff_app_runtime:${runtimePass}@127.0.0.1:${pgPort}/${dbName}`;
   const localApp = await createLocalIdentityApp(
     {
-      authDatabaseUrl: authUrl,
-      tenantDatabaseUrl: runtimeUrl,
-      allowedOrigin: `http://127.0.0.1:${webPort}`,
+      authDatabaseUrl: withPort(authUrl, 55431),
+      tenantDatabaseUrl: withPort(runtimeUrl, 55431),
+      allowedOrigin: browserOrigin,
       csrfKey: randomBytes(32),
       abuseKey: randomBytes(32),
       mfaKey: randomBytes(32),
@@ -238,7 +244,7 @@ try {
         candidateLimit: 200,
       },
     },
-    url => new Pool({ connectionString: url })
+    url => new Pool({ connectionString: withPort(url, pgPort) })
   );
   apiClose = localApp.close;
   apiServer = await new Promise((resolveListen, rejectListen) => {
@@ -272,8 +278,9 @@ try {
   const pwChild = spawn(
     'docker',
     [
-      'run', '--rm',
+      'run', '--rm', ...(prefix ? ['--name', `${prefix}-pw`] : []),
       '--add-host=host.docker.internal:host-gateway',
+      '-e', `E2E_HOST_WEB_PORT=${webPort}`,
       '-e', 'F025_SUSP_E2E_CONTAINER=1',
       '-e', `F025_SUSP_ADMIN_EMAIL=${adminEmail}`,
       '-e', `F025_SUSP_ADMIN_PASSWORD=${adminPassword}`,

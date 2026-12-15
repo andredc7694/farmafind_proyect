@@ -153,7 +153,7 @@ export function SidebarLayout({
         <div className="ff-sidebar__footer">
           {footerSlot}
           <button type="button" className="ff-sidebar__item ff-sidebar__collapse" aria-pressed={collapsed}
-            aria-label={collapsed ? 'Expandir menú lateral' : 'Colapsar menú lateral'} title={collapsed ? 'Expandir menú' : 'Contraer menú'}
+            aria-label={collapsed ? 'Expandir menú lateral' : 'Contraer menú lateral'} title={collapsed ? 'Expandir menú' : 'Contraer menú'}
             onClick={() => setCollapsed(value => !value)}>
             {collapsed ? <PanelLeftOpen size={18} aria-hidden="true" /> : <PanelLeftClose size={18} aria-hidden="true" />}
             <span className="ff-sidebar__label">{collapsed ? 'Expandir menú' : 'Contraer menú'}</span>

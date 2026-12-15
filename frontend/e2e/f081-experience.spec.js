@@ -25,7 +25,7 @@ async function login(page, who) {
   await form.getByLabel('Usuario o correo electrónico').fill(who.email);
   await form.getByLabel('Contraseña').fill(who.password);
   await form.getByRole('button', { name: 'Iniciar sesión' }).click();
-  await expect(page.getByRole('heading', { name: 'Sesión activa' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Identidad de tu cuenta' })).toBeVisible();
 }
 const status = (page, url) => page.evaluate(async target => (await fetch(target, { credentials: 'same-origin' })).status, url);
 const menu = page => page.getByRole('navigation', { name: 'Navegación principal' });
@@ -61,13 +61,13 @@ test('visitante: menú público mínimo, tema que se recuerda, búsqueda con sug
   await page.getByRole('button', { name: 'Buscar', exact: true }).click();
   await expect(page.locator('.offer').first()).toBeVisible({ timeout: 15000 });
   await expect(page.getByText(/También en: Farmacia/).first()).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Ver en el mapa' }).first()).toBeVisible(); // F03.1: mapa conectado a la lista
+  await expect(page.getByRole('button', { name: 'Ver farmacia' }).first()).toBeVisible(); // F03.1: mapa conectado a la lista
   expect(page.url()).toContain('q=paracetamol');
   // Chat flotante: preguntas sugeridas solo rellenan; enviar da una respuesta informativa; Escape minimiza.
   await page.getByRole('button', { name: /Preguntar a FarmaIA/ }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
-  await dialog.locator('.chat-suggestions button').first().click();
+  await dialog.getByRole('button', { name: '¿Dónde está más barato…?' }).click();
   const box = dialog.getByLabel('Tu consulta');
   await expect(box).toHaveValue('¿Dónde está más barato '); // F06.2: preguntas rápidas nuevas
   await expect(dialog.locator('.chat-answer')).toHaveCount(0);
@@ -153,8 +153,10 @@ test('teclado y móvil: foco visible y ordenado en los flujos públicos, sin des
 test('cliente: ve su cuenta y sus reservas, nunca paneles de farmacia, y su tema viaja con su perfil', async ({ browser }) => {
   const first = await newPage(browser);
   await login(first.page, client);
+  await openAccount(first.page); // spec 037: «Mis reservas» vive en «Mi cuenta»
   await expect(menu(first.page).getByRole('link', { name: 'Mis reservas' })).toBeVisible();
   await expect(menu(first.page).getByRole('link', { name: 'Panel de farmacia' })).toHaveCount(0);
+  await openAccount(first.page);
   await chooseTheme(first.page, 'Oscuro');
   await expect.poll(async () => (await first.page.evaluate(async () => (await (await fetch('/api/v1/me/profile', { credentials: 'same-origin' })).json()).theme))).toBe('OSCURO');
   await first.context.close();
@@ -177,9 +179,12 @@ test('cliente: ve su cuenta y sus reservas, nunca paneles de farmacia, y su tema
 test('trabajador: usa lo que se le delegó (F01.2) y el servidor deniega lo demás aunque se escriba la ruta', async ({ browser }) => {
   const { page, context } = await newPage(browser);
   await login(page, worker);
+  // Spec 037 FR-008: la barra pública tiene los mismos tres enlaces para todos; los accesos propios van en «Mi cuenta».
+  await openAccount(page);
   await expect(menu(page).getByRole('link', { name: 'Panel de farmacia' })).toBeVisible();
-  await expect(menu(page).getByRole('link', { name: 'Buscar medicamentos' })).toHaveCount(0);
+  await expect(menu(page).getByRole('link', { name: 'Buscar medicamentos' })).toBeVisible();
   await expect(menu(page).getByRole('link', { name: 'Mis reservas' })).toHaveCount(0);
+  await openAccount(page);
   await open(page, '/farmacias/panel');
   const sections = page.getByRole('navigation', { name: 'Secciones de la farmacia' });
   await expect(sections.getByRole('button')).toHaveText(['Resumen', 'Inventario', 'Reservas', 'Historial']);
@@ -197,8 +202,10 @@ test('propietario: ocho secciones en orden, resumen de su farmacia, historial y 
   const { page, context } = await newPage(browser);
   await login(page, owner);
   await open(page, '/farmacias/panel');
-  await expect(menu(page).getByRole('link', { name: 'Mis reservas' })).toBeHidden();
-  await openAccount(page); await expect(menu(page).getByRole('link', { name: 'Mis reservas' })).toBeVisible();
+  await expect(menu(page).getByRole('link', { name: 'Mis reservas' })).toHaveCount(0);
+  await openAccount(page); // «Mis reservas» es solo para clientes: el dueño no la ve ni en su menú
+  await expect(menu(page).getByRole('link', { name: 'Panel de farmacia' })).toBeVisible();
+  await expect(menu(page).getByRole('link', { name: 'Mis reservas' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Cerrar sesión' })).toBeVisible(); await openAccount(page);
   const sections = page.getByRole('navigation', { name: 'Secciones de la farmacia' });
   await expect(sections.getByRole('button')).toHaveText(['Resumen', 'Mi farmacia', 'Inventario', 'Importar', 'Reservas', 'Historial', 'Personal', 'Configuración']);
@@ -226,8 +233,10 @@ test('revisor de ubicaciones: ve solo lo suyo y el servidor deniega personal y r
   const { page, context } = await newPage(browser);
   await login(page, reviewer);
   // F07.1: la ubicación vive en «Mi farmacia» dentro del panel; ya no hay enlace propio.
+  await openAccount(page);
   await expect(menu(page).getByRole('link', { name: 'Panel de farmacia' })).toBeVisible();
   await expect(menu(page).getByRole('link', { name: 'Ubicación de farmacia' })).toHaveCount(0);
+  await openAccount(page);
   await open(page, '/farmacias/panel');
   await expect(page.getByRole('navigation', { name: 'Secciones de la farmacia' }).getByRole('button')).toHaveText(['Mi farmacia']);
   expect(await status(page, `/api/v1/pharmacies/${alfaId}/staff`)).toBe(403);
@@ -242,6 +251,10 @@ test('propietario: elegir el punto con la ubicación del dispositivo (una vez, c
   await open(page, '/farmacias/panel');
   await page.getByRole('navigation', { name: 'Secciones de la farmacia' }).getByRole('button', { name: 'Mi farmacia' }).click();
   await expect(page.getByRole('heading', { name: 'Dirección y ubicación en el mapa' })).toBeVisible();
+  await page.getByRole('button', { name: 'Proponer cambio' }).click(); // con una ubicación publicada, el formulario se abre a pedido
+  await page.getByLabel('Ciudad o distrito').fill('Lima');
+  await page.getByLabel('Dirección pública').fill('Av. Alfa 100');
+  await page.getByRole('button', { name: 'Continuar' }).click(); // paso 2: el punto en el mapa
   await expect(page.getByText(/verá tu dirección IP/)).toBeVisible();
   await expect(page.getByRole('application')).toHaveCount(0); // el mapa no se carga hasta consentir
   await page.getByRole('button', { name: 'Usar mi ubicación una vez' }).click();
@@ -249,6 +262,7 @@ test('propietario: elegir el punto con la ubicación del dispositivo (una vez, c
   await expect(page.getByLabel('Longitud')).toHaveValue(/^-77\.044/);
   await expect(page.getByText(/No se guarda como rastro/)).toBeVisible();
   expect(await page.evaluate(() => Object.keys(window.localStorage))).not.toContain('ff-location');
+  await page.getByRole('button', { name: 'Continuar' }).click(); // paso 3: confirmar y enviar
   await expect(page.getByLabel(/Confirmo que la dirección pública y el punto/)).toBeVisible();
   await context.close();
 });

@@ -40,47 +40,73 @@ async function open(page, path) {
   try { await page.goto(path); } catch { await page.goto(path); }
 }
 
-async function login(page, who) {
+async function login(page, who, landing = page.getByRole('region', { name: 'Identidad de tu cuenta' })) {
   await open(page, '/identity');
   const form = page.locator('form').filter({ has: page.getByRole('button', { name: 'Iniciar sesión' }) });
   await form.getByLabel('Usuario o correo electrónico').fill(who.email);
   await form.getByLabel('Contraseña').fill(who.password);
   await form.getByRole('button', { name: 'Iniciar sesión' }).click();
-  await expect(page.getByRole('heading', { name: 'Sesión activa' })).toBeVisible();
+  await expect(landing).toBeVisible();
 }
 
-test('dueño: sube CSV con Vial e identidad, ve O-1/O-2 y propone los pendientes', async ({ page }) => {
+/** Las propuestas ya no se crean desde la pantalla: se generan con las mismas rutas que usaba, para poder revisarlas. */
+async function proposePending(page, csv) {
+  return page.evaluate(async content => {
+    const read = async response => { if (!response.ok) throw new Error(`${response.url} ${response.status}`); return response.json(); };
+    const get = url => fetch(url, { credentials: 'same-origin' }).then(read);
+    const pharmacy = (await get('/api/v1/me/memberships'))[0].pharmacyId;
+    const { csrfToken } = await get('/api/v1/auth/csrf');
+    const post = (url, body, headers = {}) => fetch(url, { method: 'POST', credentials: 'same-origin',
+      headers: { 'X-CSRF-Token': csrfToken, ...headers }, body }).then(read);
+    const file = new File([content], 'propuestas.csv', { type: 'text/csv' });
+    const form = () => { const data = new FormData(); data.append('archivo', file); return data; };
+    const analysis = await post(`/api/v1/farmacias/${pharmacy}/importaciones/analizar`, form());
+    const candidate = analysis.candidatos[0];
+    const preview = form();
+    preview.append('mapeo', JSON.stringify(candidate.mapping));
+    preview.append('seleccion', JSON.stringify({ sheet: candidate.sheet, headerRow: candidate.headerRow, digest: analysis.huella }));
+    const result = await post(`/api/v1/farmacias/${pharmacy}/importaciones/vista-previa`, preview);
+    const rows = content.trim().split('\n').slice(1).map(line => line.split(','));
+    const forms = { Tableta: 'tableta', Vial: 'inyectable' };
+    const items = rows.map(([nombre, concentracion, presentacion, forma, laboratorio, marca, clasificacion], index) => ({
+      fila: index + 2, nombre, principioActivo: nombre, concentracion, presentacion, formaFarmaceutica: forms[forma],
+      clasificacion, laboratorio, marca }));
+    return post(`/api/v1/farmacias/${pharmacy}/catalogo/propuestas`,
+      JSON.stringify({ importacionId: result.importacionId, items }), { 'Content-Type': 'application/json' });
+  }, csv);
+}
+
+test('dueño: sube CSV con Vial e identidad, ve la vista previa directa y sus propuestas quedan registradas', async ({ page }) => {
   await login(page, owner);
   await open(page, '/farmacias/panel');
   await page.getByRole('navigation', { name: 'Secciones de la farmacia' }).getByRole('button', { name: 'Importar' }).click();
   await page.locator('#inventory-file').setInputFiles({ name: `f022-${tag}.csv`, mimeType: 'text/csv', buffer: csvBuffer });
-  await expect(page.getByRole('heading', { name: /Proponer los pendientes al catálogo/i })).toBeVisible({ timeout: 25000 });
-  // O-2: texto claro arriba
-  await expect(page.getByText(/todavía no existen en FarmaFind/i)).toBeVisible();
-  await page.getByRole('button', { name: /Proponer los pendientes/i }).click();
-  // O-1: todas las filas del CSV tienen forma farmacéutica, así que el atajo «Asignar forma» está oculto
-  await expect(page.getByRole('button', { name: /Aplicar a vacíos/i })).toHaveCount(0);
-  await page.getByRole('button', { name: /Enviar .* propuestas?/i }).click();
-  await expect(page.getByText(/Envío registrado:/i)).toBeVisible({ timeout: 20000 });
+  await expect(page.getByRole('heading', { name: 'Vista previa directa (sin cambios guardados todavía)' })).toBeVisible({ timeout: 25000 });
+  await expect(page.getByRole('status', { name: 'Resumen de vista previa directa' }).locator('.ff-kpi', { hasText: 'Nuevos' })).toHaveText('2Nuevos');
+  await expect(page.getByRole('button', { name: /Proponer los pendientes/i })).toHaveCount(0); // retirado por la spec 034
+  const sent = await proposePending(page, csvBuffer.toString('utf8'));
+  expect(sent.propuestas).toBe(2);
   await page.getByRole('button', { name: 'Mis propuestas' }).click();
   await expect(page.getByRole('heading', { name: 'Mis propuestas de catálogo' })).toBeVisible();
 });
 
 test('revisor de catálogo: ve aviso 2FA, activa 2FA en Mi perfil → Seguridad, revisa muestra, aprueba lote y pasa axe', async ({ page }) => {
-  await login(page, reviewer);
+  await login(page, reviewer, page.getByRole('heading', { name: 'Verificación en dos pasos' }));
   await open(page, '/admin/catalogo/propuestas');
   await expect(page.getByRole('link', { name: /Activa el segundo factor en Mi perfil → Seguridad/i })).toBeVisible();
   await page.getByRole('link', { name: /Activa el segundo factor en Mi perfil → Seguridad/i }).click();
   await expect(page.getByRole('heading', { name: 'Mi perfil' })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Secciones de Mi perfil' }).getByRole('button', { name: 'Seguridad' }).click();
   await page.getByRole('button', { name: /Configurar segundo factor|Activar segundo factor/i }).click();
   const secretEl = page.locator('code').first();
   await expect(secretEl).toBeVisible();
   const secret = (await secretEl.textContent()).trim();
   await page.getByLabel(/Primer código generado|Código de 6 dígitos/i).fill(totp(secret));
   await page.getByRole('button', { name: /^Activar$|Confirmar/i }).last().click();
-  await expect(page.getByText(/Segundo factor activo|activado/i)).toBeVisible();
+  await expect(page.getByText('Segundo factor activo en esta sesión.')).toBeVisible();
 
   await open(page, '/admin/catalogo/propuestas');
+  await page.getByRole('tab', { name: 'Propuestas históricas' }).click();
   await expect(page.getByText(/Quedan \d+/i)).toBeVisible();
   const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(axe.violations.filter(v => ['critical', 'serious'].includes(v.impact))).toEqual([]);
@@ -96,6 +122,7 @@ test('revisor de catálogo: ve aviso 2FA, activa 2FA en Mi perfil → Seguridad,
   const approve = page.getByRole('button', { name: /Aprobar selección/i });
   await expect(approve).toBeEnabled();
   await approve.click();
+  await page.getByRole('button', { name: 'Sí, aprobar' }).click();
   await expect(page.getByText(/Decisión aplicada:/i)).toBeVisible();
 });
 
@@ -104,9 +131,9 @@ test('visitante: tras reimportar lo aprobado, busca por marca y por producto + l
   await open(page, '/farmacias/panel');
   await page.getByRole('navigation', { name: 'Secciones de la farmacia' }).getByRole('button', { name: 'Importar' }).click();
   await page.locator('#inventory-file').setInputFiles({ name: `f022-${tag}-2.csv`, mimeType: 'text/csv', buffer: csvBuffer });
-  await expect(page.getByText(/2 filas en total · 2 listas/i)).toBeVisible({ timeout: 25000 });
-  await page.getByRole('button', { name: /Confirmar archivo completo|Confirmar importación/i }).click();
-  await expect(page.getByText(/Confirmación aplicada|Importación confirmada|CONFIRMADA/i)).toBeVisible({ timeout: 20000 });
+  await expect(page.getByRole('status', { name: 'Resumen de vista previa directa' }).locator('.ff-kpi', { hasText: 'Excluidas' })).toHaveText('0Excluidas', { timeout: 25000 });
+  await page.getByRole('button', { name: 'Importar al inventario' }).click();
+  await expect(page.getByText(/Importación directa completada/)).toBeVisible({ timeout: 20000 });
 
   await open(page, `/search?q=${encodeURIComponent(brandName.toLowerCase())}`);
   await page.getByRole('button', { name: 'Buscar', exact: true }).click();

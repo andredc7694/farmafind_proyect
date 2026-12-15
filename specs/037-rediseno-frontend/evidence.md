@@ -329,3 +329,75 @@ Rama `chore/037-fase6a-limpieza`. Sin cambios de API, backend, datos ni permisos
 - `rg` sin coincidencias fuera de documentos; `index.html` carga `main.jsx`, que importa `design/index.css`.
 - `check` y `build` correctos (CSS compilado sin cambio: 139.049 bytes).
 - `test:coverage`: primera corrida con 1 fallo en `f081/panel.test.jsx` (la prueba comprueba la llamada sin esperarla; sola pasa 7/7); segunda corrida: **180 archivos, 1085 correctas y 1 omitida**.
+
+## 20. E2E antes del despliegue del frontend (2026-12-14)
+
+Rama `test/037-e2e-predespliegue` desde `main` (`8d7cb3f`), en un árbol fuera del repositorio. Entorno desechable:
+PostgreSQL 55442, Redis 16390, API 3011, web 5184, navegador Playwright 1.65.0 en contenedor, nombres `ff-e2e-037-*`, sin
+volúmenes. Ejecutor: `scripts/037/run-e2e.mjs`. La entrada local del backend solo admite URLs nominales en 55431, así que la
+configuración conserva ese número y las conexiones reales se desvían a 55442 (`scripts/037/e2e-ports.mjs`); el backend no cambió.
+Los ajustes de puertos son opcionales: sin variables `E2E_*` todo usa los valores anteriores (el modo por defecto no se reejecutó).
+
+### Resultado
+
+**No hubo una corrida única con todo en verde.** «Pasa» = pasó con el código actual en alguna de las corridas.
+
+| Suite | Pasan | Observación |
+|---|---|---|
+| a11y | 4/4 | |
+| f011-identity | 6/6 | |
+| f041-reservations | 4/4 | |
+| f022-catalog | 3/3 | |
+| f025-suspension | 3/3 | |
+| fractional-sale | 1/1 | |
+| inventory-layout-037 | 1/1 | |
+| integrated-flow | 4/4 | La fase con Redis detenido no se corrió. |
+| f081-experience | 8/8 | El caso 8 se verificó aparte. |
+| f021-import | 6/6 | «Ambigüedad» y «archivo que no se abre» se verificaron aparte. Además, 2 fallos conocidos. |
+
+### (c) Entorno
+
+Fallos intermitentes por lentitud del equipo, por lo que se dejaron de repetir las E2E:
+- `f081`, casos 6 y 4 en corridas distintas: `getByRole('region', { name: 'Identidad de tu cuenta' })`, `Timeout: 10000ms`,
+  con la pantalla todavía en «Cargando tu perfil…». Ambos casos habían pasado antes.
+- `f021`, caso de ambigüedad: `Test timeout of 60000ms exceeded.`
+
+### (b) Errores reales corregidos (frontend)
+
+1. `/reservations` sin sesión mostraba solo «No se pudieron consultar las reservas», sin formulario para entrar (desde
+   `b842937`). Un visitante que pulsaba «Reservar» no podía continuar. Ahora entra en la misma página y conserva la oferta
+   (`main.jsx`, `IdentityApp.jsx`, prueba `f08/reservations-access.test.jsx`).
+2. Botón del menú lateral: texto visible «Contraer menú» y nombre accesible «Colapsar menú lateral» (WCAG 2.5.3, 14 avisos
+   graves de axe). Ahora «Contraer menú lateral».
+
+### Errores reales NO corregidos
+
+3. **Backend (spec 034b):** la importación directa escribe los movimientos como «Importación directa <id>»
+   (`direct-import-repository.ts:244`) y el historial busca «Importación <id>» (`import-repository.ts:155`): muestra 0
+   agregados o actualizados y no aparece «Qué cambió», aunque el inventario sí cambia.
+4. **Spec 034b:** con la vista previa directa no hay forma de guardar un perfil de columnas (solo reutilizar los existentes).
+
+Ambos quedan como casos `test.fail` en `f021-import`: se ejecutan y avisarán cuando se corrijan.
+
+Comparación con producción (`71c9768`), leyendo el código: los dos ocurren igual allí. El motivo de los movimientos y la consulta del historial son los mismos, y el botón «Guardar perfil» ya estaba solo en la rama no directa, inalcanzable para quien puede importar. En cambio, el fallo 1 (`/reservations`) **no** está en producción (`b842937` es posterior): desplegar `main` sin este PR lo introduciría.
+
+### (a) Pruebas o datos desactualizados
+
+- Inicio de sesión: `/identity` lleva a `/mi-perfil`; «Personal», invitaciones y farmacia viven en el panel o en el perfil.
+- Terminología «contraseña», confirmaciones nuevas (cancelar reserva, suspender, reactivar, aprobar lote) y botones renombrados.
+- Navegación: tres enlaces públicos para todos (FR-008) y «Mis reservas» solo para clientes.
+- Importación directa (spec 034): la vista previa y la exclusión cambiaron; «Proponer los pendientes» se retiró de la farmacia,
+  así que `f022` crea las propuestas por las mismas rutas API para seguir probando su revisión.
+- La vista directa muestra un motivo por fila: «precio y stock vacíos» se comprueba con dos filas.
+- Datos de prueba: reserva de suspensión sin `unidades_base`; el arnés F04.1 no configura la búsqueda, por lo que `f041` usa
+  el fixture F08.1; permisos de perfil y datos de revisor añadidos.
+
+### Casos pendientes, corridos después
+
+Con el equipo sin otras tareas pesadas y en el mismo entorno desechable (borrado al terminar): `f081` caso 8, **1/1**; `f021` «ambigüedad» y «archivo que no se abre», **2/2**.
+
+### Verificación sin navegador
+
+- `npm run check`: correcto (417 archivos JS y TypeScript estricto).
+- `npm run test:coverage`: **181 archivos, 1087 correctas y 1 omitida**. La primera corrida falló porque la prueba nueva no cargaba (error del propio archivo), corregido.
+- `npm run build` con las variables del CI: correcto.

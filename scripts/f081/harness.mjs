@@ -10,6 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Client, Pool } from 'pg';
 import { fixtureAdminUrl } from '../f01/fixture-admin-url.mjs';
+import { guardUrl, pgPort, realUrl } from '../037/e2e-ports.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const privateDir = path.join(root, '.cache/f081-demo');
@@ -22,7 +23,7 @@ function adminBaseUrl() {
   const override = process.env.E2E_ADMIN_DATABASE_URL;
   if (!override) return fixtureAdminUrl(root);
   const url = new URL(override);
-  assert(url.hostname === '127.0.0.1' && url.port === '55431' && /^\/farmafind_f01_test_[a-f0-9]{12}$/.test(url.pathname), 'Conexión administrativa TEST no válida');
+  assert(url.hostname === '127.0.0.1' && url.port === pgPort && /^\/farmafind_f01_test_[a-f0-9]{12}$/.test(url.pathname), 'Conexión administrativa TEST no válida');
   return url.toString();
 }
 const hex = length => randomBytes(length).toString('hex');
@@ -34,12 +35,12 @@ function testSearchConfig(redisUrl) {
 }
 
 function adminUrl(database) { const url = new URL(adminBaseUrl()); if (database) url.pathname = `/${database}`; return url.toString(); }
-async function connect(url) { const client = new Client({ connectionString: url }); await client.connect(); return client; }
+async function connect(url) { const client = new Client({ connectionString: realUrl(url) }); await client.connect(); return client; }
 function readState() {
   const value = JSON.parse(readFileSync(stateFile, 'utf8'));
   assert.equal(value.kind, 'F081_TEST_DEMO_ONLY'); assert.match(value.database, markedDatabase);
   for (const key of ['authUrl', 'runtimeUrl']) {
-    const url = new URL(value[key]); assert.equal(url.hostname, '127.0.0.1'); assert.equal(url.port, '55431'); assert.equal(url.pathname, `/${value.database}`);
+    const url = new URL(value[key]); assert.equal(url.hostname, '127.0.0.1'); assert.equal(url.port, pgPort); assert.equal(url.pathname, `/${value.database}`);
   }
   return value;
 }
@@ -61,7 +62,7 @@ async function prepare() {
     const authRole = `f081_demo_auth_${suffix}`; const runtimeRole = `f081_demo_runtime_${suffix}`; const authPassword = hex(32); const runtimePassword = hex(32);
     await base.query(`CREATE DATABASE "${database}"`);
     await base.query(`COMMENT ON DATABASE "${database}" IS 'FarmaFind F07 TEST efimera'`); // marcador exigido por el migrador de F07
-    for (const migrate of [migrateTestDatabase, migrateF02TestDatabase, migrateF03TestDatabase, migrateF04TestDatabase, migrateF07TestDatabase]) await migrate(adminUrl(database), connect);
+    for (const migrate of [migrateTestDatabase, migrateF02TestDatabase, migrateF03TestDatabase, migrateF04TestDatabase, migrateF07TestDatabase]) await migrate(guardUrl(adminUrl(database)), connect);
     for (const [role, password, group] of [[authRole, authPassword, 'f01_auth'], [runtimeRole, runtimePassword, 'f01_runtime']]) {
       await base.query(`CREATE ROLE "${role}" LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOREPLICATION PASSWORD '${password}'`);
       await base.query(`GRANT ${group} TO "${role}"`);
@@ -117,14 +118,16 @@ async function serve() {
   const { loadReservationConfig } = await import('../../backend/dist/config/reservations.js');
   const { loadSearchConfig } = await import('../../backend/dist/config/search.js');
   const identity = validateLocalIdentityRuntime({ APP_MODE: 'identity', HOST: '127.0.0.1', PORT: '3000',
-    F01_AUTH_DATABASE_URL: state.authUrl, F01_DATABASE_URL: state.runtimeUrl, F01_CSRF_KEY_HEX: state.csrfKey, F01_ABUSE_KEY_HEX: state.abuseKey,
+    F01_AUTH_DATABASE_URL: guardUrl(state.authUrl), F01_DATABASE_URL: guardUrl(state.runtimeUrl), F01_CSRF_KEY_HEX: state.csrfKey, F01_ABUSE_KEY_HEX: state.abuseKey,
     F01_ALLOWED_ORIGIN: 'http://127.0.0.1:5173', F01_CSRF_TRUSTED_ORIGIN: 'http://127.0.0.1:5173', F01_COOKIE_SECURE: 'false', F01_ALLOW_HTTP_LOOPBACK: 'true' });
   const search = process.env.E2E_REDIS_URL ? testSearchConfig(process.env.E2E_REDIS_URL)
     : loadSearchConfig({ SEARCH_REDIS_URL: state.redisUrl, SEARCH_CACHE_TTL_SECONDS: '60', SEARCH_CACHE_TIMEOUT_MS: '150', SEARCH_CANDIDATE_LIMIT: '200' });
   identity.allowedOrigin = origin;
+  // Solo E2E de spec 037: segundo factor para las pruebas que lo activan (f022). Sin la variable no cambia nada.
+  if (process.env.E2E_MFA_KEY_HEX) identity.mfaKey = Buffer.from(process.env.E2E_MFA_KEY_HEX, 'hex');
   const reservations = loadReservationConfig({ RESERVATION_PENDING_MINUTES: '20', RESERVATION_EXPIRATION_BATCH_SIZE: '100' });
   delete process.env.FARMAFIND_AI_PROVIDER; // el asistente queda en modo mock determinista (sin proveedor externo)
-  const composed = await createLocalIdentityApp({ ...identity, search, reservations, geolocationTest: true }, url => new Pool({ connectionString: url, max: 6 }));
+  const composed = await createLocalIdentityApp({ ...identity, search, reservations, geolocationTest: true }, url => new Pool({ connectionString: realUrl(url), max: 6 }));
   const server = composed.app.listen(apiPort, '127.0.0.1', () => console.log(`F08.1 API TEST ${state.database}: http://127.0.0.1:${apiPort}/health`));
   let closing = false;
   const stop = () => { if (closing) return; closing = true; server.close(() => void composed.close()); };

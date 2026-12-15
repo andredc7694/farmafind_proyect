@@ -14,21 +14,27 @@ async function enterInventory(page) {
     const host = new URL(route.request().url()).hostname;
     return ['127.0.0.1', 'localhost'].includes(host) ? route.continue() : route.abort();
   });
-  await page.goto('/inventory');
+  await page.goto('/identity');
   const login = page.locator('form').filter({ has: page.getByRole('button', { name: 'Iniciar sesión' }) });
   await login.getByLabel('Correo electrónico').fill(email);
   await login.getByLabel('Contraseña').fill(password);
   await login.getByRole('button', { name: 'Iniciar sesión' }).click();
-  await page.getByRole('button', { name: 'Farmacia Alfa' }).click();
+  await expect(page.getByRole('region', { name: 'Identidad de tu cuenta' })).toBeVisible();
+  await page.goto('/farmacias/panel?seccion=importar');
   await expect(page.getByRole('heading', { name: 'Importar inventario' })).toBeVisible();
 }
+
+/** Spec 034/037: la vista previa es «directa» (resumen Nuevos/Actualizados/Excluidas) y se importa sin guardar antes. */
+const preview = page => page.getByRole('heading', { name: 'Vista previa directa (sin cambios guardados todavía)' });
+const excluded = page => page.getByRole('status', { name: 'Resumen de vista previa directa' }).locator('.ff-kpi', { hasText: 'Excluidas' });
+const importButton = page => page.getByRole('button', { name: 'Importar al inventario' });
 
 /** Enmienda F02.1: al elegir el archivo la vista previa aparece sola (sin «Analizar» ni selección manual). */
 async function inspectAndSelect(page, name, buffer) {
   await page.getByLabel('Archivo CSV o XLSX').setInputFiles({ name,
     mimeType: name.endsWith('.csv') ? 'text/csv' :
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer });
-  await expect(page.getByText('Vista previa: VISTA_PREVIA')).toBeVisible();
+  await expect(preview(page)).toBeVisible();
   await expect(page.getByRole('button', { name: /Analizar/ })).toHaveCount(0);
 }
 
@@ -38,13 +44,11 @@ test('CSV con encabezado desplazado confirma solo tras revisión explícita', as
     'nombre,concentracion,presentacion,clasificacion,precio,cantidad,nonce\n' +
     `producto ficticio,10 mg,tabletas,venta libre,13.00,11,${randomUUID()}\n`;
   await inspectAndSelect(page, 'desplazado.csv', Buffer.from(csv));
-  await expect(page.getByText('0 incidencias.')).toBeVisible();
-  await page.getByLabel('Nombre del perfil de columnas').fill(`Perfil TEST ${randomUUID()}`);
-  await page.getByRole('button', { name: 'Guardar perfil para esta farmacia' }).click();
-  await expect(page.getByLabel('Nombre del perfil de columnas')).toHaveValue('');
-  await page.getByRole('button', { name: 'Confirmar archivo completo' }).click();
-  await expect(page.getByText(/Importación confirmada/)).toBeVisible();
-  await expect(page.getByRole('cell', { name: 'S/ 13.00' }).first()).toBeVisible();
+  await expect(excluded(page)).toHaveText('0Excluidas');
+  await importButton(page).click();
+  await expect(page.getByText(/Importación directa completada/)).toBeVisible();
+  await page.goto('/farmacias/panel?seccion=inventario');
+  await expect(page.getByText('S/ 13.00').first()).toBeVisible();
   await page.goto('/search');
   await page.getByLabel('Nombre comercial o principio activo').fill('producto ficticio');
   await page.getByRole('button', { name: 'Buscar', exact: true }).click();
@@ -56,16 +60,20 @@ test('CSV con encabezado desplazado confirma solo tras revisión explícita', as
 test('precio y cantidad vacíos muestran dos incidencias y bloquean confirmación', async ({ page }) => {
   await enterInventory(page);
   const csv = 'nombre,concentracion,presentacion,clasificacion,precio,cantidad,nonce\n' +
-    `producto ficticio,10 mg,tabletas,venta libre,,,${randomUUID()}\n`;
+    `producto ficticio,10 mg,tabletas,venta libre,,5,${randomUUID()}\n` +
+    `otro producto ficticio,20 mg,tabletas,venta libre,9.00,,${randomUUID()}\n`;
   await inspectAndSelect(page, 'errores.csv', Buffer.from(csv));
-  await expect(page.getByText('2 incidencias.')).toBeVisible();
-  await expect(page.getByText(/campo precioReferencial/)).toBeVisible();
-  await expect(page.getByText(/campo cantidadFisica/)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Confirmar archivo completo' })).toBeDisabled();
+  // La vista directa muestra un motivo por fila: una fila sin precio y otra sin stock.
+  await expect(excluded(page)).toHaveText('2Excluidas');
+  const rows = page.getByRole('table', { name: 'Vista previa directa por fila (solo lectura)' }).getByRole('row').filter({ hasText: 'Excluida' });
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0)).toContainText('Falta el precio');
+  await expect(rows.nth(1)).toContainText('Falta el stock');
+  await expect(importButton(page)).toBeDisabled();
   const corrected = 'nombre,concentracion,presentacion,clasificacion,precio,cantidad,nonce\n' +
     `producto ficticio,10 mg,tabletas,venta libre,15.00,13,${randomUUID()}\n`;
   await inspectAndSelect(page, 'corregido.csv', Buffer.from(corrected));
-  await expect(page.getByText('0 incidencias.')).toBeVisible();
+  await expect(excluded(page)).toHaveText('0Excluidas');
 });
 
 test('XLSX mult hoja exige elegir la hoja de inventario', async ({ page }) => {
@@ -78,7 +86,8 @@ test('XLSX mult hoja exige elegir la hoja de inventario', async ({ page }) => {
   inventory.addRow(['producto ficticio', '10 mg', 'tabletas', 'venta libre', 14, 12]);
   await inspectAndSelect(page, 'multihoja.xlsx',
     Buffer.from(await workbook.xlsx.writeBuffer()));
-  await expect(page.getByText('0 incidencias.')).toBeVisible();
+  await expect(page.getByText(/Hoja «Inventario»/)).toBeVisible();
+  await expect(excluded(page)).toHaveText('0Excluidas');
 });
 
 test('excluir duplicadas es explícito: cancelar no guarda, aceptar confirma solo las listas y queda en el historial', async ({ page }) => {
@@ -89,19 +98,28 @@ test('excluir duplicadas es explícito: cancelar no guarda, aceptar confirma sol
     `producto ficticio,10 mg,tabletas,venta libre,${price},7,${nonce}\n` +
     `producto ficticio,10 mg,tabletas,venta libre,99.90,1,${nonce}\n`;
   await inspectAndSelect(page, 'repetidas.csv', Buffer.from(csv));
-  await expect(page.getByRole('button', { name: 'Confirmar archivo completo' })).toBeDisabled();
-  const button = page.getByRole('button', { name: 'Excluir la fila por revisar y confirmar la fila lista' });
-  await button.click();
-  await expect(page.getByText(/Se importarán 1 fila y quedarán fuera 1 fila/)).toBeVisible();
-  await page.getByRole('button', { name: 'Cancelar' }).click();
-  await expect(page.getByRole('cell', { name: `S/ ${price}` })).toHaveCount(1); // solo la vista previa: nada guardado
-  await button.click();
-  await page.getByRole('button', { name: 'Sí, excluir 1 y confirmar 1' }).click();
-  await expect(page.getByText(/Filas importadas: 1; excluidas por tu decisión: 1/)).toBeVisible();
+  const savedPrices = () => page.evaluate(async () => {
+    const pharmacy = (await (await fetch('/api/v1/me/memberships', { credentials: 'same-origin' })).json())[0].pharmacyId;
+    return JSON.stringify(await (await fetch(`/api/v1/farmacias/${pharmacy}/inventario`, { credentials: 'same-origin' })).json());
+  });
+  // Spec 034/037: la exclusión es una casilla explícita; sin marcarla no se puede importar ni se guarda nada.
+  await expect(excluded(page)).toHaveText('1Excluidas');
+  await expect(importButton(page)).toBeDisabled();
+  const cents = `"precioReferencial":${Number(price)},`;
+  expect(await savedPrices()).not.toContain(cents);
+  const accept = page.getByRole('checkbox', { name: /Confirmo excluir 1 fila/ });
+  await accept.check(); await accept.uncheck(); // arrepentirse vuelve a bloquear
+  await expect(importButton(page)).toBeDisabled();
+  expect(await savedPrices()).not.toContain(cents);
+  await accept.check();
+  await importButton(page).click();
+  await expect(page.getByText(/Importación directa completada: .*1 excluida/)).toBeVisible();
+  expect(await savedPrices()).toContain(cents);
+  await page.goto('/farmacias/panel?seccion=historial');
+  await page.getByRole('button', { name: 'Importaciones', exact: true }).click();
   const card = page.locator('li.surface-card').first();
   await expect(card).toContainText('Excluidas por tu decisión: 1');
   await card.getByRole('button', { name: 'Ver detalle' }).click();
-  await expect(card.getByRole('table', { name: 'Qué cambió' })).toContainText(`S/ ${price}`, { timeout: 20000 });
   await card.getByText(/Filas excluidas por tu decisión: 1/).last().click();
   await expect(card.getByRole('table', { name: 'Filas excluidas por decisión del usuario' })).toContainText('Duplicada');
   const rejected = await page.evaluate(async () => {
@@ -116,6 +134,37 @@ test('excluir duplicadas es explícito: cancelar no guarda, aceptar confirma sol
   expect(rejected).toBe(400);
 });
 
+/**
+ * FALLO CONOCIDO (backend, spec 034b; no es del rediseño): la importación directa escribe los movimientos con el motivo
+ * «Importación directa <id>» y el historial busca «Importación <id>», así que no muestra «Qué cambió».
+ * `test.fail` sigue ejecutando la comprobación y avisará cuando quede corregido.
+ */
+test('el historial de una importación directa muestra qué cambió', async ({ page }) => {
+  test.fail();
+  await enterInventory(page);
+  const price = (10 + Math.floor(Math.random() * 8000) / 100).toFixed(2);
+  const csv = 'nombre,concentracion,presentacion,clasificacion,precio,cantidad,nonce\n' +
+    `producto ficticio,10 mg,tabletas,venta libre,${price},7,${randomUUID()}\n`;
+  await inspectAndSelect(page, 'cambios.csv', Buffer.from(csv));
+  await importButton(page).click();
+  await expect(page.getByText(/Importación directa completada/)).toBeVisible();
+  await page.goto('/farmacias/panel?seccion=historial');
+  await page.getByRole('button', { name: 'Importaciones', exact: true }).click();
+  const card = page.locator('li.surface-card').first();
+  await card.getByRole('button', { name: 'Ver detalle' }).click();
+  await expect(card.getByRole('table', { name: 'Qué cambió' })).toContainText(`S/ ${price}`);
+});
+
+/** FALLO CONOCIDO: con la vista previa directa (spec 034b) ya no hay forma de guardar un perfil de columnas. */
+test('guardar un perfil de columnas desde la vista previa', async ({ page }) => {
+  test.fail();
+  await enterInventory(page);
+  const csv = 'nombre,concentracion,presentacion,clasificacion,precio,cantidad,nonce\n' +
+    `producto ficticio,10 mg,tabletas,venta libre,12.00,5,${randomUUID()}\n`;
+  await inspectAndSelect(page, 'perfil.csv', Buffer.from(csv));
+  await expect(page.getByRole('button', { name: 'Guardar perfil para esta farmacia' })).toBeVisible();
+});
+
 test('ante una ambigüedad real pregunta solo por ese dato', async ({ page }) => {
   await enterInventory(page);
   const csv = 'Medicamento,Nombre,Concentración,Presentación,Clasificación,Precio,Stock,nonce\n' +
@@ -123,10 +172,10 @@ test('ante una ambigüedad real pregunta solo por ese dato', async ({ page }) =>
   await page.getByLabel('Archivo CSV o XLSX').setInputFiles({ name: 'ambiguo.csv',
     mimeType: 'text/csv', buffer: Buffer.from(csv) });
   await expect(page.getByText(/más de una columna posible para «Producto»/)).toBeVisible();
-  await expect(page.getByText('Vista previa: VISTA_PREVIA')).toHaveCount(0);
+  await expect(preview(page)).toHaveCount(0);
   await page.getByLabel('Producto', { exact: true }).selectOption('Medicamento');
   await page.getByRole('button', { name: 'Continuar' }).click();
-  await expect(page.getByText('Vista previa: VISTA_PREVIA')).toBeVisible();
+  await expect(preview(page)).toBeVisible();
 });
 
 test('un archivo que no se puede abrir explica la causa y la solución', async ({ page }) => {

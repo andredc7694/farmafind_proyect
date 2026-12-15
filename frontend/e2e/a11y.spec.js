@@ -25,7 +25,7 @@ async function login(page, who) {
   await form.getByLabel('Usuario o correo electrónico').fill(who.email);
   await form.getByLabel('Contraseña').fill(who.password);
   await form.getByRole('button', { name: 'Iniciar sesión' }).click();
-  await expect(page.getByRole('heading', { name: 'Sesión activa' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Identidad de tu cuenta' })).toBeVisible();
 }
 async function scan(page, name, mode) {
   console.log('SCAN ' + name + ' ' + mode);

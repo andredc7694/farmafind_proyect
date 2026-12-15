@@ -13,16 +13,20 @@ async function login(page, email, password) {
   await form.getByLabel('Correo electrónico').fill(email);
   await form.getByLabel('Contraseña').fill(password);
   await form.getByRole('button', { name: 'Iniciar sesión' }).click();
-  await expect(page.getByRole('heading', { name: 'Sesión activa' })).toBeVisible({ timeout: 15000 });
+  await expect(page.getByRole('region', { name: 'Identidad de tu cuenta' })).toBeVisible({ timeout: 15000 });
 }
 
-async function selectPharmacy(page, name = 'Botica Fraccionada E2E') {
-  await page.getByRole('button', { name }).click({ timeout: 15000 });
+// Spec 037: con una sola farmacia el panel la deja activa; se comprueba que es la esperada.
+async function openPanel(page, section, name = 'Botica Fraccionada E2E') {
+  await page.goto(`${BASE}/farmacias/panel?seccion=${section}`);
+  await expect(page.getByText(name).filter({ visible: true }).first()).toBeVisible({ timeout: 15000 });
 }
 
 async function logout(page) {
-  await page.goto(`${BASE}/identity`);
+  await page.locator('summary', { hasText: 'Mi cuenta' }).click();
   await page.getByRole('button', { name: 'Cerrar sesión' }).click({ timeout: 15000 });
+  await expect(page).toHaveURL(/\/$/);
+  await page.goto(`${BASE}/identity`);
   await expect(page.getByRole('button', { name: 'Iniciar sesión' })).toBeVisible({ timeout: 15000 });
 }
 
@@ -30,21 +34,19 @@ test('Spec 036c · flujo completo: inventario desglosado, mínimo, búsqueda pú
   test.setTimeout(90000);
   // 1) Dueño: ver inventario desglosado, bajar mínimo a S/ 1.00 (publica unidad S/ 1.50) y editar stock manual a 24 cajas + 5 tabletas
   await login(page, OWNER_EMAIL, OWNER_PASS);
-  await selectPharmacy(page);
-  await page.goto(`${BASE}/inventory`);
-  await selectPharmacy(page);
+  await openPanel(page, 'inventario');
   await expect(page.getByText('23 cajas + 7 tabletas').first()).toBeVisible({ timeout: 15000 });
   await expect(page.getByText(/Bajo mínimo \(no publicada\)/)).toBeVisible();
 
   const minInput = page.getByLabel(/Mínimo por unidad \(S\/\)/i);
   await minInput.fill('1.00');
-  await page.getByRole('button', { name: /Guardar mínimo/i }).click();
+  await page.getByRole('button', { name: /Guardar cambios/i }).click();
   await expect(page.getByText(/Mínimo por unidad guardado: S\/ 1\.00/)).toBeVisible({ timeout: 10000 });
   await expect(page.getByText(/Bajo mínimo \(no publicada\)/)).toHaveCount(0);
 
   // Abrir detalle del producto y editar manualmente a 24 cajas + 5 tabletas
-  await page.getByRole('button', { name: /Ver Paracetamol 500 mg/i }).click();
-  await page.getByRole('button', { name: /Actualizar precio o stock/i }).click();
+  await page.getByRole('button', { name: /Ver detalle de Paracetamol 500 mg/i }).click();
+  await page.getByRole('button', { name: 'Editar', exact: true }).click();
   await page.getByLabel(/Envases completos/i).fill('24');
   await page.getByLabel(/Unidades sueltas/i).fill('5');
   await page.getByLabel(/Motivo de revisión/i).fill('Ajuste E2E Spec 036c');
@@ -72,15 +74,17 @@ test('Spec 036c · flujo completo: inventario desglosado, mínimo, búsqueda pú
 
   // Cerrar burbuja y obtener enlace de reserva
   await page.keyboard.press('Escape');
-  const reserveHref = await page.locator('.offer-actions a.button-link').first().getAttribute('href');
+  const reserveHref = await page.locator('.offer').first().getByRole('link', { name: 'Reservar' }).getAttribute('href');
   expect(reserveHref).toMatch(/\/reservations\?pharmacyId=.*medicationId=/);
 
   // 4) Cliente inicia sesión, abre oferta, reserva 2 blísters (20 unidades base, S/ 10.00)
   await login(page, CLIENT_EMAIL, CLIENT_PASS);
   await page.goto(`${BASE}${reserveHref}`);
-  const levelSelect = page.getByLabel(/Presentación o nivel de venta/i);
-  await expect(levelSelect).toBeVisible({ timeout: 15000 });
-  await levelSelect.selectOption('FRACCION');
+  const levels = page.getByRole('group', { name: 'Presentación o nivel de venta' });
+  await expect(levels).toBeVisible({ timeout: 15000 });
+  const blister = levels.getByRole('button', { name: /Blíster/i });
+  await blister.click();
+  await expect(blister).toHaveAttribute('aria-pressed', 'true');
   await page.getByLabel(/^Cantidad$/i).fill('2');
   await expect(page.getByText(/Total por 2:.*S\/ 10\.00/)).toBeVisible();
   await page.getByRole('button', { name: /Solicitar reserva/i }).click();
@@ -90,16 +94,13 @@ test('Spec 036c · flujo completo: inventario desglosado, mínimo, búsqueda pú
 
   // 5) Dueño confirma y entrega la reserva -> inventario descuenta exactamente 20 unidades base (2405 -> 2385 = 23 cajas + 85 tabletas)
   await login(page, OWNER_EMAIL, OWNER_PASS);
-  await selectPharmacy(page);
-  await page.goto(`${BASE}/reservations`);
-  await selectPharmacy(page);
+  await openPanel(page, 'reservas');
   await expect(page.getByText(/2 blíster \(x10\) · Total: S\/ 10\.00/)).toBeVisible({ timeout: 15000 });
   await page.getByRole('button', { name: /^Confirmar$/i }).click();
   await expect(page.getByText(/Reserva confirmada/i)).toBeVisible({ timeout: 10000 });
   await page.getByRole('button', { name: /^Entregar$/i }).click();
   await expect(page.getByText(/Entrega registrada/i)).toBeVisible({ timeout: 10000 });
 
-  await page.goto(`${BASE}/inventory`);
-  await selectPharmacy(page);
+  await openPanel(page, 'inventario');
   await expect(page.getByText('23 cajas + 85 tabletas').first()).toBeVisible({ timeout: 15000 });
 });

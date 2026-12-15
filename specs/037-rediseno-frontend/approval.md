@@ -107,3 +107,9 @@ Ninguna de las dos aprobaciones es la aceptación humana final de la Spec 037 (`
 - Andre aprobó visualmente el PR #75 tras revisarlo en el navegador, en el commit `154eba8` (Inicio, Búsqueda, Mi perfil, panel y administración, en claro y oscuro), y autorizó su integración mediante merge commit.
 - El borrado posterior de `style.css` se verificó con pruebas y build, sin revisión visual.
 - Con esto queda completada la Fase 6a. No es la aceptación humana final de la Spec 037 (`T048`), que sigue pendiente.
+
+## Aprobación visual · E2E previas al despliegue (PR #76) · 2026-12-14
+
+- Andre revisó en el navegador el commit `be3d7a3` (reservar sin sesión y botón «Contraer menú»), aprobó y autorizó su integración mediante merge commit.
+- E2E: 40/40 casos en verde, repartidos en varias corridas (no en una sola), más 2 fallos conocidos que ya existen en producción (`71c9768`).
+- No es la aceptación humana final de la Spec 037 (`T048`), que sigue pendiente. No autoriza despliegue.

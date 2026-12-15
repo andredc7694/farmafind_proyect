@@ -8,7 +8,6 @@ import { Home } from './app/Home.jsx';
 import { redirectLegacyMapPath, redirectLegacyPanelPath } from './app/routes.js';
 import { IdentityApp } from './identity/IdentityApp.jsx';
 import { PublicSearch } from './search/PublicSearch.jsx';
-import { ReservationsView } from './reservations/ReservationsView.jsx';
 import { PharmacyApplication } from './pharmacies/PharmacyApplication.jsx';
 import { PlatformApplications } from './pharmacies/PlatformApplications.jsx';
 import { PlatformPharmacies } from './pharmacies/PlatformPharmacies.jsx';
@@ -33,7 +32,7 @@ const view = window.location.pathname === '/bootstrap' ? <Bootstrap />
   : window.location.pathname === '/identity' ? <IdentityApp />
   : window.location.pathname === '/mi-perfil' ? <ProfilePage />
   : window.location.pathname === '/search' ? <PublicSearch />
-  : window.location.pathname === '/reservations' ? <main className="page-stack reservations-page"><ReservationsView /></main>
+  : window.location.pathname === '/reservations' ? <IdentityApp reservationsMode />
   : window.location.pathname === '/farmacias/solicitar' ? <PharmacyApplication />
   : window.location.pathname === '/farmacias/panel' ? <PharmacyPanel />
   : window.location.pathname === '/admin/farmacias/solicitudes' ? <PlatformApplications />

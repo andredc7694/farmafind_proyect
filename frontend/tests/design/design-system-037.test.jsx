@@ -171,7 +171,7 @@ describe('Spec 037 Fase 1 — Sistema de diseño Arctic Cyan, componentes, gráf
     const nav = screen.getByRole('navigation', { name: 'Secciones de la farmacia' });
     expect(within(nav).getAllByRole('button').map(b => b.textContent)).toEqual(['Resumen', 'Inventario']);
 
-    const collapseBtn = screen.getByRole('button', { name: 'Colapsar menú lateral' });
+    const collapseBtn = screen.getByRole('button', { name: 'Contraer menú lateral' });
     fireEvent.click(collapseBtn);
     expect(collapseBtn.getAttribute('aria-pressed')).toBe('true');
 

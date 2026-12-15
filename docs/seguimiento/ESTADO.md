@@ -1,5 +1,13 @@
 # Estado del proyecto FarmaFind
 
+## Spec 037 · E2E previas al despliegue · 2026-12-14
+
+- Rama `test/037-e2e-predespliegue`. E2E en entorno desechable propio; detalle en `specs/037-rediseno-frontend/evidence.md`, sección 20.
+- Los 40 casos pasaron con el código actual, repartidos en varias corridas (no en una sola); los 3 que faltaban se corrieron aparte. Además, 2 fallos conocidos marcados.
+- Corregidos en frontend: `/reservations` sin sesión no permitía entrar; nombre accesible del botón del menú lateral.
+- Historial de importación directa y guardado de perfiles de columnas: ya ocurren igual en producción (`71c9768`), anotados en «Pendientes técnicos». Sin despliegue.
+- **Aprobación visual de Andre el 2026-12-14:** PR #76, commit `be3d7a3`. E2E: 40/40 casos en verde, repartidos en varias corridas (no en una sola), más 2 fallos conocidos que ya existen en producción (`71c9768`). `T048` sigue pendiente.
+
 ## Spec 037 · Fase 6a completada · 2026-12-13
 
 - Rama `chore/037-fase6a-limpieza`: tres vistas sin ruta con sus pruebas y 48 reglas CSS sin uso. CSS compilado de 143.926 a 139.049 bytes.
@@ -22,6 +30,8 @@
 
 ## Pendientes técnicos
 
+- **Error conocido de backend (ya en producción, `71c9768`; este despliegue no lo empeora):** el historial de una importación directa muestra 0 agregados o actualizados y no «Qué cambió». Los movimientos se guardan como «Importación directa <id>» (`direct-import-repository.ts:244`) y el historial busca «Importación <id>» (`import-repository.ts:150-168`). El inventario sí se actualiza.
+- Importación: no hay forma de guardar un perfil de columnas nuevo desde la pantalla (ya ocurría en producción `71c9768`).
 - Navegación sin recarga completa en los paneles (no hay router cliente; cada enlace del menú lateral recarga la página). Evaluar después de la Fase 6.
 - Bundle JS principal supera 500 kB; revisar en la Fase 6b (división de código).
 - Catálogo: reemplazar el campo de identificador interno (UUID) de 'Ya existe' por un buscador de productos. Requiere su propio diseño.
