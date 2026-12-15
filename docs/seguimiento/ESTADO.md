@@ -1,5 +1,14 @@
 # Estado del proyecto FarmaFind
 
+## Spec 037 · Despliegue de frontend a producción · 2026-12-14
+
+- Andre autorizó el despliegue y confirmó en el navegador que producción funciona con el rediseño. El frontend desplegado corresponde a `4dadc9bb62980411678c06697c10605dd0b3d94f`; nginx inició el 14/12/2026 a las 20:09:46 (America/Lima).
+- Respaldo previo `pg_dump -Fc` verificado con `pg_restore --list` y copia local con SHA-256 coincidente: `8255d57d2b8c734cd58b074598b2cd9aec932829ad741c28bd8f0a11b7f00506`.
+- Solo se reconstruyó y recreó nginx. API 1, API 2, notifications, PostgreSQL y Redis conservaron sus tiempos de inicio; los seis servicios quedaron saludables. Sin migraciones ni cambios de entorno.
+- Pruebas de humo: frontend HTTPS 200 y archivo de la compilación nueva accesible; API HTTPS válida, raíz 404 y `/health` con estado `ok`; sin errores graves en las últimas 30 líneas de nginx. La compilación informó una vulnerabilidad crítica de dependencias y avisos de versión y tamaño del bundle; no se aplicó `npm audit fix`.
+- Pendientes para un segundo despliegue: aceptación humana final `T048` y resto de la Fase 6b.
+
+
 ## Spec 037 · E2E previas al despliegue · 2026-12-14
 
 - Rama `test/037-e2e-predespliegue`. E2E en entorno desechable propio; detalle en `specs/037-rediseno-frontend/evidence.md`, sección 20.
