@@ -193,4 +193,4 @@ Encargo de Andre: las dos etapas en un solo PR (rama `feat/037-busqueda-v2`). So
 - [x] T061 [US2] Tarjeta de oferta compacta con forma de compra elegida, «Cómo llegar» y reserva por nivel sin cambios de cálculo ni de envío.
 - [x] T062 [US2] Lista que baja con la página (dos por fila), «Mostrar 20 más» con la paginación de la API, barra de precio de dos manijas que filtra al soltar y página hasta 1400 px.
 - [x] T063 [US2] Bandeja «Comparando N» y diálogo de comparación por precio por unidad, en lugar de la sección y el gráfico del final.
-- [ ] T064 **Aceptación visual humana de Andre** en la copia de revisión. No autoaprobar.
+- [x] T064 **Aceptación visual humana de Andre** en la copia de revisión. No autoaprobar. Aprobado por Andre el 2026-12-14 (PR #78, commit `899e840`).

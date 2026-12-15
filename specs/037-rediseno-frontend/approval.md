@@ -113,3 +113,10 @@ Ninguna de las dos aprobaciones es la aceptación humana final de la Spec 037 (`
 - Andre revisó en el navegador el commit `be3d7a3` (reservar sin sesión y botón «Contraer menú»), aprobó y autorizó su integración mediante merge commit.
 - E2E: 40/40 casos en verde, repartidos en varias corridas (no en una sola), más 2 fallos conocidos que ya existen en producción (`71c9768`).
 - No es la aceptación humana final de la Spec 037 (`T048`), que sigue pendiente. No autoriza despliegue.
+
+## Aprobación visual · Búsqueda v2 (PR #78) · 2026-12-14
+
+- Andre revisó la búsqueda en la copia de revisión con datos ficticios, en el commit `899e840`, aprobó y autorizó su integración mediante merge commit.
+- Alcance: tarjeta compacta, «Mostrar 20 más», barra de precio de dos manijas y comparación de hasta tres ofertas. «También en: …» se queda por ahora.
+- Las E2E no se repitieron tras los dos últimos cambios (gráfico retirado y aviso de la cuarta oferta).
+- No es la aceptación humana final de la Spec 037 (`T048`), que sigue pendiente. No autoriza despliegue.
