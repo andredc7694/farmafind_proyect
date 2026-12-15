@@ -1,5 +1,12 @@
 # Estado del proyecto FarmaFind
 
+## Spec 037 · Corrección del mapa de búsqueda (PR #80) · 2026-12-15
+
+- Andre aprobó visualmente el commit `b0e6150` en la copia de revisión y autorizó la integración con merge commit. Rama `fix/037-mapa-busqueda`. Solo frontend.
+- Qué se corrigió: `invalidateSize()` con `ResizeObserver` (se desconecta al desmontar) en el mapa de la barra lateral, la vista «Mapa», las páginas de farmacia y el selector de punto; las etiquetas de precio que chocan se apilan hacia arriba (sin librerías nuevas).
+- Pruebas ejecutadas: suite completa con cobertura (frontend: 183 archivos, 1096 aprobadas y 1 omitida), `npm run check` y `npm run build` correctos; prueba nueva `frontend/tests/f031/mapa-tamano-etiquetas.test.jsx`.
+- **No desplegado:** producción sigue en `f4ab0c2` hasta que Andre autorice un nuevo despliegue de frontend.
+
 ## Spec 037 · Despliegue de búsqueda a producción · 2026-12-15
 
 - Andre autorizó el despliegue y confirmó la revisión en el navegador, con el defecto del mapa indicado abajo. Frontend desplegado: `f4ab0c2e447e3e059e3b5276768039e6c4bf13be` (PR #78); nginx inició a las 00:35:47 del 15/12/2026 (America/Lima).
