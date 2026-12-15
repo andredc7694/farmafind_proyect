@@ -31,7 +31,6 @@ export function OfferCard({
   comparables,
   gapCents,
   compared,
-  compareDisabled,
   onCompare,
   selected,
   onSelect,
@@ -131,7 +130,7 @@ export function OfferCard({
           />
         )}
         <label className="compare-select">
-          <input type="checkbox" checked={compared} disabled={compareDisabled} onChange={onCompare} />
+          <input type="checkbox" checked={compared} onChange={onCompare} />
           {' '}Comparar
         </label>
       </div>

@@ -76,7 +76,7 @@ describe('Spec 037 Fase 2 · Parte pública y Mapa integrado en /search (T011–
     expect(redirectLegacyMapPath('/search', '', '')).toBeNull();
   });
 
-  it('OfferCard + PublicSearch: ilustración SVG por forma, venta fraccionada, gráfico G-01, horario semanal y OpenStreetMap', async () => {
+  it('OfferCard + PublicSearch: ilustración SVG por forma, venta fraccionada, comparación, horario semanal y OpenStreetMap', async () => {
     const data = {
       consulta: 'paracetamol',
       ofertas: [
@@ -99,9 +99,8 @@ describe('Spec 037 Fase 2 · Parte pública y Mapa integrado en /search (T011–
     expect(screen.getByRole('button', { name: 'Caja x100: S/ 35.00' })).toBeTruthy();
     expect(screen.getAllByRole('link', { name: 'Cómo llegar (abre OpenStreetMap)' })).toHaveLength(2);
 
-    const collapsible = container.querySelector('details.search-price-chart');
-    expect(collapsible).toBeTruthy();
-    expect(collapsible.textContent).toContain('Comparar precios de referencia en gráfico (2)');
+    // Spec 037 (búsqueda v2): el gráfico plegado que repetía los nombres de farmacia se retiró.
+    expect(container.querySelector('details.search-price-chart')).toBeNull();
 
     const checkboxes = screen.getAllByLabelText('Comparar');
     fireEvent.click(checkboxes[0]);
@@ -121,7 +120,6 @@ describe('Spec 037 Fase 2 · Parte pública y Mapa integrado en /search (T011–
           comparables={[]}
           gapCents={0}
           compared={false}
-          compareDisabled={false}
           onCompare={() => {}}
           selected={false}
           onSelect={() => {}}

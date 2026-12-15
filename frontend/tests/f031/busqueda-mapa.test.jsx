@@ -65,7 +65,7 @@ describe('F03.1 · horario de hoy en hora de Lima (T006)', () => {
 
 describe('F03.1 · tarjeta (T009)', () => {
   it('muestra farmacia, producto, precio, distancia, horario, dirección y Reservar; sin ubicación verificada lo avisa', () => {
-    const props = { comparables: [], gapCents: 0, compared: false, compareDisabled: false, onCompare: () => {}, selected: false, onSelect: vi.fn(), showMapButton: true,
+    const props = { comparables: [], gapCents: 0, compared: false, onCompare: () => {}, selected: false, onSelect: vi.fn(), showMapButton: true,
       now: new Date('2026-11-26T15:00:00Z'), days: [{ dia: 4, cerrado: false, abre: '08:00', cierra: '20:00' }] };
     render(<ul><OfferCard offer={offer('a', 'Alfa', 1250, { latitud: -13.16, longitud: -74.22 }, { distanciaKm: 1.234 })} {...props} /></ul>);
     for (const text of ['Alfa', 'S/ 12.50', 'A 1.2 km aprox.', 'Abierto hasta 20:00', 'Jr. Alfa 1']) expect(screen.getByText(text)).toBeTruthy();

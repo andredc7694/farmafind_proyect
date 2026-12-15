@@ -27,7 +27,7 @@ describe('Spec 036c · T032 Búsqueda pública y FarmaIA con opciones reales y r
       ultimaRevision: '2026-12-09T12:00:00Z',
       distanciaKm: null,
     };
-    render(<ul><OfferCard offer={offer} comparables={[]} gapCents={0} compared={false} compareDisabled={false} onCompare={() => {}} selected={false} onSelect={() => {}} /></ul>);
+    render(<ul><OfferCard offer={offer} comparables={[]} gapCents={0} compared={false} onCompare={() => {}} selected={false} onSelect={() => {}} /></ul>);
 
     const box = screen.getByRole('button', { name: 'Caja x100: S/ 20.00' });
     const blister = screen.getByRole('button', { name: 'Blíster x10: S/ 1.00' });

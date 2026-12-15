@@ -4,6 +4,7 @@
 
 - Rama `feat/037-busqueda-v2` (árbol fuera del repositorio). Las dos etapas en un solo PR: tarjeta compacta, lista con «Mostrar 20 más», barra de precio de dos manijas, bandeja y diálogo de comparación. Solo frontend.
 - Verificación real en `specs/037-rediseno-frontend/evidence.md`, sección 21: `check`, `build` y `test:coverage` (182 archivos, 1092 correctas y 1 omitida); E2E de búsqueda y reserva en verde en varias corridas.
+- Decisiones de Andre (2026-12-14): «También en: …» se queda por ahora; se retira el gráfico plegado; comparación con máximo 3 y aviso; estilos sin uso a una limpieza aparte (`T059`). La copia de revisión tiene 30 ofertas ficticias en 3 boticas de prueba.
 - Pendiente: aprobación visual de Andre (`T064`), merge y confirmación del CI de `main`. Sin despliegue. `T048` sigue pendiente.
 
 ## Spec 037 · Despliegue de frontend a producción · 2026-12-14

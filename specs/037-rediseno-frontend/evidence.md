@@ -441,3 +441,11 @@ bloqueadas, así que el mapa se vio en gris.
 - (c) Intermitente, sin cambios de este trabajo en esa pantalla: en la segunda corrida `a11y` marcó `color-contrast` en el menú
   lateral del panel de farmacia en oscuro; pasó en la primera y en la tercera.
 - Contenedores `ff-e2e-037-*` borrados al terminar. No se usó 55431.
+
+### 21.1 Cambios tras las decisiones de Andre
+
+- Retirado el gráfico plegado de precios; al intentar marcar una cuarta oferta no se marca y la bandeja avisa.
+- Copia de revisión: 30 ofertas ficticias (10 medicamentos en 3 boticas de prueba) cargadas con la importación directa de la app
+  (Excel ficticio), sin SQL. Horario de prueba: una botica abierta 24 horas y otra de 06:00 a 07:00, puestos por la API.
+  No se cambiaron precios mínimos ni productos anteriores.
+- Las E2E no se repitieron tras estos dos cambios.

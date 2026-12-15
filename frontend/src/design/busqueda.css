@@ -235,3 +235,6 @@ html:has(.compare-tray) { scroll-padding-bottom: 12rem; }
 
 /* Atribución del mapa: el CSS de Leaflet empataba en prioridad y dejaba el fondo blanco en modo oscuro (contraste). */
 .search-results .pharmacy-map.leaflet-container .leaflet-control-attribution { background: var(--surface-elevated); color: var(--ink-muted); }
+
+/* Aviso al intentar marcar una cuarta oferta: ocupa su propia línea en la bandeja. */
+.search-results .compare-tray .compare-tray__warning { flex: 1 0 100%; order: -1; margin: 0; padding: 0.4rem 0.75rem; color: var(--amber-ink); background: var(--amber-tint); border-radius: var(--radius-sm); font-size: var(--text-xs); font-weight: 700; }

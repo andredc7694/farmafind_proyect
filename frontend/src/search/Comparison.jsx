@@ -5,14 +5,15 @@ import { chosenOption, levelName, presentationLine, unitCentsOf, unitSoles } fro
 export const MAX_COMPARED = 3;
 
 /** Bandeja fija abajo con las ofertas marcadas. `items`: [{ key, offer, level }]. */
-export function CompareTray({ items, onRemove, onClear, onOpen }) {
+export function CompareTray({ items, overLimit = false, onRemove, onClear, onOpen }) {
   return (
     <section className="compare-tray" aria-label="Comparación">
       <p className="compare-tray__title" role="status">
         Comparando {items.length}
         {items.length < 2 && <small>Marca otra oferta para comparar.</small>}
-        {items.length >= MAX_COMPARED && <small>Máximo {MAX_COMPARED}.</small>}
+        {items.length >= MAX_COMPARED && !overLimit && <small>Máximo {MAX_COMPARED}.</small>}
       </p>
+      {overLimit && <p className="compare-tray__warning" role="alert">Solo puedes comparar {MAX_COMPARED} ofertas. Quita una para añadir otra.</p>}
       <ul className="compare-tray__items">
         {items.map(({ key, offer }) => (
           <li key={key}>

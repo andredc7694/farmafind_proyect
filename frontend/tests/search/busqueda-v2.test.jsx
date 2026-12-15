@@ -22,7 +22,7 @@ const offer = (id, options, extra = {}) => ({
   ...extra,
 });
 const boxOnly = (id, cents) => offer(id, [option('ENVASE', 'caja', 10, cents)]);
-const cardProps = { comparables: [], gapCents: 0, compared: false, compareDisabled: false, onCompare: () => {}, selected: false, onSelect: () => {} };
+const cardProps = { comparables: [], gapCents: 0, compared: false, onCompare: () => {}, selected: false, onSelect: () => {} };
 
 async function search(client) {
   render(<PublicSearch client={client} />);

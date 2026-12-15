@@ -22,7 +22,7 @@ describe('búsqueda F08', () => {
     expect(search).toHaveBeenCalledWith(expect.objectContaining({ q: 'sincoincidencia', pagina: 1 }));
   });
 
-  it('compara solamente ofertas devueltas y no permite más de tres selecciones', async () => {
+  it('compara solamente ofertas devueltas y avisa y no marca una cuarta selección', async () => {
     const search = vi.fn().mockResolvedValue({ aviso: 'Referencial', ofertas: [offer,
       { ...offer, farmacia: { ...offer.farmacia, id: 'b', nombre: 'Farmacia Beta TEST' } },
       { ...offer, farmacia: { ...offer.farmacia, id: 'c', nombre: 'Farmacia Gamma TEST' } },
@@ -34,7 +34,9 @@ describe('búsqueda F08', () => {
     await waitFor(() => expect(screen.getAllByLabelText('Comparar')).toHaveLength(4));
     const choices = screen.getAllByLabelText('Comparar');
     fireEvent.click(choices[0]); fireEvent.click(choices[1]); fireEvent.click(choices[2]);
-    expect(choices[3].disabled).toBe(true);
+    fireEvent.click(choices[3]);
+    expect(choices[3].checked).toBe(false);
+    expect(screen.getByRole('alert').textContent).toContain('Solo puedes comparar 3 ofertas');
     expect(screen.getByRole('region', { name: 'Comparación' })).toBeTruthy();
   });
 });

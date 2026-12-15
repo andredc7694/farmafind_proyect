@@ -1,12 +1,10 @@
-import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, BarChart3, ChevronDown, Filter, List, Map, MapPin, SlidersHorizontal, Store } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowRight, ChevronDown, Filter, List, Map, MapPin, SlidersHorizontal, Store } from 'lucide-react';
 import { createPublicSearchClient } from './search-client.js';
 import { EmptyState } from '../design/Primitives.jsx';
 import { SkeletonCard } from '../design/Skeleton.jsx';
-import { mapOfferPriceComparison } from '../design/charts/chart-mappers.js';
 import { HeroIllustration } from '../design/illustrations/BrandIllustrations.jsx';
 
-const LazyChartCanvas = lazy(() => import('../design/charts/ChartCanvas.jsx').then(mod => ({ default: mod.ChartCanvas })));
 import { SuggestBox } from './SuggestBox.jsx';
 import { comparableFor, priceGapCents } from './comparable.js';
 import { usePublicOpeningHours } from '../geolocation/OpeningHours.jsx';
@@ -97,6 +95,7 @@ export function PublicSearch({ client = createPublicSearchClient(), geoClient, l
   const [compared, setCompared] = useState([]);
   const [levels, setLevels] = useState({});
   const [comparing, setComparing] = useState(false);
+  const [overLimit, setOverLimit] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [listMinHeight, setListMinHeight] = useState(0);
   const [formFilter, setFormFilter] = useState('');
@@ -136,7 +135,7 @@ export function PublicSearch({ client = createPublicSearchClient(), geoClient, l
       const data = await client.search({ ...request, pagina: page });
       if (run !== searchRun.current) return;
       lastRequest.current = request;
-      setResult(data); setCompared([]); setLevels({}); setListMinHeight(0); setSelectedId(null); setFormFilter(''); setPriceLow(null); setPriceHigh(null); setOnlyOpen(false); setStatus('ready');
+      setResult(data); setCompared([]); setOverLimit(false); setLevels({}); setListMinHeight(0); setSelectedId(null); setFormFilter(''); setPriceLow(null); setPriceHigh(null); setOnlyOpen(false); setStatus('ready');
       publishSearchContext({ term: current.query, place: current.location });
       const filters = { query: current.query, minimum: current.minimum, maximum: current.maximum, order: current.order };
       if (typeof window !== 'undefined' && window.history?.replaceState) {
@@ -169,8 +168,12 @@ export function PublicSearch({ client = createPublicSearchClient(), geoClient, l
   }
   function filterLocally(apply) { keepPagePosition(); apply(); }
   function toggleCompare(key) {
+    // Máximo tres: una cuarta no se marca y la bandeja lo explica.
+    if (!compared.includes(key) && compared.length >= MAX_COMPARED) { setOverLimit(true); return; }
+    setOverLimit(false);
     setCompared(current => (current.includes(key) ? current.filter(value => value !== key) : [...current, key]));
   }
+  function clearCompared() { setOverLimit(false); setCompared([]); }
 
   function openDialog(thenOrder) { opener.current = typeof document !== 'undefined' ? document.activeElement : null; setDialog({ thenOrder }); }
   function closeDialog() { setDialog(null); opener.current?.focus?.(); }
@@ -217,7 +220,6 @@ export function PublicSearch({ client = createPublicSearchClient(), geoClient, l
     if (onlyOpen && !describeToday(hours[offer.farmacia.id], now).startsWith('Abierto')) return false;
     return true;
   });
-  const resultsChart = useMemo(() => mapOfferPriceComparison(result?.ofertas ?? []), [result]);
   const comparedItems = compared
     .map(key => offers.find(offer => offerKey(offer) === key))
     .filter(Boolean)
@@ -392,27 +394,6 @@ export function PublicSearch({ client = createPublicSearchClient(), geoClient, l
             </p>
           )}
 
-          {resultsChart.labels.length >= 2 && (
-            <details className="search-price-chart">
-              <summary>
-                <BarChart3 size={16} strokeWidth={2} aria-hidden="true" />
-                <span>Comparar precios de referencia en gráfico ({resultsChart.labels.length})</span>
-              </summary>
-              <Suspense fallback={<SkeletonCard lines={3} />}>
-                <LazyChartCanvas
-                  type="bar"
-                  horizontal
-                  integerAxis={false}
-                  title="Precio de referencia por farmacia (S/)"
-                  subtitle="Comparación con los primeros resultados cargados; la opción más económica se resalta en verde jade."
-                  labels={resultsChart.labels}
-                  datasets={resultsChart.datasets}
-                  height={Math.max(170, resultsChart.labels.length * 42)}
-                />
-              </Suspense>
-            </details>
-          )}
-
           {result.ofertas.length === 0 ? (
             result.coincidencia === 'FALTA_NOMBRE' ? (
               <EmptyState title="Falta el nombre del medicamento" illustration="search">
@@ -441,7 +422,6 @@ export function PublicSearch({ client = createPublicSearchClient(), geoClient, l
                       level={levels[key]}
                       onLevelChange={level => setLevels(current => ({ ...current, [key]: level }))}
                       compared={compared.includes(key)}
-                      compareDisabled={!compared.includes(key) && compared.length >= MAX_COMPARED}
                       onCompare={() => toggleCompare(key)}
                       selected={selectedId === offer.farmacia.id}
                       onSelect={selectPharmacy}
@@ -476,7 +456,7 @@ export function PublicSearch({ client = createPublicSearchClient(), geoClient, l
             </button>
           )}
 
-          {comparedItems.length > 0 && <CompareTray items={comparedItems} onRemove={toggleCompare} onClear={() => setCompared([])} onOpen={() => setComparing(true)} />}
+          {comparedItems.length > 0 && <CompareTray items={comparedItems} overLimit={overLimit} onRemove={toggleCompare} onClear={clearCompared} onOpen={() => setComparing(true)} />}
           {comparing && comparedItems.length > 1 && <CompareDialog items={comparedItems} onClose={() => setComparing(false)} />}
         </section>
       )}
