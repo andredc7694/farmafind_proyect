@@ -1,5 +1,15 @@
 # Estado del proyecto FarmaFind
 
+## Spec 037 · Despliegue de búsqueda a producción · 2026-12-15
+
+- Andre autorizó el despliegue y confirmó la revisión en el navegador, con el defecto del mapa indicado abajo. Frontend desplegado: `f4ab0c2e447e3e059e3b5276768039e6c4bf13be` (PR #78); nginx inició a las 00:35:47 del 15/12/2026 (America/Lima).
+- Respaldo previo `pg_dump -Fc` verificado con `pg_restore --list` (1.322 líneas) y copia local con SHA-256 coincidente: `515545f2dd1b82f6fe7bf255a92114ecdd70fac2be1fe2f95ab49cfad13c8df4`.
+- Solo se reconstruyó y recreó nginx. Los seis servicios quedaron saludables; API 1, API 2, notifications, PostgreSQL y Redis conservaron tiempos de ejecución de 5 o 6 días. Sin migraciones ni cambios de entorno.
+- Pruebas de humo: frontend HTTPS 200, archivo JavaScript de la nueva compilación 200, API `/health` con estado `ok` y registros recientes de nginx sin errores graves.
+- Pendiente: la compilación advierte que el bundle JavaScript principal supera 500 kB.
+- Defecto conocido confirmado por Andre: el mapa de la búsqueda solo pinta la parte superior (gris abajo) y los precios de farmacias cercanas se superponen; corrección en curso.
+
+
 ## Spec 037 · Búsqueda v2 · aprobada · 2026-12-14
 
 - Rama `feat/037-busqueda-v2` (árbol fuera del repositorio). Las dos etapas en un solo PR: tarjeta compacta, lista con «Mostrar 20 más», barra de precio de dos manijas, bandeja y diálogo de comparación. Solo frontend.
