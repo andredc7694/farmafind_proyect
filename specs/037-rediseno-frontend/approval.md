@@ -120,3 +120,10 @@ Ninguna de las dos aprobaciones es la aceptación humana final de la Spec 037 (`
 - Alcance: tarjeta compacta, «Mostrar 20 más», barra de precio de dos manijas y comparación de hasta tres ofertas. «También en: …» se queda por ahora.
 - Las E2E no se repitieron tras los dos últimos cambios (gráfico retirado y aviso de la cuarta oferta).
 - No es la aceptación humana final de la Spec 037 (`T048`), que sigue pendiente. No autoriza despliegue.
+
+## Aprobación visual · Corrección del mapa de búsqueda (PR #80) · 2026-12-15
+
+- Andre revisó en la copia de revisión el commit `b0e6150` (mapa que pinta completo y etiquetas de precio de farmacias cercanas sin superponerse), aprobó y autorizó su integración mediante merge commit.
+- Alcance: `invalidateSize()` con `ResizeObserver` en el mapa de la barra lateral, la vista «Mapa», las páginas de farmacia y el selector de punto; etiquetas apiladas hacia arriba cuando chocan.
+- Verificación automática: suite completa, `check` y `build` correctos; CI en verde.
+- No es la aceptación humana final de la Spec 037 (`T048`), que sigue pendiente. No autoriza despliegue.
