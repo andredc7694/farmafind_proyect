@@ -1,8 +1,80 @@
 # Estado del proyecto FarmaFind
 
+## Despliegue de nginx con gzip y caché · 2026-12-15
+
+- Andre autorizó el despliegue y confirmó la revisión en el navegador. Commit desplegado: `b25529be440fc6d6b00ee7253f4f59c3bde404af` (PR #82); nginx inició a las 02:23:02 (America/Lima). Solo nginx se reconstruyó y recreó con `--force-recreate --no-deps`; los seis servicios quedaron saludables y los otros cinco conservaron sus tiempos de ejecución de 5 o 6 días.
+- Respaldo previo `pg_dump -Fc` verificado con `pg_restore --list` (código 0) y copia privada con SHA-256 coincidente: `6ef7c2f1df047fee27dd7194dc5d779811afd589ef7ba24e5c7a198cc07a881f`. Configuración anterior respaldada en el servidor; sin migraciones ni cambios de entorno. Las últimas 20 líneas de nginx mostraron configuración válida y arranque sin errores.
+- Salidas reales de `curl.exe` desde PowerShell, con `Accept-Encoding: gzip` (15/12/2026):
+
+```http
+GET /: cabeceras consultadas con HEAD
+HTTP/1.1 200 OK
+Server: nginx/1.27.5
+Date: Tue, 15 Dec 2026 07:23:19 GMT
+Content-Type: text/html
+Last-Modified: Tue, 15 Dec 2026 06:36:32 GMT
+Connection: keep-alive
+Vary: Accept-Encoding
+ETag: W/"6b20dff0-30f"
+Strict-Transport-Security: max-age=31536000
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Cache-Control: no-cache
+Content-Encoding: gzip
+
+HEAD /search
+HTTP/1.1 200 OK
+Server: nginx/1.27.5
+Date: Tue, 15 Dec 2026 07:23:28 GMT
+Content-Type: text/html
+Last-Modified: Tue, 15 Dec 2026 06:36:32 GMT
+Connection: keep-alive
+Vary: Accept-Encoding
+ETag: W/"6b20dff0-30f"
+Strict-Transport-Security: max-age=31536000
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Cache-Control: no-cache
+Content-Encoding: gzip
+
+HEAD /assets/index-CanUxEU9.js
+HTTP/1.1 200 OK
+Server: nginx/1.27.5
+Date: Tue, 15 Dec 2026 07:23:41 GMT
+Content-Type: application/javascript
+Last-Modified: Tue, 15 Dec 2026 06:36:32 GMT
+Connection: keep-alive
+Vary: Accept-Encoding
+ETag: W/"6b20dff0-99ec0"
+Strict-Transport-Security: max-age=31536000
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Cache-Control: public, max-age=31536000, immutable
+Content-Encoding: gzip
+
+GET https://api.farmafind.click/health
+HTTP/1.1 200 OK
+Server: nginx/1.27.5
+Date: Tue, 15 Dec 2026 07:23:48 GMT
+Content-Type: application/json; charset=utf-8
+Content-Length: 60
+Connection: keep-alive
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: strict-origin-when-cross-origin
+Permissions-Policy: geolocation=(), camera=(), microphone=()
+Vary: Origin
+Cache-Control: no-store
+ETag: W/"3c-E14FmxkdNMQuGdN05Ao4OL7xsMo"
+
+{"service":"farmafind-api","status":"ok","mode":"bootstrap"}
+```
+
+
 ## Rendimiento · nginx con gzip y caché · 2026-12-15
 
-- Rama `perf/nginx-gzip-cache` (partiendo de `main` 32bc12d). Solo `deploy/nginx/production.conf`; sin cambios de código de la aplicación. Producción sigue en `39436af` y no se tocó. **Pendiente: aprobación de Andre y despliegue manual.**
+- Rama `perf/nginx-gzip-cache` (partiendo de `main` 32bc12d). Solo `deploy/nginx/production.conf`; sin cambios de código de la aplicación. Posteriormente desplegado en producción y confirmado por Andre; ver registro superior.
 - Antes: la configuración no tenía gzip ni reglas de caché. Ahora: gzip (HTML, CSS, JS, SVG, JSON estático) solo en `farmafind.click`; `/assets/*` con `public, max-age=31536000, immutable`; `index.html` (incluida la ruta de reserva de la SPA, p. ej. `/search`) con `no-cache`. Encabezados de seguridad y HTTPS sin cambios.
 - Decisión sobre la API: **sin compresión** (`gzip off` en `api.farmafind.click`). `GET /auth/csrf` devuelve el token CSRF en el cuerpo JSON, por lo que comprimirla expone a BREACH.
 - Pruebas ejecutadas (Docker Compose propio `ff-nginxtest`, puertos 18443/18444, certificado autofirmado temporal, API simulada; todo borrado al terminar): `nginx -t` correcto; con `Accept-Encoding: gzip` aparece `Content-Encoding: gzip` en `/`, `/search`, JS y CSS; assets con caché larga; `/` y `/search` con `no-cache`; los tres encabezados de seguridad idénticos a la configuración anterior; la API no devuelve `Content-Encoding`.
@@ -85,6 +157,8 @@
 - Rama `docs/037-aprobaciones-69-70`: solo documentación.
 
 ## Pendientes técnicos
+
+- Confirmar por qué `/health` de la API responde `mode: bootstrap` en producción (no relacionado con este cambio).
 
 - **Error conocido de backend (ya en producción, `71c9768`; este despliegue no lo empeora):** el historial de una importación directa muestra 0 agregados o actualizados y no «Qué cambió». Los movimientos se guardan como «Importación directa <id>» (`direct-import-repository.ts:244`) y el historial busca «Importación <id>» (`import-repository.ts:150-168`). El inventario sí se actualiza.
 - Importación: no hay forma de guardar un perfil de columnas nuevo desde la pantalla (ya ocurría en producción `71c9768`).
