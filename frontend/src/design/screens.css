@@ -341,6 +341,7 @@ main.page-stack h1 {
   display: block;
   width: max-content;
   margin: 0 auto 2px;
+  transform: translateY(calc(-1 * var(--ff-label-lift, 0px)));
   padding: 2px 8px;
   border-radius: 999px;
   background: #ffffff;

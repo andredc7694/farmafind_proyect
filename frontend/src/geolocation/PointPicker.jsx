@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Crosshair, Map } from 'lucide-react';
 import { F07_MAP_SOURCE } from './map-source.js';
+import { watchMapSize } from './map-size.js';
 
 const importLeaflet = () => import('leaflet');
 const STEP = 0.0005; // ≈ 55 m por pulsación de flecha
@@ -42,7 +43,7 @@ export function PointPicker({ value = null, onChange, getPosition = devicePositi
 
   useEffect(() => {
     if (!consent || !container.current) return undefined;
-    let disposed = false; setStatus('loading');
+    let disposed = false; let stopWatching = null; setStatus('loading');
     loadLeaflet().then(module => {
       if (disposed || !container.current) return;
       const L = module.default ?? module; leafletRef.current = L;
@@ -54,10 +55,10 @@ export function PointPicker({ value = null, onChange, getPosition = devicePositi
       tiles.on('tileerror', () => { if (!disposed) setStatus('failed'); });
       tiles.addTo(map);
       map.on('click', event => onChangeRef.current(clamp({ latitude: event.latlng.lat, longitude: event.latlng.lng }), 'map'));
-      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => { if (!disposed) map.invalidateSize?.(); });
+      stopWatching = watchMapSize(map, container.current);
       if (!disposed) setStatus('ready');
     }).catch(() => { if (!disposed) setStatus('failed'); });
-    return () => { disposed = true; if (mapRef.current) mapRef.current.remove(); mapRef.current = null; markerRef.current = null; };
+    return () => { disposed = true; stopWatching?.(); if (mapRef.current) mapRef.current.remove(); mapRef.current = null; markerRef.current = null; };
   }, [consent]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {

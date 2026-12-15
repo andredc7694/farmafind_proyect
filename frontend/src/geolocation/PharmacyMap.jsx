@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { F07_MAP_SOURCE } from './map-source.js';
+import { watchMapSize } from './map-size.js';
 import 'leaflet/dist/leaflet.css';
 
 const importLeaflet=()=>import('leaflet');
@@ -12,7 +13,7 @@ export function PharmacyMap({pharmacies,loadLeaflet=importLeaflet}) {
 
   useEffect(()=>{
     if (!container.current || visible.length===0) return undefined;
-    let disposed=false; let map;
+    let disposed=false; let map; let stopWatching=null;
     loadLeaflet().then(module=>{
       if (disposed || !container.current) return;
       const L=module.default ?? module;
@@ -23,6 +24,7 @@ export function PharmacyMap({pharmacies,loadLeaflet=importLeaflet}) {
         referrerPolicy:'strict-origin-when-cross-origin'});
       tiles.on('tileerror',()=>{if(!disposed)setStatus('failed');});
       tiles.addTo(map);
+      stopWatching=watchMapSize(map,container.current);
       for(const pharmacy of visible) {
         const popup=document.createElement('div');
         const title=document.createElement('strong'); title.textContent=pharmacy.nombre;
@@ -33,7 +35,7 @@ export function PharmacyMap({pharmacies,loadLeaflet=importLeaflet}) {
       }
       if (!disposed) setStatus('ready');
     }).catch(()=>{if(!disposed)setStatus('failed');});
-    return ()=>{disposed=true;if(map)map.remove();};
+    return ()=>{disposed=true;stopWatching?.();if(map)map.remove();};
   },[pharmacies,loadLeaflet]);
 
   if (visible.length===0) return <p>Sin posiciones verificadas para mostrar en el mapa. Consulta la lista y la dirección.</p>;

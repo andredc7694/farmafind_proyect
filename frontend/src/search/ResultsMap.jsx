@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { F07_MAP_SOURCE } from '../geolocation/map-source.js';
 import { describeToday } from './today-hours.js';
 import { money, reservationHref } from './OfferCard.jsx';
+import { watchMapSize } from '../geolocation/map-size.js';
+import { spreadLabels } from './label-spread.js';
 import 'leaflet/dist/leaflet.css';
 import { MapPinned } from 'lucide-react';
 
@@ -48,12 +50,12 @@ export function ResultsMap({ offers, hours = {}, selectedId = null, onSelect, us
 
   useEffect(() => {
     if (!container.current || entries.length === 0) return undefined;
-    let disposed = false; setStatus('loading');
+    let disposed = false; let stopWatching = null; setStatus('loading');
     loadLeaflet().then(module => {
       if (disposed || !container.current) return;
       const L = module.default ?? module;
       const map = L.map(container.current, { zoomControl: true, keyboard: true });
-      mapRef.current = map;
+      mapRef.current = map; stopWatching = watchMapSize(map, container.current);
       const tiles = L.tileLayer(F07_MAP_SOURCE.tiles, { maxZoom: F07_MAP_SOURCE.maxZoom,
         attribution: `<a href="${F07_MAP_SOURCE.copyright}">${F07_MAP_SOURCE.attribution}</a>`, referrerPolicy: 'strict-origin-when-cross-origin' });
       tiles.on('tileerror', () => { if (!disposed) setStatus('failed'); });
@@ -75,6 +77,14 @@ export function ResultsMap({ offers, hours = {}, selectedId = null, onSelect, us
         if (element) { element.setAttribute('aria-label', label); element.setAttribute('role', 'button'); }
         markersRef.current.set(entry.id, marker);
       }
+      // Farmacias muy juntas: las etiquetas que chocan se apilan hacia arriba (se recalcula al mover o acercar).
+      const spread = () => {
+        if (disposed || !map.latLngToContainerPoint) return;
+        const list = entries.map(entry => map.latLngToContainerPoint([entry.point.latitud, entry.point.longitud]));
+        const lifts = spreadLabels(list.map(p => ({ x: p.x, y: p.y })));
+        entries.forEach((entry, i) => markersRef.current.get(entry.id)?.getElement?.()?.style.setProperty('--ff-label-lift', lifts[i] + 'px'));
+      };
+      spread(); map.on('zoomend', spread); map.on('resize', spread);
       if (userPoint && Number.isFinite(userPoint.latitude) && Number.isFinite(userPoint.longitude)) {
         // Solo se dibuja; no centra el mapa, no se guarda y no se envía a nadie.
         L.circle([userPoint.latitude, userPoint.longitude], { radius: 120, color: '#0369a1', fillColor: '#38bdf8', fillOpacity: 0.28,
@@ -82,7 +92,7 @@ export function ResultsMap({ offers, hours = {}, selectedId = null, onSelect, us
       }
       if (!disposed) setStatus('ready');
     }).catch(() => { if (!disposed) setStatus('failed'); });
-    return () => { disposed = true; markersRef.current.clear(); if (mapRef.current) mapRef.current.remove(); mapRef.current = null; };
+    return () => { disposed = true; stopWatching?.(); markersRef.current.clear(); if (mapRef.current) mapRef.current.remove(); mapRef.current = null; };
   }, [key, loadLeaflet, userPoint?.latitude, userPoint?.longitude]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { // resalta y centra la farmacia elegida en la lista

@@ -1,12 +1,14 @@
 /** Leaflet falso para pruebas F03.1: sin red ni teselas. Registra lo que la pantalla le pide. */
 export function createFakeLeaflet() {
-  const log = { maps: [], markers: [], circles: [], tiles: [], fitBounds: [], setView: [], panTo: [] };
+  const log = { maps: [], markers: [], circles: [], tiles: [], fitBounds: [], setView: [], panTo: [], invalidated: 0 };
   const L = {
     map(container, options) {
       // Como Leaflet real: sin vista (setView/fitBounds) el mapa no está «cargado» y los iconos no existen aún.
       const map = { container, options, handlers: {}, loaded: false,
         setView(center, zoom) { map.loaded = true; log.setView.push({ center, zoom }); return map; },
         fitBounds(points, opts) { map.loaded = true; log.fitBounds.push({ points, opts }); return map; },
+        invalidateSize() { log.invalidated += 1; return map; },
+        latLngToContainerPoint(latlng) { return { x: (log.pixel?.(latlng) ?? { x: 0, y: 0 }).x, y: (log.pixel?.(latlng) ?? { x: 0, y: 0 }).y }; },
         panTo(point) { log.panTo.push(point); return map; },
         on(event, fn) { map.handlers[event] = fn; return map; },
         remove() { map.removed = true; } };
