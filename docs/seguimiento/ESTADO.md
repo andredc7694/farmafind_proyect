@@ -1,5 +1,13 @@
 # Estado del proyecto FarmaFind
 
+## Rendimiento · nginx con gzip y caché · 2026-12-15
+
+- Rama `perf/nginx-gzip-cache` (partiendo de `main` 32bc12d). Solo `deploy/nginx/production.conf`; sin cambios de código de la aplicación. Producción sigue en `39436af` y no se tocó. **Pendiente: aprobación de Andre y despliegue manual.**
+- Antes: la configuración no tenía gzip ni reglas de caché. Ahora: gzip (HTML, CSS, JS, SVG, JSON estático) solo en `farmafind.click`; `/assets/*` con `public, max-age=31536000, immutable`; `index.html` (incluida la ruta de reserva de la SPA, p. ej. `/search`) con `no-cache`. Encabezados de seguridad y HTTPS sin cambios.
+- Decisión sobre la API: **sin compresión** (`gzip off` en `api.farmafind.click`). `GET /auth/csrf` devuelve el token CSRF en el cuerpo JSON, por lo que comprimirla expone a BREACH.
+- Pruebas ejecutadas (Docker Compose propio `ff-nginxtest`, puertos 18443/18444, certificado autofirmado temporal, API simulada; todo borrado al terminar): `nginx -t` correcto; con `Accept-Encoding: gzip` aparece `Content-Encoding: gzip` en `/`, `/search`, JS y CSS; assets con caché larga; `/` y `/search` con `no-cache`; los tres encabezados de seguridad idénticos a la configuración anterior; la API no devuelve `Content-Encoding`.
+- Los archivos fuera de `/assets` (p. ej. el CSV de plantilla) quedan sin `Cache-Control`, como antes. `bootstrap-http.conf` y `local-http.conf` no se modificaron.
+
 ## Spec 037 · Despliegue de la corrección del mapa · 2026-12-15
 
 - Andre autorizó el despliegue y confirmó el resultado en el navegador. Frontend desplegado: `39436af396b17192a75e2c0695f2ac32614fe456` (PR #80); nginx inició a las 01:36:43 del 15/12/2026 (America/Lima). La aceptación final `T048` sigue pendiente.
