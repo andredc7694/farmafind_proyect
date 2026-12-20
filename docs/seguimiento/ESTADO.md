@@ -6,7 +6,8 @@
 - Hecho: casilla del código de cambio de correo en Mi perfil (también con el correo actual verificado) y «Reenviar código», que vuelve al formulario y pide la contraseña otra vez; «Reservar» en cada fila de la comparación; entrada directa tras iniciar sesión; historial de FarmaIA en `sessionStorage`; ficha corta con «Ver ficha completa»; aviso de datos personales.
 - Borrado (sin otros usos, comprobado con `rg`): `PharmacySelector.jsx` y su prueba, la tarjeta «Sesión activa» de `AuthView` y los modos `inventoryMode`/`locationMode` de `IdentityApp` (esas rutas ya redirigen al panel).
 - Verificación: `check` (424 archivos JS), `build` y `test:coverage` (183 archivos, 1097 correctas y 1 omitida). E2E en entorno desechable: f011 6/6, f041 4/4, a11y 4/4, f081 8/8 en la repetición (la primera corrida falló en el caso 7 con la pantalla en blanco, fallo intermitente ya anotado). Sin revisión visual humana.
-- Sin merge ni despliegue. Siguiente: aprobación de Andre; después, paso 2 (servidor).
+- **Aprobado por Andre el 2026-12-20** (PR #84, commit `2199b41`): autorizó el merge commit y, con el CI de main en verde, el despliegue de frontend.
+- Añadido por Andre al paso 2: borrar el historial del chat también cuando la sesión caduca o cambia el usuario, no solo al cerrar sesión.
 - Decidido por Andre para el paso 2: invitación a correo sin cuenta guardada por correo (migración y pruebas de aislamiento); envío como los demás correos de cuenta; quitar el texto fijo «Modo DEMO» cuando Gemini está activo; categoría «saludo»; aviso claro en la pantalla de invitar.
 - Paso 0 (solo lectura en producción): Gemini ya está activo; `mode: bootstrap` de `/health` es una etiqueta fija en `backend/src/bootstrap/health.ts`, no un modo de funcionamiento.
 
