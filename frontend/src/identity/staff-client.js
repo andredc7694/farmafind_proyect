@@ -23,7 +23,9 @@ export function createStaffClient(fetchImpl = apiFetch) {
       headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token },
       body: body === undefined ? undefined : JSON.stringify(body) });
     if (!response.ok) throw genericFailure(response.status);
-    return response.status === 204 || response.status === 202 ? null : response.json();
+    // 202 sin cuerpo en otras rutas; la invitación devuelve qué pasó.
+    if (response.status === 202) { try { return await response.json(); } catch { return null; } }
+    return response.status === 204 ? null : response.json();
   }
   return {
     list: pharmacyId => read(path(pharmacyId)),
@@ -33,7 +35,7 @@ export function createStaffClient(fetchImpl = apiFetch) {
     /** Recuperación de un trabajador sin correo: la clave nueva solo llega en esta respuesta. */
     issueTemporaryKey: (pharmacyId, userId) => mutate(`${path(pharmacyId)}/${enc(userId)}/temporary-key`, 'POST'),
     listInvitations: pharmacyId => read(`${path(pharmacyId)}/invitations`),
-    /** La respuesta es siempre la misma exista o no la cuenta; no se interpreta. */
+    /** La respuesta nunca indica si la cuenta existe; dice si la invitación se creó o ya estaba. */
     invite: (pharmacyId, email) => mutate(`${path(pharmacyId)}/invitations`, 'POST', { email }),
     revokeInvitation: (pharmacyId, invitationId) => mutate(`${path(pharmacyId)}/invitations/${enc(invitationId)}`, 'DELETE'),
     setCapabilities: (pharmacyId, membershipId, capabilities) =>

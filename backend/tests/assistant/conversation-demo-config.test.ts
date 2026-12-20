@@ -10,7 +10,7 @@ describe('Gemini deshabilitado en F06.1 TEST/DEMO', () => {
   it('selecciona siempre el proveedor determinista y rechaza configuraciones externas', async () => {
     for (const requested of [undefined, '', 'mock', 'gemini', 'gemini-3.5-flash-lite']) {
       const selected = selectDemoConversationProvider(requested);
-      expect(await selected.provider.classify('Ayuda')).toEqual({ intent: 'HELP', term: null });
+      expect(await selected.provider.classify('Ayuda')).toEqual({ intent: 'HOW_TO', term: null });
       expect(selected.externalSelectionRejected).toBe(Boolean(requested && requested !== 'mock'));
     }
   });
@@ -35,7 +35,8 @@ describe('Gemini deshabilitado en F06.1 TEST/DEMO', () => {
       const help = await request(composed.app).post('/api/v1/asistente/conversaciones')
         .send({ consulta: 'Ayuda' }).expect(200);
       expect(help.body).toMatchObject({ estado: 'AYUDA', proveedor: 'mock' });
-      expect(help.body.respuesta).toContain('IA generativa externa no está habilitada');
+      expect(help.body.respuesta).toContain('Buscar medicamentos');
+      expect(help.body.respuesta).not.toMatch(/DEMO/i);
       await request(composed.app).post('/api/v1/asistente/conversaciones')
         .send({ consulta: 'Ayuda', provider: 'gemini' }).expect(400);
       const search = await request(composed.app).get('/api/v1/busquedas?q=producto').expect(200);

@@ -12,6 +12,28 @@ const sampleMessage: AccountMessage = {
 };
 
 describe('Spec 030 — SesEmailDelivery y caída automática a simulado (T004-T006)', () => {
+  it('la invitación nombra la farmacia y los pasos, escapa HTML, no lleva código y no bloquea el código posterior', async () => {
+    const transport = vi.fn().mockImplementation(async () => new Response('{}', { status: 200 }));
+    const cfg = loadExternalServicesConfig({ FARMAFIND_MAIL_PROVIDER: 'ses', AWS_REGION: 'us-east-1',
+      AWS_ACCESS_KEY_ID: 'AKIAFAKETESTKEY00001', AWS_SECRET_ACCESS_KEY: 'secret-fake-key-never-logged-12345',
+      FARMAFIND_SES_FROM: 'no-reply@farmafind.example' });
+    const logs: string[] = [];
+    const delivery = selectEmailDelivery(cfg.mail, new InMemoryDailyQuotaStore(),
+      new LoggedNoopEmailDelivery(() => logs.push('x')), transport as unknown as typeof fetch);
+    await delivery.deliver({ ...sampleMessage, code: '', pharmacyName: 'Botica <Prueba>', link: 'https://farmafind.example/identity' });
+    const content = JSON.parse(transport.mock.calls[0][1].body).Content.Simple;
+    expect(content.Body.Text.Data).toContain('Botica <Prueba> te invitó');
+    expect(content.Body.Text.Data).toContain('Mis invitaciones');
+    expect(content.Body.Text.Data).toContain('https://farmafind.example/identity');
+    expect(content.Body.Text.Data).not.toMatch(/token|código/i);
+    expect(content.Body.Html.Data).toContain('Botica &lt;Prueba&gt;');
+    await delivery.deliver({ ...sampleMessage, kind: 'VERIFICAR_CORREO' });
+    expect(transport).toHaveBeenCalledTimes(2);
+    await delivery.deliver(sampleMessage); // enfriamiento por destino también para invitaciones
+    expect(transport).toHaveBeenCalledTimes(2);
+    expect(logs).toEqual(['x']);
+  });
+
   it('con SES y sin buzón envía los mensajes de perfil y recuperación; el respaldo registra sin datos privados', async () => {
     const logs: string[] = [];
     const fallback = new LoggedNoopEmailDelivery(() => logs.push('Correo de cuenta no entregado'));
@@ -85,7 +107,7 @@ describe('Spec 030 — SesEmailDelivery y caída automática a simulado (T004-T0
       reason => reasons.push(reason)
     );
 
-    // 1) Éxito SES
+    // 1) Éxito SES (un destino distinto por envío: cada destino tiene enfriamiento)
     await delivery.deliver(sampleMessage);
     expect(transport).toHaveBeenCalledTimes(1);
     const [url, init] = transport.mock.calls[0];
@@ -94,13 +116,13 @@ describe('Spec 030 — SesEmailDelivery y caída automática a simulado (T004-T0
     expect(deliveredFallback).toHaveLength(0);
 
     // 2) Error 429 -> cae automáticamente a simulado sin filtrar secretos ni códigos
-    await delivery.deliver(sampleMessage);
+    await delivery.deliver({ ...sampleMessage, to: 'segundo@example.invalid' });
     expect(deliveredFallback).toHaveLength(1);
     expect(reasons.join(' ')).not.toContain(sampleMessage.code);
     expect(reasons.join(' ')).not.toContain('secret-fake-key');
 
     // 3) Cuota diaria agotada (límite = 2) -> ni siquiera llama a SES, cae directo a simulado
-    await delivery.deliver(sampleMessage);
+    await delivery.deliver({ ...sampleMessage, to: 'tercero@example.invalid' });
     expect(transport).toHaveBeenCalledTimes(2);
     expect(deliveredFallback).toHaveLength(2);
     expect(reasons).toEqual(['HTTP_429', 'QuotaDenied']);

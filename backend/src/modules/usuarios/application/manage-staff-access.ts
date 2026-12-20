@@ -1,5 +1,6 @@
 import { mapStaffDatabaseError, runAuthorizedStaff } from './staff-errors.js';
-import type { InvitationRow, MyInvitationRow, StaffTransaction, StaffUnitOfWork } from './ports.js';
+import { deliverAfterCommit, type AccountMessageDelivery } from './account-messages.js';
+import type { InvitationOutcome, InvitationRow, MyInvitationRow, StaffTransaction, StaffUnitOfWork } from './ports.js';
 import { canonicalEmail } from './registration.js';
 import { validateRequestedCapabilities } from '../domain/staff-policy.js';
 
@@ -12,16 +13,29 @@ function requireId(value: unknown): string {
 
 /** Invitaciones, permisos delegados y respuestas del destinatario (F011-FR-004–007). */
 export class ManageStaffAccess {
-  constructor(private readonly transactions: StaffUnitOfWork) {}
+  constructor(private readonly transactions: StaffUnitOfWork,
+    private readonly delivery?: AccountMessageDelivery,
+    private readonly appUrl = '',
+    private readonly clock: { now(): Date } = { now: () => new Date() }) {}
 
   private manage<T>(secret: string, pharmacyId: string, work: (transaction: StaffTransaction) => Promise<T>): Promise<T> {
     return runAuthorizedStaff(this.transactions, secret, pharmacyId, transaction => work(transaction));
   }
 
-  /** Respuesta siempre silenciosa: nunca indica si la cuenta existe. */
-  invite(secret: string, pharmacyId: string, email: unknown): Promise<void> {
+  /**
+   * Nunca indica si la cuenta existe. El correo sale después de confirmar la transacción; si falla,
+   * la invitación se conserva. Repetir una invitación pendiente vuelve a enviar el correo.
+   */
+  async invite(secret: string, pharmacyId: string, email: unknown, ip?: string): Promise<InvitationOutcome> {
     const canonical = canonicalEmail(email);
-    return this.manage(secret, pharmacyId, transaction => transaction.inviteStaff(pharmacyId, canonical));
+    const { outcome, pharmacyName } = await this.manage(secret, pharmacyId,
+      transaction => transaction.inviteStaff(pharmacyId, canonical));
+    if (this.delivery && (outcome === 'CREADA' || outcome === 'YA_PENDIENTE')) {
+      void deliverAfterCommit(this.delivery, { kind: 'INVITACION_PERSONAL', to: canonical, code: '', pharmacyName,
+        link: `${this.appUrl}/identity`, expiresAt: new Date(this.clock.now().getTime() + 7 * 86_400_000),
+        ...(ip ? { sourceIp: ip } : {}) });
+    }
+    return outcome;
   }
 
   listInvitations(secret: string, pharmacyId: string): Promise<readonly InvitationRow[]> {

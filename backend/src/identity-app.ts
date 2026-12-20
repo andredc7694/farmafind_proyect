@@ -261,7 +261,7 @@ export async function createLocalIdentityApp(config: LocalIdentityRuntimeConfig,
     app.use('/api/v1', createAdminMembershipRouter(identity, management, http));
     const staffTransactions = new PgStaffUnitOfWork(tenantTransactions);
     app.use('/api/v1', createStaffRouter(identity, new ManageStaff(staffTransactions, hasher), http));
-    app.use('/api/v1', createStaffAccessRouter(identity, new ManageStaffAccess(staffTransactions), http));
+    app.use('/api/v1', createStaffAccessRouter(identity, new ManageStaffAccess(staffTransactions, mailDelivery, config.allowedOrigin), http));
     const platformManagement = new ManagePlatformAuthorizations(new PgPlatformAuthorizationUnitOfWork(tenantTransactions));
     app.use('/api/v1', createProfileRouter(new OwnProfileUseCases(new PgAuthUnitOfWork(authPool, config.abuseKey), hasher,
       { now: () => new Date() }, mailDelivery), http));

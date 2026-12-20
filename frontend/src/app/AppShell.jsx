@@ -19,6 +19,7 @@ import { accountLinksFor, adminNavigationFor } from './navigation.js';
 import { publicNavigation } from './routes.js';
 import { AccountMenu } from './AccountMenu.jsx';
 import { ThemeSwitcher } from './ThemeSwitcher.jsx';
+import { syncChatOwner } from '../assistant/chat-history.js';
 import { ChatBubble } from '../assistant/ChatBubble.jsx';
 import { SidebarLayout } from '../design/SidebarLayout.jsx';
 
@@ -62,6 +63,7 @@ export function AppShell({ children, path = window.location.pathname }) {
       try {
         const value = await client.session();
         if (!active) return;
+        syncChatOwner(value?.userId);
         setSession(value);
         if (!value) {
           setMemberships([]); setCanReviewApplications(false); setCanManagePharmacies(false);
@@ -93,9 +95,16 @@ export function AppShell({ children, path = window.location.pathname }) {
         }
       }
     }
+    // Al volver a la pestaña: si la sesión caducó o cambió, se borra la conversación del asistente.
+    const checkOwner = () => { client.session().then(value => { if (active) syncChatOwner(value?.userId); }).catch(() => {}); };
     void refresh();
     window.addEventListener('farmafind:session-changed', refresh);
-    return () => { active = false; window.removeEventListener('farmafind:session-changed', refresh); };
+    window.addEventListener('focus', checkOwner);
+    return () => {
+      active = false;
+      window.removeEventListener('farmafind:session-changed', refresh);
+      window.removeEventListener('focus', checkOwner);
+    };
   }, [sessionAware]);
 
   useEffect(() => {

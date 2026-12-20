@@ -104,10 +104,11 @@ group('F01.1 US2: invitaciones, permisos y revocación inmediata (HTTP + Postgre
 
   it('el propietario ve la invitación con el destino enmascarado; Beta no ve ni opera sobre Alfa', async () => {
     const list = await ownerA.get(`/api/v1/pharmacies/${pharmacyA}/staff/invitations`).expect(200);
-    expect(list.body).toHaveLength(1);
-    expect(list.body[0]).toMatchObject({ destination: 'a***@example.test', state: 'PENDIENTE' });
+    expect(list.body).toHaveLength(2); // Ana y el correo sin cuenta (F01 019)
+    const own = list.body.find((row: { destination: string }) => row.destination === 'a***@example.test');
+    expect(own).toMatchObject({ state: 'PENDIENTE' });
     expect(JSON.stringify(list.body)).not.toContain('ana@example.test');
-    invitationAna = list.body[0].id;
+    invitationAna = own.id;
     await ownerB.get(`/api/v1/pharmacies/${pharmacyA}/staff/invitations`).expect(404);
     (await send(ownerB, 'post', `/pharmacies/${pharmacyA}/staff/invitations`, { email: 'beto@example.test' })).status === 404 || (() => { throw new Error('Beta pudo invitar en Alfa'); })();
     expect((await send(ownerB, 'delete', `/pharmacies/${pharmacyA}/staff/invitations/${invitationAna}`)).status).toBe(404);

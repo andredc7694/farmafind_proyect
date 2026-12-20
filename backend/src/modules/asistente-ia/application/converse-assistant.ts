@@ -45,7 +45,7 @@ const NEAR_RADIUS_KM = 3;
 const CHEAPEST_RADIUS_KM = 5;
 const INTENTS: readonly ConversationIntent[] = [
   'SOURCE', 'MEDICATION_INFO', 'SYMPTOM', 'SYMPTOM_COMMON', 'PUBLIC_SEARCH', 'PUBLIC_COMPARE',
-  'HELP', 'GREETING', 'CAPABILITIES', 'NEARBY', 'ASK_TERM',
+  'HELP', 'GREETING', 'CAPABILITIES', 'NEARBY', 'ASK_TERM', 'THANKS', 'IDENTITY', 'HOW_TO',
 ];
 
 const clarificationFingerprint = (question: string, opciones: readonly AssistantChoice[]): string =>
@@ -58,6 +58,8 @@ const buildVariantChoices = (term: string, groups: readonly OfferGroup[], suffix
   }
   return choices;
 };
+
+const CHAT_INTENTS: readonly string[] = ['GREETING', 'THANKS', 'IDENTITY', 'HOW_TO'];
 
 function bounded<T>(operation: Promise<T>, milliseconds = 1_500): Promise<T> {
   return new Promise<T>((resolve, reject) => {
@@ -127,6 +129,11 @@ export class ConverseAssistant {
       : await bounded(this.provider.classify(request.consulta), this.#providerTimeoutMs);
     if (!INTENTS.includes(decision?.intent) || (decision.term !== null && typeof decision.term !== 'string')) {
       throw new Error('invalid provider decision');
+    }
+
+    // Conversación (saludo, quién es, cómo se usa): respuesta corta fija, sin heredar la búsqueda anterior.
+    if (CHAT_INTENTS.includes(decision.intent) && !reading.intent) {
+      return reply('AYUDA', REPLIES[decision.intent as keyof typeof REPLIES], context);
     }
 
     // 2. Spec 035 · Síntomas comunes y malestares corporales: texto fijo revisado (nunca búsqueda de producto ni generación libre).

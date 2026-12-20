@@ -112,6 +112,16 @@ function MemberRow({ member, busy, onSave, onRequestRevoke, onReissue }) {
  * Solo una respuesta correcta del servidor revela esta vista; el navegador no concede nada.
  * Spec 037 (Fase 4 · T032): unificación «contraseña temporal», tarjeta única con copiar y ConfirmDialog rojo.
  */
+/** Aviso claro de lo que pasó; nunca dice si el correo ya tenía cuenta. */
+function inviteNotice(outcome, email) {
+  if (outcome === 'YA_MIEMBRO') return `${email} ya forma parte de tu farmacia. No se envió ninguna invitación.`;
+  if (outcome === 'CORREO_PROPIO') return 'Ese es tu propio correo. No se envió ninguna invitación.';
+  const lead = outcome === 'YA_PENDIENTE'
+    ? `Ya había una invitación pendiente para ${email}; intentamos enviar el correo otra vez.`
+    : `Invitación creada para ${email}. Le enviamos un correo con los pasos para aceptarla.`;
+  return `${lead} Si no le llega, que revise la carpeta de spam; la invitación dura 7 días.`;
+}
+
 export function StaffAdmin({ pharmacyId, api = client }) {
   const [status, setStatus] = useState('loading');
   const [members, setMembers] = useState([]);
@@ -186,9 +196,10 @@ export function StaffAdmin({ pharmacyId, api = client }) {
     event.preventDefault();
     setBusy(true); setMessage(null); setNotice(null);
     try {
-      await api.invite(pharmacyId, inviteEmail.trim());
+      const email = inviteEmail.trim();
+      const answer = await api.invite(pharmacyId, email);
       setInviteEmail('');
-      setNotice('Si existe una cuenta con ese correo, recibirá la invitación en «Mis invitaciones». No se confirma si la cuenta existe.');
+      setNotice(inviteNotice(answer?.resultado, email));
       await refresh();
     } catch { setMessage('No se pudo enviar la invitación. Revisa el correo e inténtalo de nuevo.'); }
     finally { setBusy(false); }

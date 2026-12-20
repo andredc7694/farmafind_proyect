@@ -1,5 +1,15 @@
 # Estado del proyecto FarmaFind
 
+## Mejoras de uso · paso 2 (servidor), en revisión · 2026-12-20
+
+- Rama `feat/mejoras-uso-backend` (árbol fuera del repositorio). Sin merge ni despliegue.
+- Invitación de personal: también a correos sin cuenta (migración `f01/019`, aditiva); envía correo (farmacia y pasos, sin tokens) después de confirmar, como los demás correos de cuenta; la pantalla dice qué pasó. Una invitación por correo solo se ve y acepta con ese correo verificado.
+- FarmaIA: saludo, gracias, quién es y cómo usar FarmaFind con respuestas cortas, sin gastar cuota de Gemini; otros temas, respuesta corta. Se quitó el texto «Modo DEMO». Reglas de seguridad sin cambios.
+- Historial del chat: se borra también si la sesión caduca o cambia el usuario.
+- Verificación: `check`, `build`, contratos y `test:coverage` (184 archivos, 1101 correctas y 1 omitida). RLS en contenedores desechables sin puertos publicados: F01 154/154, F02 29, F03 11, F07 9, F04 40, F05 4, F025 y asistente 5/5. E2E: f011 6/6 y f081 8/8. Sin revisión visual humana.
+- Sin cambios de variables de entorno: Gemini ya estaba activo.
+- Riesgo previo no cambiado, para decidir: una cuenta que ya existe con el correo invitado puede aceptar la invitación aunque no lo haya verificado.
+
 ## Mejoras de uso · paso 1 desplegado en producción · 2026-12-20
 
 - PR #84 fusionado (`525245c`). Andre autorizó el despliegue y **confirmó en el navegador** que producción funciona. La carpeta principal (DEMO) se actualizó con `git pull --ff-only`.

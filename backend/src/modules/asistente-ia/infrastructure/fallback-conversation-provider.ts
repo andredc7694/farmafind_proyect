@@ -13,7 +13,14 @@ const VALID_PRIMARY_INTENTS: readonly ConversationIntent[] = [
   'PUBLIC_SEARCH',
   'PUBLIC_COMPARE',
   'HELP',
+  'GREETING',
+  'CAPABILITIES',
+  'IDENTITY',
+  'HOW_TO',
 ];
+
+/** La conversación sencilla se resuelve localmente: responde igual con o sin Gemini y no gasta cuota. */
+const LOCAL_INTENTS: readonly ConversationIntent[] = ['GREETING', 'THANKS', 'IDENTITY', 'HOW_TO', 'CAPABILITIES'];
 
 /** Failover determinista: ante error, timeout, concurrencia o cuota agotada cae al proveedor local y registra causa segura. */
 export class FallbackConversationProvider implements ConversationProvider {
@@ -24,6 +31,8 @@ export class FallbackConversationProvider implements ConversationProvider {
   ) {}
 
   async classify(query: string): Promise<ConversationDecision> {
+    const simple = await this.fallback.classify(query);
+    if (LOCAL_INTENTS.includes(simple.intent)) return { ...simple, providerUsed: 'mock' };
     try {
       const decision = await this.primary.classify(query);
       if (

@@ -15,6 +15,9 @@ export interface AccountMessage {
   readonly code: string;   // token de un solo uso (secreto: solo existe en este mensaje)
   readonly expiresAt: Date;
   readonly sourceIp?: string;
+  /** Solo invitaciones de personal: farmacia que invita y página de acceso (sin tokens). */
+  readonly pharmacyName?: string;
+  readonly link?: string;
 }
 
 export interface AccountMessageDelivery {

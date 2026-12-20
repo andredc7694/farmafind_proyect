@@ -30,7 +30,8 @@ export interface ReviewedFichaCatalog {
 }
 
 export type ConversationIntent = 'SOURCE' | 'MEDICATION_INFO' | 'SYMPTOM' | 'SYMPTOM_COMMON'
-  | 'PUBLIC_SEARCH' | 'PUBLIC_COMPARE' | 'HELP' | 'GREETING' | 'CAPABILITIES' | 'NEARBY' | 'ASK_TERM';
+  | 'PUBLIC_SEARCH' | 'PUBLIC_COMPARE' | 'HELP' | 'GREETING' | 'CAPABILITIES' | 'NEARBY' | 'ASK_TERM'
+  | 'THANKS' | 'IDENTITY' | 'HOW_TO';
 
 export interface ConversationDecision {
   readonly intent: ConversationIntent;

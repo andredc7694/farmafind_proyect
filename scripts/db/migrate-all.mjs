@@ -55,7 +55,7 @@ const TEMP_SCHEMA_CREATE_ROLES = Object.freeze({
   f025: ['f025_policy', 'f025_activation_executor', 'f025_suspension_executor'],
 });
 
-/** Manifiesto cerrado de SHA-256 sobre LF de las 82 migraciones aprobadas (69 históricas + 6 de spec 029 + 2 de spec 034 + 3 de spec 036b + 2 de spec 036c). */
+/** Manifiesto cerrado de SHA-256 sobre LF de las 83 migraciones aprobadas (1 de invitaciones por correo + 69 históricas + 6 de spec 029 + 2 de spec 034 + 3 de spec 036b + 2 de spec 036c). */
 export const MIGRATION_MANIFEST = Object.freeze({
   f01: Object.freeze([
     ['001_identity.sql', '437DB96DA45C1FD4E5147B723D584A2D49F5E915BEFE0E0751093AAD60CDD9F1'],
@@ -76,6 +76,7 @@ export const MIGRATION_MANIFEST = Object.freeze({
     ['016_profile.sql', 'E178BD5304AABC7FBFA9C80DE588FDF35DAC572648A91D93E10F3A4D24D91BEA'],
     ['017_remove_avatar.sql', '6E9570C9BDF9BF613A19B6E06D7FA38539C9521A992FA2FB9E22920C1C1E1C48'],
     ['018_gate6_definer_hardening.sql', '071A148CB636E2636A3F3CCFFA0254DD535556FF4729F32BCF21711698815212'],
+    ['019_staff_email_invitations.sql', '39CEF0C33B30374AB1DCB7384EDF5955AD9B471A34E8F772B346491C90B2A113'],
   ]),
   f02: Object.freeze([
     ['001_permissions.sql', '1D79AB354C9892E7CEBFFFCFFB33AEDD80701CE16FD3CD6B0C357C6BFEA72520'],
