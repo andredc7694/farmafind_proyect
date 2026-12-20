@@ -1,4 +1,5 @@
 import { apiFetch } from '../shared/api-fetch.js';
+import { clearChatHistory } from '../assistant/chat-history.js';
 const base = '/api/v1/auth';
 
 function genericFailure() {
@@ -29,7 +30,11 @@ export function createSessionClient(fetchImpl = apiFetch) {
   return {
     register: credentials => mutate('register', credentials),
     login: credentials => mutate('login', credentials),
-    logout: () => mutate('logout'),
+    async logout() {
+      const result = await mutate('logout');
+      clearChatHistory();
+      return result;
+    },
     async memberships() {
       const response = await fetchImpl('/api/v1/me/memberships', { credentials: 'same-origin', cache: 'no-store' });
       if (!response.ok) throw genericFailure();

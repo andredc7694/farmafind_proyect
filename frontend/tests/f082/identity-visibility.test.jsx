@@ -113,39 +113,12 @@ describe('F082 · /identity', () => {
     api.session.mockResolvedValue(client);
     api.memberships.mockResolvedValue([]);
     window.history.replaceState({}, '', '/identity');
-    const onLegacyRedirect = vi.fn();
-    render(<IdentityApp onLegacyRedirect={onLegacyRedirect} />);
-    await waitFor(() => expect(onLegacyRedirect).toHaveBeenCalledWith('/mi-perfil'));
+    const onRedirect = vi.fn();
+    render(<IdentityApp onRedirect={onRedirect} />);
+    await waitFor(() => expect(onRedirect).toHaveBeenCalledWith('/mi-perfil'));
     expect(screen.queryByRole('link', { name: 'Mi perfil' })).toBeNull();
     expect(screen.queryByText('Activar segundo factor')).toBeNull();
     expect(screen.queryByText(/Segundo factor/)).toBeNull();
-  });
-
-  it('F082-FR-014: «Selecciona tu farmacia» oculto sin farmacias y visible con una', async () => {
-    api.session.mockResolvedValue(client);
-    api.memberships.mockResolvedValue([]);
-    render(<IdentityApp />);
-    await waitFor(() => expect(api.memberships).toHaveBeenCalled());
-    await screen.findByRole('heading', { name: 'Sesión activa' });
-    expect(screen.queryByText('Selecciona tu farmacia')).toBeNull();
-    expect(screen.queryByText(/No tienes farmacias/)).toBeNull();
-    cleanup();
-    api.memberships.mockResolvedValue([{ pharmacyId: 'f1', pharmacyName: 'Farmacia Ficticia', delegationCodes: [] }]);
-    render(<IdentityApp />);
-    expect(await screen.findByText('Selecciona tu farmacia')).toBeTruthy();
-  });
-
-  it('F082-FR-014: al volver a la pestaña se vuelve a pedir la lista y aparece la farmacia recién aprobada', async () => {
-    api.session.mockResolvedValue(client);
-    api.memberships.mockResolvedValueOnce([]).mockResolvedValue([{ pharmacyId: 'f1', pharmacyName: 'Farmacia Aprobada', delegationCodes: [] }]);
-    render(<IdentityApp />);
-    await screen.findByRole('heading', { name: 'Sesión activa' });
-    // El enlace puede verse antes de que corran los efectos: la primera consulta confirma que ya se escucha «focus».
-    await waitFor(() => expect(api.memberships).toHaveBeenCalledTimes(1));
-    expect(screen.queryByText('Selecciona tu farmacia')).toBeNull();
-    window.dispatchEvent(new Event('focus'));
-    expect(await screen.findByText('Farmacia Aprobada')).toBeTruthy();
-    expect(api.memberships).toHaveBeenCalledTimes(2);
   });
 
   it('mfaRequirement=ENROLL: al entrar lleva siempre a la pantalla de activación con QR y campo de 6 dígitos', async () => {
@@ -162,10 +135,4 @@ describe('F082 · /identity', () => {
     expect(api.memberships).not.toHaveBeenCalled();
   });
 
-  it('Inventario sin farmacias muestra un aviso corto en lugar del selector vacío', async () => {
-    api.session.mockResolvedValue(client);
-    api.memberships.mockResolvedValue([]);
-    render(<IdentityApp inventoryMode />);
-    expect(await screen.findByText(/Esta área es para cuentas que trabajan en una farmacia/)).toBeTruthy();
-  });
 });

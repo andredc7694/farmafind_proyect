@@ -63,19 +63,15 @@ describe('F08.3 · H5 Confirmación visible en Mi perfil (D-03 A, D-04 A)', () =
     await screen.findByLabelText('Nombre');
     vi.useFakeTimers();
 
-    // Correo -> «✓ Enviado»
+    // Correo -> casilla del código
     fireEvent.click(screen.getByRole('button', { name: 'Seguridad' }));
     const emailCard = screen.getByRole('heading', { name: 'Correo' }).closest('section');
     fireEvent.change(within(emailCard).getByLabelText('Correo nuevo'), { target: { value: 'nueva@example.test' } });
     fireEvent.change(within(emailCard).getByLabelText('Tu contraseña actual'), { target: { value: 'actual-123456' } });
     const emailBtn = within(emailCard).getByRole('button', { name: 'Pedir cambio de correo' });
     await act(async () => { fireEvent.submit(emailBtn.closest('form')); });
-    expect(emailBtn.textContent).toBe('✓ Enviado');
-    expect(emailBtn.disabled).toBe(true);
+    expect(within(emailCard).getByLabelText('Código de verificación')).toBeTruthy();
     expect(within(emailCard).getByRole('status').textContent).toContain('te enviamos un código');
-    fireEvent.change(within(emailCard).getByLabelText('Correo nuevo'), { target: { value: 'otra@example.test' } });
-    expect(emailBtn.textContent).toBe('Pedir cambio de correo');
-    expect(emailBtn.disabled).toBe(false);
 
     // Contraseña -> «✓ Guardado»
     const passCard = screen.getByRole('heading', { name: 'Contraseña' }).closest('section');

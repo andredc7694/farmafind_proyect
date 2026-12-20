@@ -1,9 +1,7 @@
 import React, { useState } from 'react';
-import { LogOut } from 'lucide-react';
 import { AccessLayout } from './AccessLayout.jsx';
 import { Field } from '../design/Primitives.jsx';
 import { Tabs } from '../design/Tabs.jsx';
-import { StatusBadge } from '../design/StatusBadge.jsx';
 
 const accessTabs = [
   { id: 'login', label: 'Ingresar', panelId: 'access-login' },
@@ -27,35 +25,11 @@ export function AuthView({
   status = 'anonymous',
   error = false,
   notice = null,
-  profile = null,
-  returnTo = null,
   onRegister,
   onLogin,
-  onLogout,
   onForgotPassword,
 }) {
   const [tab, setTab] = useState('login');
-
-  if (status === 'authenticated') {
-    return (
-      <section className="account-panel surface-card session-card" aria-labelledby="identity-title">
-        <div className="offer-head-row">
-          <h2 id="identity-title">Sesión activa</h2>
-          <StatusBadge tone="success">Conectado</StatusBadge>
-        </div>
-        {profile?.email && <p>Correo de tu perfil: <strong>{profile.email}</strong></p>}
-        <div className="card-actions">
-          {returnTo && (
-            <a className="button-link" href={returnTo}>Continuar con la solicitud de farmacia</a>
-          )}
-          <button type="button" className="secondary-button" onClick={onLogout}>
-            <LogOut size={16} strokeWidth={2} aria-hidden="true" />
-            <span>Cerrar sesión</span>
-          </button>
-        </div>
-      </section>
-    );
-  }
 
   return (
     <AccessLayout>
