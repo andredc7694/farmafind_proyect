@@ -18,7 +18,10 @@ async function ask(reply) {
   fireEvent.click(screen.getByRole('button', { name: /Preguntar a FarmaIA/ }));
   fireEvent.change(screen.getByLabelText('Tu consulta'), { target: { value: 'consulta' } });
   fireEvent.click(screen.getByRole('button', { name: 'Enviar' }));
-  return screen.findByRole('article', { name: 'Respuesta 1' });
+  const article = await screen.findByRole('article', { name: 'Respuesta 1' });
+  const full = within(article).queryByRole('button', { name: 'Ver ficha completa' });
+  if (full) fireEvent.click(full);
+  return article;
 }
 
 describe('Spec 037 · Tanda B · burbuja FarmaIA', () => {
@@ -66,9 +69,9 @@ describe('Spec 037 · Tanda B · burbuja FarmaIA', () => {
     fireEvent.click(screen.getByRole('button', { name: /Preguntar a FarmaIA/ }));
     expect(screen.getByRole('heading', { name: 'FarmaIA' })).toBeTruthy();
     expect(screen.getByText('Información general · sin diagnósticos ni dosis')).toBeTruthy();
-    expect(screen.getByText('Emergencias: SAMU 106. Al recargar, la conversación se borra.')).toBeTruthy();
+    expect(screen.getByText('Emergencias: SAMU 106.')).toBeTruthy();
     const details = screen.getByText('Más información').closest('details');
-    expect(details.textContent).toContain('No da diagnósticos, tratamientos ni dosis: consulta al químico farmacéutico. Emergencias: SAMU 106. Precios y disponibilidad referenciales. Consultas educativas generales pueden redactarse con IA externa sin guardar historial: no ingreses datos personales ni historia clínica. Al recargar, la conversación se borra.');
+    expect(details.textContent).toContain('No da diagnósticos, tratamientos ni dosis: consulta al químico farmacéutico. Emergencias: SAMU 106. Precios y disponibilidad referenciales. Consultas educativas generales pueden redactarse con IA externa sin guardar historial en el servidor: no ingreses datos personales ni historia clínica. La conversación se guarda solo en esta pestaña y se borra al cerrar el chat o la sesión.');
   });
 
   it('«Cerrar» descarta la conversación; «Minimizar» la conserva', async () => {

@@ -57,6 +57,7 @@ describe('Spec 035 · ChatBubble con fichas revisadas, cita de revisor y aviso a
     fireEvent.submit(screen.getByRole('button', { name: 'Enviar' }).closest('form'));
 
     const article = await screen.findByRole('article', { name: 'Respuesta 1' });
+    fireEvent.click(within(article).getByRole('button', { name: 'Ver ficha completa' }));
     expect(article.textContent).toContain('fuera del alcance de los niños');
     expect(article.textContent).toContain('S/ 1.80');
     expect(article.textContent).toContain('Abierto hasta 21:00');

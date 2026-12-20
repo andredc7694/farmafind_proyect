@@ -148,7 +148,7 @@ describe('F06.2 asistente en panel (antes burbuja F08.1)', () => {
     expect(within(article).queryByRole('button', { name: 'X' })).toBeNull();
   });
 
-  it('memoria solo en la pestaña: nada de la conversación queda en el navegador; «Nueva conversación» la borra', async () => {
+  it('la conversación queda solo en la pestaña (nunca en localStorage); «Nueva conversación» la borra', async () => {
     const client = makeClient();
     openChat(client);
     send('Compara paracetamol');
@@ -158,10 +158,10 @@ describe('F06.2 asistente en panel (antes burbuja F08.1)', () => {
     expect(screen.getByRole('article', { name: 'Respuesta 1' })).toBeTruthy(); // minimizar no borra
     send('seguimiento');
     await waitFor(() => expect(client.query).toHaveBeenLastCalledWith('seguimiento', { intencion: 'PRECIO', medicamento: 'paracetamol' }));
-    const stored = JSON.stringify({ ...window.sessionStorage }) + JSON.stringify({ ...window.localStorage });
-    expect(stored).not.toMatch(/paracetamol|seguimiento|Compara/);
+    expect(JSON.stringify({ ...window.localStorage })).not.toMatch(/paracetamol|seguimiento|Compara/);
     fireEvent.click(screen.getByRole('button', { name: 'Nueva conversación' }));
     expect(screen.queryByRole('article')).toBeNull();
+    expect(JSON.stringify({ ...window.sessionStorage })).not.toMatch(/paracetamol|seguimiento|Compara/);
     send('otra');
     await waitFor(() => expect(client.query).toHaveBeenLastCalledWith('otra', {}));
   });

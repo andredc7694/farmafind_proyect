@@ -70,6 +70,10 @@ export function Profile({
   const [emailForm, setEmailForm] = useState({ newEmail: '', currentPassword: '' });
   const [passwordForm, setPasswordForm] = useState({ currentPassword: '', newPassword: '', repeat: '' });
   const [verifyCode, setVerifyCode] = useState('');
+  const [pendingEmail, setPendingEmail] = useState('');
+  const [resending, setResending] = useState(false);
+  const [changeCode, setChangeCode] = useState('');
+  const emailPassword = useRef(null);
   const timers = useRef({});
 
   const clearTimer = section => {
@@ -156,11 +160,25 @@ export function Profile({
     setEmailForm({ newEmail: '', currentPassword: '' });
     void guarded(
       'email',
-      () => api.changeEmail(value),
-      'Si el correo está disponible, te enviamos un código. El cambio se aplica al verificarlo.',
-      'No se pudo pedir el cambio de correo.',
-      true,
+      async () => { await api.changeEmail(value); setPendingEmail(value.newEmail); setResending(false); setChangeCode(''); },
+      'Si el correo está disponible, te enviamos un código. El cambio se aplica cuando lo confirmes.',
+      'No se pudo pedir el cambio. Revisa que el correo nuevo sea válido y distinto del actual.',
     );
+  };
+
+  const confirmEmailChange = event => {
+    event.preventDefault();
+    void guarded('email', async () => {
+      await api.verifyEmail(changeCode.trim());
+      setPendingEmail(''); setChangeCode('');
+      setProfile(await api.get());
+    }, 'Tu correo cambió y quedó verificado.', 'El código no es correcto o ya venció. Puedes pedir otro con «Reenviar código».');
+  };
+
+  const resendEmailChange = () => {
+    setEmailForm({ newEmail: pendingEmail, currentPassword: '' });
+    setResending(true);
+    setTimeout(() => emailPassword.current?.focus(), 0);
   };
 
   const changePassword = event => {
@@ -364,7 +382,7 @@ export function Profile({
                 ? <>Correo actual: <strong>{profile.email}</strong> — {profile.emailVerified ? 'verificado' : 'sin verificar'}</>
                 : 'Esta cuenta no tiene correo.'}
             </p>
-            {profile.email && !profile.emailVerified && (
+            {!pendingEmail && profile.email && !profile.emailVerified && (
               <div className="profile-verify-box">
                 <button type="button" className="secondary-button" disabled={busy} onClick={() => void requestCode()}>
                   Enviar código de verificación
@@ -376,6 +394,23 @@ export function Profile({
                 </form>
               </div>
             )}
+            {pendingEmail && !resending && (
+              <div className="profile-verify-box">
+                <p>Te enviamos un código a <strong className="profile-pending-email">{pendingEmail}</strong></p>
+                <form onSubmit={confirmEmailChange} aria-label="Confirmar correo nuevo" className="stacked-form profile-form">
+                  <div className="form-field">
+                    <label htmlFor="pf-change-code">Código de verificación</label>
+                    <input id="pf-change-code" value={changeCode} onChange={event => setChangeCode(event.target.value)} autoComplete="one-time-code" required />
+                  </div>
+                  <p className="field-hint">Revisa también la carpeta de spam. Para pedir otro código, espera al menos un minuto.</p>
+                  <div className="card-actions">
+                    <button type="submit" className="ff-btn ff-btn--primary" disabled={busy}>Confirmar</button>
+                    <button type="button" className="ff-btn ff-btn--secondary" disabled={busy} onClick={resendEmailChange}>Reenviar código</button>
+                  </div>
+                </form>
+              </div>
+            )}
+            {(!pendingEmail || resending) && (
             <form onSubmit={changeEmail} aria-label="Cambiar correo" className="stacked-form profile-form">
               <div className="form-field">
                 <label htmlFor="pf-new-email">{profile.email ? 'Correo nuevo' : 'Agregar un correo'}</label>
@@ -386,26 +421,29 @@ export function Profile({
                   maxLength={254}
                   required
                   autoComplete="off"
-                  onChange={event => { markDirty('email'); setEmailForm({ ...emailForm, newEmail: event.target.value }); }}
+                  onChange={event => { setEmailForm({ ...emailForm, newEmail: event.target.value }); }}
                 />
               </div>
               <div className="form-field">
                 <label htmlFor="pf-email-pass">Tu contraseña actual</label>
                 <input
                   id="pf-email-pass"
+                  ref={emailPassword}
                   type="password"
                   value={emailForm.currentPassword}
                   autoComplete="current-password"
                   required
-                  onChange={event => { markDirty('email'); setEmailForm({ ...emailForm, currentPassword: event.target.value }); }}
+                  onChange={event => { setEmailForm({ ...emailForm, currentPassword: event.target.value }); }}
                 />
               </div>
               <div className="profile-save-bar">
-                <button type="submit" className={saved.email ? 'saved-button' : undefined} disabled={busy || saved.email}>
-                  {saved.email ? '✓ Enviado' : 'Pedir cambio de correo'}
-                </button>
+                <button type="submit" disabled={busy}>Pedir cambio de correo</button>
+                {resending && (
+                  <button type="button" className="ff-btn ff-btn--secondary" disabled={busy} onClick={() => setResending(false)}>Volver al código</button>
+                )}
               </div>
             </form>
+            )}
             {note('email')}
           </section>
 

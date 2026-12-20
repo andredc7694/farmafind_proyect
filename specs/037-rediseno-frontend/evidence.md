@@ -449,3 +449,14 @@ bloqueadas, así que el mapa se vio en gris.
   (Excel ficticio), sin SQL. Horario de prueba: una botica abierta 24 horas y otra de 06:00 a 07:00, puestos por la API.
   No se cambiaron precios mínimos ni productos anteriores.
 - Las E2E no se repitieron tras estos dos cambios.
+
+## Mejoras de uso, paso 1 (2026-12-20)
+
+Rama `feat/mejoras-uso-frontend`. Solo frontend.
+
+- Salto al iniciar sesión: `/identity` dibujaba la tarjeta «Sesión activa» y el selector de farmacia antiguo antes de redirigir a «Mi perfil». Ahora muestra solo la carga y redirige.
+- Ficha corta: la frase de derivación al médico o químico farmacéutico queda visible con la ficha resumida; el texto de la ficha no cambia.
+- Borrados tras comprobar con `rg` que solo los usaba `IdentityApp`: `PharmacySelector.jsx` (y su prueba), la rama autenticada de `AuthView`, `inventoryMode` y `locationMode`.
+- `npm run check`: correcto (424 archivos JS). `npm run build` con las variables del CI: correcto. `npm run test:coverage`: 183 archivos, 1097 correctas y 1 omitida.
+- E2E con `scripts/037/run-e2e.mjs`: f011-identity 6/6, f041-reservations 4/4, a11y 4/4, f081-experience 8/8 en la repetición (primera corrida: caso 7 en blanco). Contenedores `ff-e2e-037-*` borrados.
+- No verificado visualmente: claro y oscuro, 375/768/1280 px de las pantallas nuevas.

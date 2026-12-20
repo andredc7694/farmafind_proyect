@@ -3,6 +3,7 @@ import { AlertTriangle, ChevronDown, Info, RotateCcw, Send, ShieldCheck, Sparkle
 import { createConversationClient } from './conversation-client.js';
 import { QUICK_QUESTIONS, bubbleHiddenOn, readMinimized, writeMinimized } from './chat-suggestions.js';
 import { inferDosageForm, parseStructuredReply } from './chat-response-parser.js';
+import { CHAT_CLEARED_EVENT, readChatHistory, writeChatHistory } from './chat-history.js';
 import { placeForAssistant, readSearchContext, subscribeSearchContext } from '../search/search-context.js';
 import { formatSaleOption, formatUnitRefPrice } from '../shared/fractional-format.js';
 import { DosageFormIllustration } from '../design/illustrations/DosageFormIllustration.jsx';
@@ -21,7 +22,7 @@ const km = value => `${value.toLocaleString('es-PE', { maximumFractionDigits: 1 
 const shortDate = iso => /^\d{4}-\d{2}-\d{2}/.test(String(iso ?? '')) ? String(iso).slice(0, 10).split('-').reverse().join('/') : '';
 
 /** Aviso legal completo del asistente: se muestra entero bajo «Más información». */
-const LEGAL_NOTICE = 'No da diagnósticos, tratamientos ni dosis: consulta al químico farmacéutico. Emergencias: SAMU 106. Precios y disponibilidad referenciales. Consultas educativas generales pueden redactarse con IA externa sin guardar historial: no ingreses datos personales ni historia clínica. Al recargar, la conversación se borra.';
+const LEGAL_NOTICE = 'No da diagnósticos, tratamientos ni dosis: consulta al químico farmacéutico. Emergencias: SAMU 106. Precios y disponibilidad referenciales. Consultas educativas generales pueden redactarse con IA externa sin guardar historial en el servidor: no ingreses datos personales ni historia clínica. La conversación se guarda solo en esta pestaña y se borra al cerrar el chat o la sesión.';
 
 function Sources({ sources }) {
   if (!sources?.length) return null;
@@ -118,10 +119,12 @@ export function AssistantCards({ cards }) {
 }
 
 /** Línea de la ficha con su rótulo («Para qué se usa: …») resaltado, sin cambiar el texto. */
-function ReplyLine({ line }) {
+function ReplyLine({ line, className = 'chat-reply-text' }) {
   const match = /^([^:.]{3,60}):\s+(.*)$/.exec(line);
-  return <p className="chat-reply-text">{match ? <><strong>{match[1]}:</strong> {match[2]}</> : line}</p>;
+  return <p className={className}>{match ? <><strong>{match[1]}:</strong> {match[2]}</> : line}</p>;
 }
+
+const DEFAULT_MEDICAL_ADVICE = 'Consulta al médico o químico farmacéutico si los síntomas persisten, empeoran o tienes dudas sobre tu caso.';
 
 /** Spec 037 (T016): sello Ficha revisada -> texto -> uso habitual -> Acude al médico -> tarjetas -> revisor. */
 function StructuredAnswerBody({ answer, busy, onSend }) {
@@ -133,6 +136,11 @@ function StructuredAnswerBody({ answer, busy, onSend }) {
   const reviewer = source?.revisadoPor
     ? (/CQFP/i.test(source.revisadoPor) ? 'Revisado por químico farmacéutico (CQFP)' : `Revisado por ${source.revisadoPor}`)
     : '';
+  // Ficha corta: resumen y derivación al profesional; el texto completo se abre a pedido.
+  const [expanded, setExpanded] = useState(false);
+  const mainLines = parsed.mainText.split('\n').filter(Boolean);
+  const short = Boolean(source) && !expanded
+    && (mainLines.length > 1 || (mainLines[0]?.length ?? 0) > 120 || parsed.options.length > 0 || parsed.medicalAlerts.length > 0);
   return (
     <>
       {source && (
@@ -143,18 +151,24 @@ function StructuredAnswerBody({ answer, busy, onSend }) {
         </p>
       )}
 
-      {source
-        ? parsed.mainText.split('\n').filter(Boolean).map((line, i) => <ReplyLine key={i} line={line} />)
+      {short ? (
+        <>
+          {mainLines[0] && <ReplyLine line={mainLines[0]} className="chat-reply-text chat-reply-summary" />}
+          <p className="chat-short-advice">{DEFAULT_MEDICAL_ADVICE}</p>
+          <button type="button" className="ff-btn ff-btn--secondary chat-full-button" onClick={() => setExpanded(true)}>Ver ficha completa</button>
+        </>
+      ) : source
+        ? mainLines.map((line, i) => <ReplyLine key={i} line={line} />)
         : parsed.mainText && <p className="chat-reply-text">{parsed.mainText}</p>}
 
-      {parsed.options.length > 0 && (
+      {!short && parsed.options.length > 0 && (
         <section className="chat-usual">
           <h3 className="chat-section-kicker">Opciones de uso habitual</h3>
           <ul>{parsed.options.map(option => <li key={option}>{option}</li>)}</ul>
         </section>
       )}
 
-      {(parsed.medicalAlerts.length > 0 || parsed.showDefaultMedicalAlert) && (
+      {!short && (parsed.medicalAlerts.length > 0 || parsed.showDefaultMedicalAlert) && (
         <aside className="chat-medical-alert" aria-label="Acude al médico">
           <p className="chat-medical-alert-title">
             <AlertTriangle size={15} strokeWidth={2.2} aria-hidden="true" />
@@ -163,7 +177,7 @@ function StructuredAnswerBody({ answer, busy, onSend }) {
           {parsed.medicalAlerts.length > 0 ? (
             parsed.medicalAlerts.map((line, i) => <p key={i}>{line}</p>)
           ) : (
-            <p>Consulta al médico o químico farmacéutico si los síntomas persisten, empeoran o tienes dudas sobre tu caso.</p>
+            <p>{DEFAULT_MEDICAL_ADVICE}</p>
           )}
         </aside>
       )}
@@ -212,8 +226,9 @@ export function ChatBubble({ client = defaultClient, path = typeof window === 'u
   const [open, setOpen] = useState(false);
   const [minimizedBefore, setMinimizedBefore] = useState(() => readMinimized());
   const [query, setQuery] = useState('');
-  const [answers, setAnswers] = useState([]);
-  const [context, setContext] = useState({});
+  const [stored] = useState(readChatHistory);
+  const [answers, setAnswers] = useState(stored.answers);
+  const [context, setContext] = useState(stored.context);
   const [pending, setPending] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -222,6 +237,12 @@ export function ChatBubble({ client = defaultClient, path = typeof window === 'u
   const onSearch = /^\/search/.test(path) && screen.term !== '';
 
   useEffect(() => subscribeSearchContext(setScreen), []);
+  useEffect(() => { writeChatHistory(answers, context); }, [answers, context]);
+  useEffect(() => {
+    const clear = () => { setAnswers([]); setContext({}); setQuery(''); setError(''); };
+    window.addEventListener(CHAT_CLEARED_EVENT, clear);
+    return () => window.removeEventListener(CHAT_CLEARED_EVENT, clear);
+  }, []);
   useEffect(() => {
     if (typeof document === 'undefined') return undefined;
     document.body.setAttribute('data-chat', open ? 'open' : 'closed');
@@ -355,7 +376,8 @@ export function ChatBubble({ client = defaultClient, path = typeof window === 'u
             </div>
           </form>
           <div className="chat-note">
-            <p>Emergencias: SAMU 106. Al recargar, la conversación se borra.</p>
+            <p className="chat-privacy">No escribas datos personales como tu nombre, DNI o diagnósticos.</p>
+            <p>Emergencias: SAMU 106.</p>
             <details>
               <summary><Info size={14} strokeWidth={2} aria-hidden="true" />Más información</summary>
               <p>{LEGAL_NOTICE}</p>

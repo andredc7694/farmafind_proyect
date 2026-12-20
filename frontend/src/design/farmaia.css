@@ -108,3 +108,9 @@
 @media (min-width: 1024px) and (max-width: 1279px) {
   body[data-chat='open'] .profile-content form.profile-form { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Ficha corta y aviso de datos personales. */
+.chat-panel .chat-reply-summary { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.chat-panel .chat-short-advice { margin: 0.5rem 0; color: var(--ink-muted); font-size: 0.875rem; }
+.chat-panel .chat-full-button { min-height: 44px; font-size: 0.875rem; }
+.chat-panel .chat-note .chat-privacy { color: var(--amber-ink); font-weight: 700; }

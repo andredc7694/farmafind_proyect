@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { chosenOption, levelName, presentationLine, unitCentsOf, unitSoles } from './offer-view.js';
+import { reservationHref } from './OfferCard.jsx';
 
 export const MAX_COMPARED = 3;
 
@@ -96,6 +97,10 @@ export function CompareDialog({ items, onClose }) {
                     c/u · {option ? `${levelName(option)} a ${unitSoles(option.precioCentavos)}` : `precio ${unitSoles(offer.precioReferencialCentavos)}`}
                   </p>
                 </div>
+                <a className="ff-btn ff-btn--primary compare-row__action" href={reservationHref(offer, option?.nivel)}
+                  aria-label={`Reservar ${option ? `${levelName(option).toLowerCase()} de ` : ''}${offer.medicamento.nombreComercial} en ${offer.farmacia.nombre}`}>
+                  {option ? `Reservar ${levelName(option).toLowerCase()}` : 'Reservar'}
+                </a>
               </li>
             );
           })}

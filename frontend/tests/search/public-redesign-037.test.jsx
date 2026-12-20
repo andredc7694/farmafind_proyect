@@ -224,6 +224,7 @@ describe('Spec 037 Fase 2 · Parte pública y Mapa integrado en /search (T011–
 
     const article = await screen.findByRole('article', { name: 'Respuesta 1' });
     expect(within(article).getByText('Ficha revisada')).toBeTruthy();
+    fireEvent.click(within(article).getByRole('button', { name: 'Ver ficha completa' }));
     expect(within(article).getByText('Acude al médico')).toBeTruthy();
     expect(within(article).getByText('Más económico cerca de ti')).toBeTruthy();
     expect(within(article).getByText('Blíster x10: S/ 4.50')).toBeTruthy();

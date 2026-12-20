@@ -123,7 +123,7 @@ describe('F01.1 US5: pantalla «Mi perfil»', () => {
     fireEvent.submit(screen.getByText('Pedir cambio de correo').closest('form'));
     await screen.findByText(/Si el correo está disponible/);
     expect(api.changeEmail).toHaveBeenCalledWith({ newEmail: 'nuevo@example.test', currentPassword: 'clave-actual-123' });
-    expect(screen.getByLabelText('Tu contraseña actual').value).toBe('');
+    expect(screen.queryByLabelText('Tu contraseña actual')).toBeNull();
   });
 
   it('valida la clave nueva antes de llamar, distingue clave actual incorrecta y no deja claves en pantalla', async () => {

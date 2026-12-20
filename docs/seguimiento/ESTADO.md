@@ -1,5 +1,15 @@
 # Estado del proyecto FarmaFind
 
+## Mejoras de uso · paso 1 (pantallas), en revisión · 2026-12-20
+
+- Rama `feat/mejoras-uso-frontend` (árbol fuera del repositorio), desde `a70e7a1`. Solo frontend, pruebas y documentos. Encargo de Andre tras usar la web.
+- Hecho: casilla del código de cambio de correo en Mi perfil (también con el correo actual verificado) y «Reenviar código», que vuelve al formulario y pide la contraseña otra vez; «Reservar» en cada fila de la comparación; entrada directa tras iniciar sesión; historial de FarmaIA en `sessionStorage`; ficha corta con «Ver ficha completa»; aviso de datos personales.
+- Borrado (sin otros usos, comprobado con `rg`): `PharmacySelector.jsx` y su prueba, la tarjeta «Sesión activa» de `AuthView` y los modos `inventoryMode`/`locationMode` de `IdentityApp` (esas rutas ya redirigen al panel).
+- Verificación: `check` (424 archivos JS), `build` y `test:coverage` (183 archivos, 1097 correctas y 1 omitida). E2E en entorno desechable: f011 6/6, f041 4/4, a11y 4/4, f081 8/8 en la repetición (la primera corrida falló en el caso 7 con la pantalla en blanco, fallo intermitente ya anotado). Sin revisión visual humana.
+- Sin merge ni despliegue. Siguiente: aprobación de Andre; después, paso 2 (servidor).
+- Decidido por Andre para el paso 2: invitación a correo sin cuenta guardada por correo (migración y pruebas de aislamiento); envío como los demás correos de cuenta; quitar el texto fijo «Modo DEMO» cuando Gemini está activo; categoría «saludo»; aviso claro en la pantalla de invitar.
+- Paso 0 (solo lectura en producción): Gemini ya está activo; `mode: bootstrap` de `/health` es una etiqueta fija en `backend/src/bootstrap/health.ts`, no un modo de funcionamiento.
+
 ## Despliegue de nginx con gzip y caché · 2026-12-15
 
 - Andre autorizó el despliegue y confirmó la revisión en el navegador. Commit desplegado: `b25529be440fc6d6b00ee7253f4f59c3bde404af` (PR #82); nginx inició a las 02:23:02 (America/Lima). Solo nginx se reconstruyó y recreó con `--force-recreate --no-deps`; los seis servicios quedaron saludables y los otros cinco conservaron sus tiempos de ejecución de 5 o 6 días.
@@ -158,7 +168,6 @@ ETag: W/"3c-E14FmxkdNMQuGdN05Ao4OL7xsMo"
 
 ## Pendientes técnicos
 
-- Confirmar por qué `/health` de la API responde `mode: bootstrap` en producción (no relacionado con este cambio).
 
 - **Error conocido de backend (ya en producción, `71c9768`; este despliegue no lo empeora):** el historial de una importación directa muestra 0 agregados o actualizados y no «Qué cambió». Los movimientos se guardan como «Importación directa <id>» (`direct-import-repository.ts:244`) y el historial busca «Importación <id>» (`import-repository.ts:150-168`). El inventario sí se actualiza.
 - Importación: no hay forma de guardar un perfil de columnas nuevo desde la pantalla (ya ocurría en producción `71c9768`).
