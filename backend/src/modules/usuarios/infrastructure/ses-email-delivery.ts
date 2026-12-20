@@ -53,6 +53,7 @@ const RATE_LIMITED_KINDS = new Set<AccountMessage['kind']>([
   'VERIFICAR_CORREO',
   'RESTABLECER_CLAVE',
   'CAMBIO_CORREO',
+  'INVITACION_PERSONAL',
 ]);
 
 function escapeHtml(value: string): string {
@@ -102,6 +103,23 @@ function buildHtml(params: { title: string; intro: string; code: string; expires
   ].join('');
 }
 
+function buildInvitationHtml(params: { intro: string; steps: string; link: string; expiresPeru: string }): string {
+  const link = escapeHtml(params.link);
+  return [
+    '<!DOCTYPE html>',
+    '<html lang="es"><body style="margin:0;padding:24px;background:#f8fafc;font-family:Arial,Helvetica,sans-serif;color:#0f172a;">',
+    '<div style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:24px;">',
+    '<p style="margin:0 0 12px;font-size:14px;font-weight:700;color:#0f766e;">FarmaFind</p>',
+    '<h1 style="margin:0 0 12px;font-size:20px;line-height:1.3;color:#0f172a;">Invitación a equipo de farmacia</h1>',
+    `<p style="margin:0 0 16px;font-size:15px;line-height:1.5;color:#334155;">${escapeHtml(params.intro)}</p>`,
+    `<p style="margin:0 0 16px;font-size:15px;line-height:1.5;color:#334155;">${escapeHtml(params.steps)}</p>`,
+    link ? `<p style="margin:0 0 16px;font-size:15px;"><a href="${link}">Abrir FarmaFind</a></p>` : '',
+    `<p style="margin:0;font-size:14px;color:#334155;"><strong>Vence:</strong> ${escapeHtml(params.expiresPeru)}</p>`,
+    '<p style="margin:16px 0 0;font-size:13px;color:#475569;">Si no esperabas esta invitación, ignora este correo.</p>',
+    '</div></body></html>',
+  ].join('');
+}
+
 function buildContent(message: AccountMessage): { readonly subject: string; readonly text: string; readonly html: string } {
   const expiresPeru = formatPeruDateTime(message.expiresAt);
   switch (message.kind) {
@@ -141,17 +159,17 @@ function buildContent(message: AccountMessage): { readonly subject: string; read
           note: 'Si no solicitaste este cambio, ignora este correo.',
         }),
       };
-    case 'INVITACION_PERSONAL':
+    case 'INVITACION_PERSONAL': {
+      const pharmacy = message.pharmacyName ?? 'Una farmacia';
+      const intro = `${pharmacy} te invitó a unirte a su equipo en FarmaFind.`;
+      const steps = 'Para aceptar: inicia sesión, o crea una cuenta con este mismo correo y verifícalo en Mi perfil. Después abre «Mis invitaciones» en Mi perfil.';
+      const link = message.link ?? '';
       return {
         subject: 'FarmaFind — Invitación a equipo de farmacia',
-        text: `Has recibido una invitación en FarmaFind. Código de confirmación: ${message.code}\nVence: ${expiresPeru}`,
-        html: buildHtml({
-          title: 'Invitación a equipo de farmacia',
-          intro: 'Has recibido una invitación para unirte a un equipo de farmacia en FarmaFind. Código de confirmación:',
-          code: message.code,
-          expiresPeru,
-        }),
+        text: `${intro}\n${steps}\n${link}\nVence: ${expiresPeru}\nSi no esperabas esta invitación, ignora este correo.`,
+        html: buildInvitationHtml({ intro, steps, link, expiresPeru }),
       };
+    }
   }
 }
 
@@ -211,11 +229,13 @@ export class SesEmailDelivery implements AccountMessageDelivery {
   async deliver(message: AccountMessage): Promise<void> {
     if (RATE_LIMITED_KINDS.has(message.kind)) {
       const destHash = sha256Hex(message.to.trim().toLowerCase()).slice(0, 32);
-      const cooldownOk = await this.quota.acquireCooldown('mail_dest', destHash, this.destinationCooldownSeconds);
+      // Las invitaciones tienen su propio cupo por destino: no bloquean el código de verificación posterior.
+      const scope = message.kind === 'INVITACION_PERSONAL' ? 'mail_inv' : 'mail';
+      const cooldownOk = await this.quota.acquireCooldown(`${scope}_dest`, destHash, this.destinationCooldownSeconds);
       if (!cooldownOk) {
         throw new SesDeliveryFailure('DestinationCooldown');
       }
-      const destHourlyOk = await this.quota.consumeWindow('mail_dest_1h', destHash, 3_600, this.destinationHourlyLimit);
+      const destHourlyOk = await this.quota.consumeWindow(`${scope}_dest_1h`, destHash, 3_600, this.destinationHourlyLimit);
       if (!destHourlyOk) {
         throw new SesDeliveryFailure('DestinationHourlyLimit');
       }

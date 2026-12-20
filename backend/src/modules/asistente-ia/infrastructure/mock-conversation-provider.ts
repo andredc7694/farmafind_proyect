@@ -2,7 +2,11 @@ import type { ConversationDecision, ConversationProvider } from '../application/
 import { isBodilyDiscomfortPhrase } from '../domain/conversation-policy.js';
 
 const HELP = /^[\s¡!¿?.,]*(ayuda|instrucciones)[\s¡!¿?.,]*$/iu;
-const GREETING = /^[\s¡!¿?.,]*(hola|holi|hey|hi|saludos|buenas|buen(?:os|as)? (?:d[ií]as?|tardes|noches)|qu[eé] tal|(?:muchas )?gracias)(?:[\s,]+(?:qu[eé] tal|buen(?:os|as)? (?:d[ií]as?|tardes|noches)))?[\s¡!¿?.,]*$/iu;
+const GREETING = /^[\s¡!¿?.,]*(hola|holi|hey|hi|saludos|buenas|buen(?:os|as)? (?:d[ií]as?|tardes|noches)|qu[eé] tal)(?:[\s,]+(?:qu[eé] tal|buen(?:os|as)? (?:d[ií]as?|tardes|noches)))?[\s¡!¿?.,]*$/iu;
+const THANKS = /^[\s¡!¿?.,]*(?:ok[\s,]+|listo[\s,]+)?(?:muchas |mil )?gracias[\s¡!¿?.,]*$/iu;
+const IDENTITY = /^[\s¡!¿?.,]*(?:(?:hola|buenas)[\s,]+)?(?:qui[eé]n eres|qu[eé] eres|c[oó]mo te llamas|para qu[eé] sirves|eres (?:una? )?(?:persona|humano|robot|ia))(?: t[uú])?[\s¡!¿?.,]*$/iu;
+const HOW_TO = /(c[oó]mo (?:uso|usar|utilizo|utilizar|funciona|se usa) (?:farmafind|esto|(?:esta|la) (?:p[aá]gina|web|app|aplicaci[oó]n)|la reserva)|c[oó]mo (?:puedo |hago para |se )?(?:reserv\p{L}*|registr\p{L}*|crear? (?:una |mi )?cuenta)|c[oó]mo funciona farmafind)/iu;
+const OFF_TOPIC = /(?:^|[^\p{L}])(chistes?|cu[eé]ntame|clima|f[uú]tbol|partido|pol[ií]tica|presidente|canci[oó]n|pel[ií]cula|tarea|poema|qu[eé] hora es)(?=$|[^\p{L}])/iu;
 const CAPABILITIES = /(qu[eé] (?:informaci[oó]n|datos)(?=\s).*\s(?:puedes|das|ofreces|muestras|tienes)|qu[eé] (?:puedes|sabes) (?:hacer|mostrar(?:me)?|decir(?:me)?|dar(?:me)?)|disponibilidad referencial)/iu;
 const NEARBY = /(farmacias?(?=\s).*\s(?:cercanas?|cerca)(?=$|[^\p{L}])|cerca de m[ií](?=$|[^\p{L}])|farmacia m[aá]s cercana)/iu;
 const SYMPTOM = /\b(clases?|categor[ií]as?|molestias? comunes|uso habitual)\b/iu;
@@ -44,8 +48,12 @@ export function medicineTerm(query: string): string {
 /** Deterministic local classifier; no network, free text generation or external SDK. */
 export class MockConversationProvider implements ConversationProvider {
   async classify(query: string): Promise<ConversationDecision> {
-    if (HELP.test(query)) return { intent: 'HELP', term: null };
+    if (HELP.test(query)) return { intent: 'HOW_TO', term: null };
     if (GREETING.test(query)) return { intent: 'GREETING', term: null };
+    if (THANKS.test(query)) return { intent: 'THANKS', term: null };
+    if (IDENTITY.test(query)) return { intent: 'IDENTITY', term: null };
+    if (HOW_TO.test(query)) return { intent: 'HOW_TO', term: null };
+    if (OFF_TOPIC.test(query)) return { intent: 'HELP', term: null };
     if (CAPABILITIES.test(query)) return { intent: 'CAPABILITIES', term: null };
     if (NEARBY.test(query)) return { intent: 'NEARBY', term: null };
     if (SYMPTOM.test(query)) return { intent: 'SYMPTOM', term: query };

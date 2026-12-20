@@ -137,6 +137,9 @@ export interface StaffMemberRow {
   readonly capabilities: readonly string[];
 }
 
+/** CREADA es igual exista o no la cuenta: no permite saber quién está registrado. */
+export type InvitationOutcome = 'CREADA' | 'YA_PENDIENTE' | 'YA_MIEMBRO' | 'CORREO_PROPIO';
+
 export interface InvitationRow {
   readonly id: string;
   /** Alias, nombre o correo enmascarado: nunca el correo completo. */
@@ -162,7 +165,7 @@ export interface StaffTransaction {
     temporaryKeyHash: string; capabilities: readonly string[] }): Promise<{ userId: string; expiresAt: Date }>;
   listStaff(pharmacyId: string): Promise<readonly StaffMemberRow[]>;
   issueTemporaryKey(pharmacyId: string, userId: string, keyHash: string): Promise<Date>;
-  inviteStaff(pharmacyId: string, email: string): Promise<void>;
+  inviteStaff(pharmacyId: string, email: string): Promise<{ outcome: InvitationOutcome; pharmacyName: string }>;
   listInvitations(pharmacyId: string): Promise<readonly InvitationRow[]>;
   revokeInvitation(pharmacyId: string, invitationId: string): Promise<void>;
   setStaffCapabilities(pharmacyId: string, membershipId: string, capabilities: readonly string[]): Promise<void>;

@@ -1,4 +1,4 @@
-import type { AdminMembershipTransaction, InvitationRow, MyInvitationRow, StaffMemberRow, StaffTransaction,
+import type { AdminMembershipTransaction, InvitationOutcome, InvitationRow, MyInvitationRow, StaffMemberRow, StaffTransaction,
   StaffUnitOfWork } from '../application/ports.js';
 import type { Delegation, Membership, PharmacyReference } from '../domain/identity.js';
 import type { PgIdentityUnitOfWork, SqlClient } from './db/tenant-transaction.js';
@@ -58,8 +58,10 @@ class PgStaffTransaction implements StaffTransaction {
     return value;
   }
 
-  async inviteStaff(pharmacyId: string, email: string): Promise<void> {
-    await this.client.query('SELECT f01.invite_staff($1,$2)', [this.id(pharmacyId), email]);
+  async inviteStaff(pharmacyId: string, email: string): Promise<{ outcome: InvitationOutcome; pharmacyName: string }> {
+    const result = await this.client.query('SELECT outcome,pharmacy_name FROM f01.invite_staff_by_email($1,$2)', [this.id(pharmacyId), email]);
+    const row = result.rows[0];
+    return { outcome: row.outcome as InvitationOutcome, pharmacyName: String(row.pharmacy_name) };
   }
 
   async listInvitations(pharmacyId: string): Promise<readonly InvitationRow[]> {

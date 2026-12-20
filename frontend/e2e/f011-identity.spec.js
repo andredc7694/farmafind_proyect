@@ -119,7 +119,7 @@ test('invitación a una cuenta existente: aceptar da acceso; revocar lo retira d
   await page.getByRole('tab', { name: 'Invitar por correo' }).click();
   await page.getByLabel('Correo de la persona').fill(client.email);
   await page.getByRole('button', { name: 'Enviar invitación' }).click();
-  await expect(page.getByText('No se confirma si la cuenta existe.')).toBeVisible();
+  await expect(page.getByText(/Invitación creada para/)).toBeVisible();
   const customer = await page.context().browser().newContext({ baseURL, serviceWorkers: 'block' });
   const guest = await customer.newPage(); await open(guest); await login(guest, client.email, client.password);
   await signedIn(guest);

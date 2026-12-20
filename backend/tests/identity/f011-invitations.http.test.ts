@@ -18,7 +18,7 @@ const actor = '22222222-2222-4222-8222-222222222222';
 
 function build(overrides: Partial<Record<string, ReturnType<typeof vi.fn>>> = {}) {
   const access = {
-    invite: vi.fn().mockResolvedValue(undefined),
+    invite: vi.fn().mockResolvedValue('CREADA'),
     listInvitations: vi.fn().mockResolvedValue([{ id: invitation, destination: 'a***@example.test', state: 'PENDIENTE',
       createdAt: new Date('2026-11-23T10:00:00.000Z'), expiresAt: new Date('2026-11-30T10:00:00.000Z') }]),
     revokeInvitation: vi.fn().mockResolvedValue(undefined),
@@ -65,12 +65,12 @@ describe('F01.1 US2 · invitaciones y permisos (router)', () => {
     expect(access.listMine).not.toHaveBeenCalled();
   });
 
-  it('invitar responde 202 sin cuerpo y no revela si la cuenta existe', async () => {
+  it('invitar responde 202 con el resultado y no revela si la cuenta existe', async () => {
     const { app, access } = build();
     const response = await mutate(app, 'post', `/pharmacies/${pharmacy}/staff/invitations`, { email: 'ana@example.test' });
     expect(response.status).toBe(202);
-    expect(response.text).toBe('');
-    expect(access.invite).toHaveBeenCalledWith(secret, pharmacy, 'ana@example.test');
+    expect(response.body).toEqual({ resultado: 'CREADA' });
+    expect(access.invite).toHaveBeenCalledWith(secret, pharmacy, 'ana@example.test', expect.any(String));
     expect(response.headers['cache-control']).toBe('no-store');
   });
 

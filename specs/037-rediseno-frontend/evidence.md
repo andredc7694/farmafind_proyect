@@ -460,3 +460,11 @@ Rama `feat/mejoras-uso-frontend`. Solo frontend.
 - `npm run check`: correcto (424 archivos JS). `npm run build` con las variables del CI: correcto. `npm run test:coverage`: 183 archivos, 1097 correctas y 1 omitida.
 - E2E con `scripts/037/run-e2e.mjs`: f011-identity 6/6, f041-reservations 4/4, a11y 4/4, f081-experience 8/8 en la repetición (primera corrida: caso 7 en blanco). Contenedores `ff-e2e-037-*` borrados.
 - No verificado visualmente: claro y oscuro, 375/768/1280 px de las pantallas nuevas.
+
+## Mejoras de uso, paso 2 (2026-12-20)
+
+Rama `feat/mejoras-uso-backend`. Migración `f01/019_staff_email_invitations.sql` (aditiva; la función `f01.invite_staff` se conserva para la versión anterior de la API).
+
+- `check`, `build`, `verify:contracts` y `verify:contracts:f011`: correctos. `test:coverage`: 184 archivos, 1101 correctas y 1 omitida.
+- RLS e integración como el CI, en contenedores desechables con red compartida y sin puertos publicados: F01 154/154, F02 29/29, F03 11/11, F07 9/9, F04 40/40, F05 4/4, F025 correcto, asistente F06.1 5/5. La primera corrida tuvo un fallo en la prueba nueva (pedía el token CSRF tarde); corregida.
+- E2E (`scripts/037/run-e2e.mjs`): f081-experience 8/8; f011-identity 6/6 tras actualizar el texto del aviso de invitación.

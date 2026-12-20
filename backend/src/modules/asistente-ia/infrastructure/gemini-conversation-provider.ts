@@ -74,6 +74,10 @@ const ALLOWED_GEMINI_INTENTS: readonly ConversationIntent[] = [
   'PUBLIC_SEARCH',
   'PUBLIC_COMPARE',
   'HELP',
+  'GREETING',
+  'CAPABILITIES',
+  'IDENTITY',
+  'HOW_TO',
 ];
 
 /**
@@ -218,7 +222,7 @@ export class GeminiConversationProvider implements ConversationProvider {
       const request = {
         systemInstruction: {
           parts: [{
-            text: 'Clasifica únicamente la intención. Devuelve JSON plano {"intent": "...", "term": texto o null}. Intenciones válidas: MEDICATION_INFO (pregunta para qué sirve, advertencias o receta de un medicamento), SYMPTOM_COMMON (cualquier frase sobre dolor o malestar corporal como me duele..., tengo..., siento..., me siento mal, fiebre o tos; nunca la clasifiques como PUBLIC_SEARCH ni PUBLIC_COMPARE ni cambies el síntoma dicho por el usuario), SOURCE, PUBLIC_SEARCH, PUBLIC_COMPARE o HELP. Nunca diagnostiques, no indiques dosis ni inventes hechos.',
+            text: 'Clasifica únicamente la intención. Devuelve JSON plano {"intent": "...", "term": texto o null}. Intenciones válidas: MEDICATION_INFO (pregunta para qué sirve, advertencias o receta de un medicamento), SYMPTOM_COMMON (cualquier frase sobre dolor o malestar corporal como me duele..., tengo..., siento..., me siento mal, fiebre o tos; nunca la clasifiques como PUBLIC_SEARCH ni PUBLIC_COMPARE ni cambies el síntoma dicho por el usuario), SOURCE, PUBLIC_SEARCH, PUBLIC_COMPARE, GREETING (saludo), IDENTITY (quién eres o para qué sirves), CAPABILITIES (qué información puedes dar), HOW_TO (cómo usar FarmaFind, reservar o registrarse) o HELP (cualquier otro tema). Nunca diagnostiques, no indiques dosis ni inventes hechos.',
           }],
         },
         contents: [{ role: 'user', parts: [{ text: query }] }],

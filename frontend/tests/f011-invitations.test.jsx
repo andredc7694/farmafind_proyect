@@ -55,8 +55,8 @@ describe('F01.1 US2: «Personal de la farmacia»', () => {
     fireEvent.change(screen.getByLabelText('Correo de la persona'), { target: { value: ' ana@example.test ' } });
     fireEvent.submit(screen.getByText('Enviar invitación').closest('form'));
     await waitFor(() => expect(service.invite).toHaveBeenCalledWith('a', 'ana@example.test'));
-    const notice = await screen.findByText(/No se confirma si la cuenta existe/);
-    expect(notice.textContent).toContain('Si existe una cuenta');
+    const notice = await screen.findByText(/Invitación creada para ana@example\.test/);
+    expect(notice.textContent).toContain('Le enviamos un correo');
     expect(screen.getByLabelText('Correo de la persona').value).toBe('');
     expect(service.listInvitations).toHaveBeenCalledTimes(2);
   });

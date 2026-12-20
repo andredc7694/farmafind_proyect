@@ -24,7 +24,23 @@ export function writeChatHistory(answers, context) {
   } catch { /* sin almacenamiento: la conversación vive solo en memoria */ }
 }
 
+export const OWNER_KEY = 'farmafind.chat.owner';
+
+/**
+ * Se llama cada vez que se conoce la sesión. Si la conversación era de una cuenta y ahora no hay sesión
+ * (caducó) o es de otra cuenta, se borra. Lo escrito sin sesión se conserva al iniciarla.
+ */
+export function syncChatOwner(userId) {
+  try {
+    const owner = window.sessionStorage.getItem(OWNER_KEY);
+    const current = userId ? String(userId) : null;
+    if (owner && owner !== current) clearChatHistory();
+    if (current) window.sessionStorage.setItem(OWNER_KEY, current);
+    else window.sessionStorage.removeItem(OWNER_KEY);
+  } catch { /* sin almacenamiento */ }
+}
+
 export function clearChatHistory() {
-  try { window.sessionStorage.removeItem(HISTORY_KEY); } catch { /* sin almacenamiento */ }
+  try { window.sessionStorage.removeItem(HISTORY_KEY); window.sessionStorage.removeItem(OWNER_KEY); } catch { /* sin almacenamiento */ }
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(CHAT_CLEARED_EVENT));
 }

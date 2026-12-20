@@ -2,8 +2,11 @@ import type { PublicOffer } from '../../busqueda/contracts/public-search.js';
 
 /** Textos fijos del asistente en modo MOCK: no hay generación libre ni datos que no vengan de F03. */
 export const REPLIES = {
-  HELP: 'Escribe el nombre de un medicamento (por ejemplo «Paracetamol») y comparo sus precios referenciales. Modo DEMO: la IA generativa externa no está habilitada; sin fichas revisadas me abstengo de dar información farmacológica.',
-  GREETING: '¡Hola! Soy el asistente de FarmaFind. Puedo comparar precios referenciales de un medicamento, decirte qué farmacias lo ofrecen y llevarte al mapa de farmacias. Escribe, por ejemplo, «Paracetamol».',
+  HELP: 'Con eso no puedo ayudarte, pero sí a encontrar medicamentos. ¿Qué medicamento buscas? Escribe su nombre, por ejemplo «Paracetamol».',
+  GREETING: '¡Hola! Soy FarmaIA, el asistente de FarmaFind. ¿Qué medicamento buscas?',
+  THANKS: '¡De nada! Si buscas otro medicamento, escribe su nombre.',
+  IDENTITY: 'Soy FarmaIA, el asistente de FarmaFind. Te ayudo a encontrar medicamentos, comparar precios referenciales y ver farmacias. No diagnostico ni indico dosis: para eso consulta al médico o al químico farmacéutico.',
+  HOW_TO: 'Es fácil: busca el medicamento en «Buscar medicamentos» o escríbelo aquí, compara precios y farmacias y pulsa «Reservar» (necesitas una cuenta). La farmacia confirma la disponibilidad. Si tienes una farmacia, usa «Registrar mi farmacia».',
   CAPABILITIES: 'Con las ofertas que publican las farmacias puedo mostrarte: nombre, concentración, presentación, precio referencial, farmacias que lo ofrecen y disponibilidad referencial. «Disponibilidad referencial» significa que la farmacia lo publicó como disponible en su última revisión: confírmalo antes de ir. No muestro el stock de las farmacias ni doy indicaciones médicas.',
   // F03.1: la búsqueda ya no tiene ese enlace; se indica el camino nuevo y se conserva el atajo a /search/mapa (D-08).
   NEARBY: 'Para ver farmacias cercanas, en Buscar medicamentos elige dónde buscas y pulsa «Mapa». También puedes usar «Ver farmacias en el mapa». Compartir tu ubicación es opcional y la decides allí; desde este chat no puedo verla.',

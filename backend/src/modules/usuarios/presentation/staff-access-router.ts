@@ -1,7 +1,7 @@
 import { Router, json } from 'express';
 import type { NextFunction, Request, Response } from 'express';
 import type { AuthHttpOptions } from './auth-middleware.js';
-import { authHttpSecurity, readSessionCookie, sendIdentityError } from './auth-middleware.js';
+import { authHttpSecurity, readSessionCookie, sendIdentityError, localClientIp } from './auth-middleware.js';
 import { MembershipConflictError, MembershipForbiddenError, MembershipNotVisibleError } from '../application/manage-memberships.js';
 import { SessionRestrictedError } from '../application/ports.js';
 import type { InvitationRow, MyInvitationRow } from '../application/ports.js';
@@ -9,7 +9,7 @@ import { StaffPolicyError } from '../domain/staff-policy.js';
 
 interface LiveSession { session(secret: string): Promise<{ userId: string }> }
 interface StaffAccess {
-  invite(secret: string, pharmacyId: string, email: unknown): Promise<void>;
+  invite(secret: string, pharmacyId: string, email: unknown, ip?: string): Promise<string>;
   listInvitations(secret: string, pharmacyId: string): Promise<readonly InvitationRow[]>;
   revokeInvitation(secret: string, pharmacyId: string, invitationId: unknown): Promise<void>;
   setCapabilities(secret: string, pharmacyId: string, membershipId: unknown, capabilities: unknown): Promise<void>;
@@ -69,8 +69,8 @@ export function createStaffAccessRouter(identity: LiveSession, access: StaffAcce
     if (!secret) return;
     if (!uuid.test(param(request, 'pharmacyId')) || !exactKeys(request.body, ['email'])) { bad(response); return; }
     try {
-      await access.invite(secret, param(request, 'pharmacyId'), (request.body as { email: unknown }).email);
-      response.status(202).end(); // siempre igual, exista o no la cuenta
+      const outcome = await access.invite(secret, param(request, 'pharmacyId'), (request.body as { email: unknown }).email, localClientIp(request));
+      response.status(202).json({ resultado: outcome }); // igual exista o no la cuenta
     } catch (error) { sendFailure(error, response); }
   });
 

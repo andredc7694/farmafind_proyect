@@ -384,6 +384,7 @@ export function Profile({
             </p>
             {!pendingEmail && profile.email && !profile.emailVerified && (
               <div className="profile-verify-box">
+                <p className="field-hint">Si una farmacia te invitó, verifica tu correo para ver la invitación en «Mis invitaciones».</p>
                 <button type="button" className="secondary-button" disabled={busy} onClick={() => void requestCode()}>
                   Enviar código de verificación
                 </button>
