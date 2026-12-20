@@ -1,5 +1,13 @@
 # Estado del proyecto FarmaFind
 
+## Mejoras de uso · paso 1 desplegado en producción · 2026-12-20
+
+- PR #84 fusionado (`525245c`). Andre autorizó el despliegue y **confirmó en el navegador** que producción funciona. La carpeta principal (DEMO) se actualizó con `git pull --ff-only`.
+- CI de main: el trabajo de PostgreSQL falló en la primera ejecución al migrar (`Connection terminated unexpectedly`, antes de cualquier prueba) y pasó al repetirlo. Posible carrera con el arranque del contenedor en `ci.yml`; pendiente de corregir.
+- Respaldo previo `farmafind-pre-mejoras1-20261220.dump` verificado con `pg_restore --list` (1322 líneas) y copia local con SHA-256 coincidente: `c7052a58000e2bed5176f3cf1232f76f55c74ce7fe730dd444f1a6c5e90f3079`.
+- Solo se reconstruyó y recreó nginx; los otros cinco servicios no se reiniciaron. Sin migraciones ni cambios de entorno. Vuelta atrás: `git checkout b25529b` y recrear nginx.
+- Humo: `/` y `/search` 200 con gzip y `no-cache`; `/assets/*` `immutable`; `/health` `ok`; configuración de nginx válida.
+
 ## Mejoras de uso · paso 1 (pantallas), en revisión · 2026-12-20
 
 - Rama `feat/mejoras-uso-frontend` (árbol fuera del repositorio), desde `a70e7a1`. Solo frontend, pruebas y documentos. Encargo de Andre tras usar la web.
